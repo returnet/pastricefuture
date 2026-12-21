@@ -12,7 +12,7 @@ export type Quote = {
   rect: number[];
   quality: string;
   sessions?: (number | null)[][];
-  basis?: "publication";
+  basis?: "publication" | "average" | "first";
   market?: string;
   other?: string;
   trade?: string;
@@ -47,6 +47,7 @@ export type Dataset = {
   events: NewsEvent[];
 
   news: Article[];
+  first: Quote[];
   quotes: Quote[];
   notes: Note[];
   release: string;
@@ -78,11 +79,12 @@ export async function load(): Promise<Dataset> {
       throw Error("자료 건수가 다릅니다.");
     return rows;
   }
-  const [news, quotes, notes, events, wasm] = await Promise.all([
+  const [news, quotes, notes, events, first, wasm] = await Promise.all([
     part("news"),
     part("quotes"),
     part("notes"),
     part("events"),
+    part("first"),
     WebAssembly.instantiateStreaming(fetch(asset(url))),
   ]);
   const { memory, buffer, calc } = wasm.instance.exports as unknown as {
@@ -109,9 +111,21 @@ export async function load(): Promise<Dataset> {
     )
   )
     throw Error("잘못된 시세 자료");
+  if (
+    first.some(
+      (r, i) =>
+        r.basis !== "first" ||
+        r.sections.length !== 1 ||
+        !ids.has(r.id) ||
+        !valid(r.sections[0]) ||
+        r.sections[0] !== r.ticks[2] ||
+        (i > 0 && first[i - 1].date >= r.date),
+    )
+  )
+    throw Error("경성일보 자료 오류");
   if (!quotes.length || [...quotes, ...notes].some((q) => !ids.has(q.id)))
     throw Error("시세 근거 누락");
-  return { news, quotes, notes, events, release: manifest.releaseId };
+  return { news, quotes, notes, events, first, release: manifest.releaseId };
 }
 export function csv(name: string, rows: (string | number | null)[][]) {
   const body = rows
@@ -142,6 +156,7 @@ export const names = ["당한", "중한", "선한"];
 export const colors = ["#b46b12", "#3164ad", "#b7372a"];
 
 export function candle(row: Quote) {
+  if (row.basis === "first") return null;
   const values = row.sections;
   if (!(row.sessions ? [7, 10] : [5, 6]).includes(values.length))
     throw Error("절 수 오류");

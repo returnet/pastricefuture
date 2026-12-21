@@ -112,6 +112,8 @@ def test_snapshot():
                 )
         else:
             assert q["ticks"] == list(map(ticks, q["raw"]))
+            if q.get("basis") == "average":
+                assert all(v is None for v in q["ticks"]) and len(q["sections"]) == 5
             if q["id"] in expect:
                 assert q["sections"] == expect[q["id"]]
             else:

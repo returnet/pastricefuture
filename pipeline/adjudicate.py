@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import median
 
 from pipeline.catalog import dump
-from pipeline.export import rows, ticks
+from pipeline.export import number, rows, ticks
 
 YEN = r"(?:[二三四五六七八九]?十[一二三四五六七八九]?)"
 SEN = r"(?:[二三四五六七八九]?十[一二三四五六七八九]?|○[○一二三四五六七八九]|[一二三四五六七八九])"
@@ -161,7 +161,22 @@ def generate(ocr=Path(".cache/ocr")):
         raise ValueError("conflicting printed dates")
     stats = Counter()
     items = []
+    reviews = {r["id"]: r for r in rows("records/rechecked.csv")}
     for r, slots, status in adjudicate(records):
+        review = reviews.pop(r["id"], None)
+        if review:
+            for j, field in enumerate(
+                ["near", "middle", "far"] + [f"s{k}" for k in range(1, len(slots) - 2)]
+            ):
+                text = review[field]
+                if not text:
+                    continue
+                if text == "?":
+                    slots[j] = None
+                    status[j] = "hold"
+                else:
+                    slots[j] = {"value": ticks(text), "text": text, "source": text}
+                    status[j] = "reread"
         stats.update(status)
         if not any(slots):
             continue
@@ -180,6 +195,16 @@ def generate(ocr=Path(".cache/ocr")):
             "status": status,
         }
         items.append(item)
+    if reviews:
+        raise ValueError("unmatched review")
+    volumes = {r["date"]: r["volume"] for r in rows("records/turnover.csv")}
+    for item in items:
+        raw = volumes.pop(item["date"], None)
+        if raw is not None:
+            item["volumeRaw"] = raw
+            item["volume"] = number(raw.removesuffix("石").replace("萬○", "萬"))
+    if volumes:
+        raise ValueError("unattached volume")
     print(len(items), "observations", stats)
     print(
         "complete candles",

@@ -31,6 +31,7 @@ const dayLabel = (t: Time) => {
 import { categories } from "./Events";
 import type { NewsEvent } from "./data";
 type Props = {
+  single: boolean;
   events: NewsEvent[];
   openNews: (day: string) => void;
 
@@ -45,6 +46,7 @@ type Props = {
   chosen: number;
 };
 export function Plot({
+  single,
   events,
   openNews,
   rows,
@@ -249,11 +251,20 @@ export function Plot({
             : { time: row.date };
         }),
       );
+    } else if (single) {
+      draw(
+        rows.map((q) => lastSection(q)?.value ?? null),
+        2,
+      );
     } else {
       for (const k of [0, 1, 2])
         if (shown[k])
           draw(
-            rows.map((q) => q.ticks[k]),
+            rows.map((q) =>
+              k === 2 && q.basis === "average"
+                ? (lastSection(q)?.value ?? null)
+                : q.ticks[k],
+            ),
             k,
           );
     }
@@ -268,7 +279,14 @@ export function Plot({
           const mean = metric(
             rows
               .slice(i - 2, i + 1)
-              .map((q) => (candles ? candle(q)?.close : q.ticks[2]) ?? NaN),
+              .map(
+                (q) =>
+                  (single
+                    ? lastSection(q)?.value
+                    : candles
+                      ? candle(q)?.close
+                      : q.ticks[2]) ?? NaN,
+              ),
             0,
           );
           return Number.isFinite(mean) ? mean : null;

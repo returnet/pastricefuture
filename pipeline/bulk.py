@@ -38,7 +38,8 @@ def outline(html, cno):
         if len(pts) >= 3:
             areas[key] = [int(idx), pts]
     shown = int(current[1])
-    if cno in areas:
+    maximum = re.search(r'var vol_maxpage\s*=\s*"(\d+)"', html)
+    if cno in areas and (not maximum or 1 <= areas[cno][0] <= int(maximum[1])):
         shown = areas[cno][0]
     return {"viewerPage": shown, "areas": areas}
 

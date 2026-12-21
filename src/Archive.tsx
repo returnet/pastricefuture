@@ -20,7 +20,7 @@ export function Archive({
     [page, move] = useState(0);
   const [scope, setScope] = useState("main");
   const map = useMemo(
-    () => new Map(data.quotes.map((q, i) => [q.id, i])),
+    () => new Map([...data.quotes, ...data.first].map((q, i) => [q.id, i])),
     [data],
   );
   const items = useMemo(

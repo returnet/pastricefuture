@@ -23,10 +23,16 @@ def inventory(db, cache=DEFAULT, verify=False):
         for r in db.execute("select path,stamp,verified,hash,bytes from scans")
     }
     changed = 0
+    linked_ids = {row[0] for row in db.execute("select id from evidence")}
     for p in sorted(cache.glob("CNTS-*.json")):
         stamp = p.stat().st_mtime_ns
         prev = existing.get(p.stem)
-        if prev and prev[0] == stamp and (not verify or prev[1]):
+        if (
+            prev
+            and prev[0] == stamp
+            and (not verify or prev[1])
+            and p.stem.rsplit("-", 1)[0] in linked_ids
+        ):
             old = cache / (prev[2] + ".jpg")
             if old.exists() and old.stat().st_size == prev[3]:
                 continue
@@ -53,7 +59,23 @@ def inventory(db, cache=DEFAULT, verify=False):
             ),
         )
         for key, (n, xy) in r["areas"].items():
-            if key not in catalog or n != r["viewerPage"]:
+            # Six Sidae Ilbo issue scans pair a printed 6 with the viewer's 4.
+            # Only use coordinates for the inspected, explicitly matched articles.
+            linked = (
+                key == r["id"]
+                and n == 6
+                and r["viewerPage"] == 4
+                and key
+                in {
+                    "CNTS-00093384331",
+                    "CNTS-00093385121",
+                    "CNTS-00093385958",
+                    "CNTS-00093386757",
+                    "CNTS-00093390886",
+                    "CNTS-00093397252",
+                }
+            )
+            if key not in catalog or (n != r["viewerPage"] and not linked):
                 continue
             if (
                 min(min(a, b) for a, b in xy) < 0
@@ -63,7 +85,7 @@ def inventory(db, cache=DEFAULT, verify=False):
                 continue
             db.execute(
                 "insert or replace into evidence values(?,?,?,?)",
-                (key, p.stem, n, json.dumps(xy)),
+                (key, p.stem, r["viewerPage"], json.dumps(xy)),
             )
         changed += 1
         if changed % 100 == 0:

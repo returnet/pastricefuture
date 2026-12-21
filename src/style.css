@@ -1225,3 +1225,33 @@ dialog::backdrop {
 .eventkey span:first-child {
   margin: 0;
 }
+.feeds {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 25px 14px;
+}
+.feeds button {
+  font-size: 13px;
+  color: #666;
+}
+.feeds button[aria-pressed="true"] {
+  background: #323637;
+  color: white;
+}
+@media (max-width: 600px) {
+  .feeds {
+    padding: 0 12px 11px;
+  }
+  .feeds button {
+    font-size: 12px;
+  }
+}
+.gridtable.compact > div,
+.gridtable.compact > button {
+  grid-template-columns: 1fr 1fr;
+}
+.gridtable.compact .dot {
+  grid-column: auto;
+  color: var(--ink);
+}

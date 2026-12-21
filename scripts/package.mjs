@@ -29,7 +29,7 @@ const hash = (buf) => createHash("sha256").update(buf).digest("hex");
 for (const [key, { path, sha256 }] of Object.entries(manifest.files)) {
   const data = read("data/" + path);
   if (hash(data) !== sha256) throw Error(path);
-  if (key === "quotes")
+  if (key === "quotes" || key === "first")
     for (const q of JSON.parse(data))
       if (hash(read(q.image)) !== q.imageSha) throw Error(q.id);
 }

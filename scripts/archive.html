@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>인천 미두 시세록 · 소장 지면</title>
+  <style>
+    body {
+      font:
+        15px/1.6 -apple-system,
+        system-ui,
+        sans-serif;
+      background: #f6f5f2;
+      color: #212528;
+      margin: 0;
+    }
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 28px 4%;
+    }
+    h1 {
+      font-family: serif;
+      letter-spacing: -0.04em;
+    }
+    p,
+    time,
+    small {
+      color: #56626b;
+    }
+    section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    input,
+    button,
+    select {
+      padding: 10px 12px;
+      border: 1px solid #d8dadb;
+      border-radius: 6px;
+      background: white;
+      color: inherit;
+      font: inherit;
+      min-width: 0;
+    }
+    select {
+      max-width: 100%;
+    }
+    input {
+      flex: 1;
+      min-width: 180px;
+    }
+    button:enabled {
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.35;
+    }
+    #stats {
+      flex: 1;
+    }
+    article {
+      background: white;
+      border-bottom: 1px solid #e7e8e9;
+      padding: 13px 20px;
+      display: grid;
+      align-items: center;
+      grid-template-columns: 1fr auto;
+      gap: 5px 14px;
+    }
+    b {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+    a {
+      color: #9b352c;
+      display: block;
+    }
+    article aside {
+      text-align: right;
+    }
+    #pager {
+      margin: 18px 0;
+    }
+    figure {
+      margin: 0;
+    }
+    dialog {
+      padding: 15px;
+      max-width: min(96vw, 1080px);
+      width: 90%;
+      border: 0;
+      box-shadow: 0 10px 50px #0002;
+      border-radius: 8px;
+      max-height: 90vh;
+    }
+    dialog::backdrop {
+      background: #1119;
+    }
+    #crop {
+      max-width: 100%;
+      display: block;
+      max-height: 72vh;
+      object-fit: contain;
+      margin: 12px auto;
+    }
+    h2 {
+      font-size: 17px;
+      margin: 6px 0;
+    }
+    dialog section {
+      justify-content: space-between;
+    }
+    small {
+      font-size: 13px;
+    }
+    #source {
+      color: #666;
+      font-size: 12px;
+    }
+    #caption {
+      flex: 1;
+    }
+    #msg {
+      margin: 10px auto;
+    }
+    @media (max-width: 550px) {
+      article {
+        grid-template-columns: 1fr;
+        padding: 14px 10px;
+      }
+      article aside {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      input {
+        flex-basis: 100%;
+      }
+      #stats {
+        flex-basis: 100%;
+      }
+    }
+  </style>
+  <main>
+    <h1>인천 미두 시세록 · 소장 지면</h1>
+    <p>
+      기사 제목과 발행일로 검색해 원본을 확인하세요. 추가 검토 자료에는 다른
+      시장과 비시세 기사도 있습니다. 로컬 지면은 프로젝트 폴더 안에서 열립니다.
+    </p>
+    <section>
+      <input
+        id="find"
+        type="search"
+        aria-label="검색"
+        placeholder="표제, 날짜, 기사 ID"
+      />
+      <select id="paper" aria-label="신문">
+        <option value="">모든 신문</option>
+      </select>
+      <select id="cat" aria-label="분류">
+        <option value="">전체 분류</option>
+      </select>
+      <select id="state" aria-label="확보 상태">
+        <option value="">전체 상태</option>
+        <option value="yes">지면 연결</option>
+        <option value="no">위치 미확인</option>
+      </select>
+    </section>
+    <section id="pager">
+      <b id="stats"></b><button id="prev">이전</button><span id="page"></span
+      ><button id="next">다음</button>
+    </section>
+    <div id="results"></div>
+    <p id="source">이미지 출처: 국립중앙도서관 · 대한민국 신문아카이브</p>
+  </main>
+  <dialog id="detail">
+    <section>
+      <h2 id="caption"></h2>
+      <button id="close">닫기</button>
+    </section>
+    <figure>
+      <div id="msg"></div>
+      <canvas id="crop"></canvas>
+      <figcaption>
+        <section>
+          <a id="original" target="_blank" rel="noreferrer">전체 지면 열기</a
+          ><small>이미지 출처: 국립중앙도서관</small>
+        </section>
+      </figcaption>
+    </figure>
+  </dialog>
+  <script id="items" type="application/json">
+    __DATA__
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const data = JSON.parse($("items").textContent);
+    const fmt = (n) => n.toLocaleString("ko-KR");
+    for (const [id, i] of [
+      ["paper", 2],
+      ["cat", 5],
+    ])
+      for (const v of new Set(data.map((a) => a[i])))
+        $(id).add(new Option(v, v));
+    let list = data,
+      offset = 0,
+      token = 0;
+    function el(parent, name, txt) {
+      const node = document.createElement(name);
+      if (txt !== undefined) node.textContent = txt;
+      parent.append(node);
+      return node;
+    }
+    function display(row) {
+      const run = ++token;
+      const url = "../.cache/pages/" + row[7] + ".jpg";
+      $("original").href = url;
+      $("caption").textContent =
+        row[1] + " · " + row[2] + " · " + row[3] + " · " + row[4];
+      $("msg").textContent = "지면을 불러오는 중입니다.";
+      const canvas = $("crop");
+      canvas.style.display = "none";
+      $("detail").showModal();
+      const img = new Image();
+      img.onload = () => {
+        if (token !== run) return;
+        const pts = JSON.parse(row[8]),
+          xs = pts.map((v) => v[0]),
+          ys = pts.map((v) => v[1]);
+        const x = Math.max(0, Math.min(...xs) - 50),
+          y = Math.max(0, Math.min(...ys) - 50),
+          w = Math.min(img.width, Math.max(...xs) + 50) - x,
+          h = Math.min(img.height, Math.max(...ys) + 50) - y;
+        if (w <= 0 || h <= 0) {
+          $("msg").textContent =
+            "영역 확인이 필요합니다. 전체 지면을 열어주세요.";
+          return;
+        }
+        const scale = Math.min(1, 2600 / Math.max(w, h));
+        canvas.width = Math.round(scale * w);
+        canvas.height = Math.round(scale * h);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, x, y, w, h, 0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "#a52216";
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        for (const point of pts)
+          ctx.lineTo((point[0] - x) * scale, (point[1] - y) * scale);
+        ctx.closePath();
+        ctx.stroke();
+        canvas.style.display = "block";
+        $("msg").textContent =
+          "빨간 선은 신문아카이브가 제공한 기사 영역입니다.";
+      };
+      img.onerror = () => {
+        if (token === run)
+          $("msg").textContent =
+            "로컬 이미지 경로를 확인하거나 기사 목록의 아카이브 링크를 이용하세요.";
+      };
+      img.src = url;
+    }
+    $("close").onclick = () => $("detail").close();
+    function render() {
+      $("results").replaceChildren();
+      $("stats").textContent =
+        fmt(list.length) +
+        "건 중 지면 연결 " +
+        fmt(list.filter((r) => !!r[7]).length) +
+        "건";
+      $("page").textContent =
+        offset / 30 + 1 + " / " + Math.max(1, Math.ceil(list.length / 30));
+      $("prev").disabled = offset === 0;
+      $("next").disabled = offset + 30 >= list.length;
+      for (const row of list.slice(offset, offset + 30)) {
+        const item = el($("results"), "article"),
+          main = el(item, "div");
+        el(main, "small", [row[1], row[2], row[3], row[5], row[0]].join(" · "));
+        el(main, "b", row[4]);
+        const aside = el(item, "aside");
+        if (row[7] && row[8])
+          el(aside, "button", "기사 영역 보기").onclick = () => display(row);
+        else el(aside, "small", "위치 미확인");
+        const a = el(aside, "a", "아카이브 ↗");
+        a.target = "_blank";
+        a.rel = "noreferrer";
+        a.href =
+          "https://www.nl.go.kr/newspaper/detail.do?content_id=" +
+          encodeURIComponent(row[0]);
+      }
+    }
+    function filter() {
+      const s = $("find").value.normalize("NFKC").trim();
+      list = data.filter(
+        (r) =>
+          (!$("paper").value || r[2] === $("paper").value) &&
+          (!$("cat").value || r[5] === $("cat").value) &&
+          (!$("state").value || !!r[7] === ($("state").value === "yes")) &&
+          (!s || [r[0], r[1], r[4]].join(" ").normalize("NFKC").includes(s)),
+      );
+      offset = 0;
+      render();
+    }
+    $("prev").onclick = () => {
+      offset -= 30;
+      render();
+    };
+    $("next").onclick = () => {
+      offset += 30;
+      render();
+    };
+    for (const id of ["find", "paper", "cat", "state"]) $(id).oninput = filter;
+    render();
+  </script>
+</html>

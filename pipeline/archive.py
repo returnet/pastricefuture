@@ -1,0 +1,240 @@
+"""Export portable CSVs and an indexed local link to each cached primary source."""
+
+import csv
+import json
+import sqlite3
+import zipfile
+from collections import Counter
+from decimal import Decimal
+from pathlib import Path
+
+from pipeline.inventory import inventory
+
+BASE = "https://www.nl.go.kr/newspaper/detail.do?content_id="
+
+
+def safe(x):
+    if isinstance(x, str) and x.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + x
+    return x
+
+
+def write(path, columns, rows):
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(columns)
+        for r in rows:
+            w.writerow([safe(x) for x in r])
+
+
+def raw_prices(q):
+    if q.get("sessions"):
+        for k, name in enumerate(("당한", "중한", "선한")):
+            for j, v in enumerate(q["sessions"][k]):
+                yield (
+                    name,
+                    "전장 절별 가격",
+                    j + 1,
+                    v,
+                    None,
+                    "machine" if v else "unread",
+                )
+    elif q.get("basis") == "first":
+        yield "선한", "전장 제1절", 1, q["ticks"][2], q["raw"][2], q["quality"]
+    else:
+        sts = q.get("status", ["draft"] * 9)
+        if q.get("basis") != "average":
+            for k, name in enumerate(("당한", "중한", "선한")):
+                yield name, "장입가격", None, q["ticks"][k], q["raw"][k], sts[k]
+        for j, v in enumerate(q["sections"]):
+            yield (
+                None,
+                "평균가격" if q.get("basis") == "average" else "공정가격",
+                j + 1,
+                v,
+                q.get("readings", [None] * 9)[j + 3],
+                sts[j + 3],
+            )
+
+
+def export(db, public, out):
+    out.mkdir(exist_ok=True, parents=True)
+    meta = json.loads((public / "data/manifest.json").read_text())
+
+    def rows(name):
+        return json.loads((public / "data" / meta["files"][name]["path"]).read_text())
+
+    index = {r[0]: r for r in rows("news")}
+    articles = db.execute("""select a.id,a.pub,a.paper,a.pos,a.title,a.category,e.page,s.hash,e.polygon,s.verified
+      from article a left join evidence e on a.id=e.id left join scans s on e.path=s.path order by pub,a.id""").fetchall()
+    write(
+        out / "articles.csv",
+        [
+            "기사ID",
+            "발행일",
+            "신문",
+            "인쇄 지면",
+            "표제",
+            "분류",
+            "뷰어 면",
+            "지면 해시",
+            "영역 꼭짓점",
+            "해시 확인",
+            "원문",
+        ],
+        ([*a, BASE + a[0]] for a in articles),
+    )
+    embedded = json.dumps(articles, ensure_ascii=False, separators=(",", ":")).replace(
+        "<", "\\u003c"
+    )
+    template = Path("scripts/archive.html").read_text()
+    (out.parent / "archive.html").write_text(template.replace("__DATA__", embedded))
+    prices = []
+    volumes = []
+    counts = Counter()
+    coverage = Counter()
+    for q in rows("quotes") + rows("first"):
+        key = q["id"]
+        pub, paper = index[key][1:3]
+        common = [
+            key,
+            paper,
+            pub,
+            "발행일" if q.get("basis") == "publication" else "거래일",
+            q["date"],
+            q.get("trade") or (q["date"] if not q.get("sessions") else None),
+        ]
+        for contract, kind, j, v, raw, status in raw_prices(q):
+            if v is not None:
+                counts[paper] += 1
+                coverage[status] += 1
+            prices.append(
+                [
+                    *common,
+                    contract,
+                    kind,
+                    j,
+                    None if v is None else Decimal(v) / 1000,
+                    raw,
+                    status,
+                    BASE + key,
+                    q["hash"],
+                    json.dumps(q.get("parts", q["rect"])),
+                ]
+            )
+        if q.get("volume") is not None:
+            volumes.append([*common, q["volume"], q.get("volumeRaw"), BASE + key])
+    columns = ["기사ID", "신문", "발행일", "차트 기준", "표시일", "거래일"]
+    write(
+        out / "prices.csv",
+        columns
+        + [
+            "월물",
+            "구분",
+            "절",
+            "당시 원",
+            "판독 표기",
+            "판정",
+            "원문",
+            "지면 해시",
+            "영역 좌표",
+        ],
+        prices,
+    )
+    write(out / "volume.csv", columns + ["거래량(석)", "원문 표기", "원문"], volumes)
+    write(
+        out / "events.csv",
+        [
+            "기사ID",
+            "발행일",
+            "분류",
+            "신문",
+            "지면",
+            "제목",
+            "원제",
+            "표제 요약",
+            "원문",
+        ],
+        (
+            [
+                r[k]
+                for k in [
+                    "id",
+                    "date",
+                    "category",
+                    "paper",
+                    "position",
+                    "title",
+                    "original",
+                    "summary",
+                    "url",
+                ]
+            ]
+            for r in rows("events")
+        ),
+    )
+    write(
+        out / "commentary.csv",
+        ["기사ID", "거래일", "월물", "구간", "가격(원)", "원문 표기", "성격", "원문"],
+        (
+            [
+                r["id"],
+                r["date"],
+                r["contract"],
+                r["section"],
+                r["ticks"] / 1000 if r["ticks"] is not None else None,
+                r["raw"],
+                r["kind"],
+                BASE + r["id"],
+            ]
+            for r in rows("notes")
+        ),
+    )
+    checked = {a[7] for a in articles if a[9]}
+    stats = {
+        "release": meta["releaseId"],
+        "articles": len(articles),
+        "located": sum(a[7] is not None for a in articles),
+        "verified_pages": len(checked),
+        "quoted_by_newspaper": counts,
+        "reading_status": coverage,
+        "volumes": len(volumes),
+        "events": len(rows("events")),
+        "chart_rows": len(rows("quotes")),
+        "first_rows": len(rows("first")),
+        "partial": sum(None in q["sections"] for q in rows("quotes")),
+    }
+    (out / "summary.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2))
+    (
+        out / "README.txt"
+    ).write_text("""인천 미두 시세 복원 · 국립중앙도서관 대한민국 신문아카이브
+공공누리 제1유형 메타데이터. 이미지 출처: 국립중앙도서관
+금액은 당시 원(圓) 단위이며 1원은 100전(錢)이다. 숫자가 없는 칸은 결측 또는 보류다. 빈칸을 0으로 읽지 않는다.
+prices.csv의 한 행은 한 월물 가격 또는 한 절의 관측이다. 다른 월물이나 다른 절의 값을 같은 가격으로 합산하지 않는다.
+조선신문 가격은 발행일 기준이다. 거래일을 확인한 경우에만 거래일을 별도로 남겼다. 경성일보는 표제 거래일의 선한 첫 절이다.
+machine, printed는 자동 판독, unit_context는 숫자를 유지한 단위 문맥 복원, reread는 재판독, draft는 초벌 전사다. 모두 연구용이며 미확정이다.
+anomaly, unread, hold, conflict, isolated, unit_review 등은 가격을 내보내지 않은 상태다.
+articles.csv는 후보 지면과 이벤트 서지다. 지면 해시는 로컬 .cache/pages/<해시>.jpg와 연결된다. 좌표는 원본 이미지 기준 픽셀 단위다.
+events.csv의 설명은 원제와 부제 기준 요약이다. 연도별 자료와 판독 가능성에 차이가 있으므로 기사 수를 시장 활동 지표로 쓰지 않는다.
+""")
+    with zipfile.ZipFile(
+        out.parent / "midu-data.zip", "w", compression=zipfile.ZIP_DEFLATED
+    ) as z:
+        for p in sorted(out.iterdir()):
+            if p.name in {
+                "summary.json",
+                "README.txt",
+                "articles.csv",
+                "prices.csv",
+                "volume.csv",
+                "commentary.csv",
+                "events.csv",
+            }:
+                z.write(p, p.name)
+    print(json.dumps(stats, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    with sqlite3.connect(".cache/midu.sqlite", timeout=60) as db:
+        inventory(db)
+        export(db, Path("public"), Path("artifacts/data"))

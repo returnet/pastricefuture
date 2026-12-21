@@ -175,8 +175,18 @@ def export(db, cache, public, workers=2):
             raise FileNotFoundError(src)
         name = ident + ".webp"
         src_crop = Path(
-            ".cache/columns" if "sessions" in item else ".cache/regions"
-        ) / (ident + ("" if "sessions" in item else "-2") + ".png")
+            ".cache/columns"
+            if "sessions" in item
+            else ".cache/keijo"
+            if item.get("basis") == "first"
+            else ".cache/early"
+            if item.get("basis") == "average"
+            else ".cache/regions"
+        ) / (
+            ident
+            + ("" if "sessions" in item or item.get("basis") == "first" else "-2")
+            + ".png"
+        )
         desc = src_crop.with_suffix(".json")
         if src_crop.exists() and desc.exists():
             record = json.loads(desc.read_text())
@@ -193,15 +203,27 @@ def export(db, cache, public, workers=2):
             if not (0 <= left < right <= im.width and 0 <= top < bottom <= im.height):
                 raise ValueError(item["rect"])
             im.draft("L", im.size)
-            im.crop((left, top, right, bottom)).convert("L").save(
-                photos / name, quality=74, method=2
-            )
+            crop = im.crop((left, top, right, bottom)).convert("L")
+            if item.get("parts"):
+                pieces = [im.crop(tuple(rect)).convert("L") for rect in item["parts"]]
+                crop = Image.new(
+                    "L", (sum(p.width for p in pieces), max(p.height for p in pieces))
+                )
+                cursor = 0
+                for piece in pieces:
+                    crop.paste(piece, (cursor, 0))
+                    cursor += piece.width
+            crop.save(photos / name, quality=74, method=2)
         return dict(
             item,
             image="evidence/" + name,
             imageSha=digest((photos / name).read_bytes()),
         )
 
+    early = Path("records/averages.json")
+    if early.exists():
+        with ThreadPoolExecutor(workers) as pool:
+            q.extend(pool.map(evidence, json.loads(early.read_text())))
     proposals = Path("records/observations.json")
     if proposals.exists():
         with ThreadPoolExecutor(workers) as pool:
@@ -222,7 +244,16 @@ def export(db, cache, public, workers=2):
     days = [r["date"] for r in q]
     if not days or sorted(set(days)) != days:
         raise ValueError("duplicate or unsorted day")
-    content = {"news": news, "quotes": q, "notes": notes(articles)}
+    first = Path("records/first.json")
+    with ThreadPoolExecutor(workers) as pool:
+        extra = (
+            list(pool.map(evidence, json.loads(first.read_text())))
+            if first.exists()
+            else []
+        )
+    if sorted({row["date"] for row in extra}) != [row["date"] for row in extra]:
+        raise ValueError("first quote date collision")
+    content = {"news": news, "quotes": q, "notes": notes(articles), "first": extra}
     previous = out / "manifest.json"
     old = json.loads(previous.read_text())["files"] if previous.exists() else {}
     files = {k: publish(out, k, v) for k, v in content.items()}
@@ -245,7 +276,7 @@ def export(db, cache, public, workers=2):
     for key, item in old.items():
         name = item["path"]
         if name != files.get(key, {}).get("path") and re.fullmatch(
-            r"(?:quotes|news|notes)\.[0-9a-f]{16}\.json", name
+            r"(?:quotes|news|notes|first)\.[0-9a-f]{16}\.json", name
         ):
             f = out / name
             if f.exists() and digest(f.read_bytes()) == item["sha256"]:
