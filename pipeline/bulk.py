@@ -41,6 +41,10 @@ def outline(html, cno):
     maximum = re.search(r'var vol_maxpage\s*=\s*"(\d+)"', html)
     if cno in areas and (not maximum or 1 <= areas[cno][0] <= int(maximum[1])):
         shown = areas[cno][0]
+    # 1926-11-21 Maeil Sinbo. The TOC says 6, but the scan at page 4
+    # contains the exact title 期米 二十日 and matches the article polygon.
+    if cno == "CNTS-00094300399" and areas.get(cno, [None])[0] == 6:
+        shown = 4
     return {"viewerPage": shown, "areas": areas}
 
 

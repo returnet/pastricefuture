@@ -77,6 +77,7 @@ def test_restore_without_wiki():
     "pub,title,expected",
     [
         ("1930-06-01", "期米(卅一日)", "1930-05-31"),
+        ("1932-03-27", "期米(卄六日)", "1932-03-26"),
         ("1927-03-02", "期米(一日)", "1927-03-01"),
         ("1928-03-01", "期米(廿九日)", "1928-02-29"),
         ("1931-03-01", "期米(廿九日)", None),
@@ -114,3 +115,74 @@ def test_early_and_first_tracks():
         ]
     )
     assert all(len(v["sections"]) == 5 for v in early)
+
+
+def test_reread_unit_context_cannot_reinforce_itself():
+    from pipeline.adjudicate import adjudicate, reread
+
+    damaged = reread("四十七圓三十五□")
+    assert damaged["value"] == 47350 and damaged["unit"] == "錢"
+    assert damaged["source"] == "四十七圓三十五□"
+    with pytest.raises(ValueError):
+        reread("四十七圓三十□錢")
+    with pytest.raises(ValueError):
+        reread("四十七□三十五□")
+    same = reread("四十七圓二十錢")
+    before = ({"day": "1919-12-01"}, [same])
+    after = ({"day": "1919-12-03"}, [same])
+    day = {"day": "1919-12-02"}
+    for untrusted in (damaged, reread("?"), dict(same, conflict=True)):
+        readings = [before, (day, [damaged, same, untrusted]), after]
+        _, fields, states = list(adjudicate(readings))[1]
+        assert fields[0] is None and states[0] == "unit_review"
+    result = list(adjudicate([before, (day, [damaged, same, same]), after]))[1]
+    assert result[2] == ["unit_context", "reread", "reread"]
+
+
+def test_market_label_pair_on_same_line():
+    import numpy as np
+
+    from pipeline.market_check import acceptable, score
+
+    rng = np.random.default_rng(7)
+    tile = rng.integers(0, 256, (347, 95), dtype=np.uint8)
+    first = tile[70:108, 5:43]
+    aligned = tile[190:228, 6:44]
+    other = tile[190:228, 50:88]
+    assert acceptable("1935-06-11", score(tile, 89, 209, first, aligned))
+    assert not acceptable("1935-06-11", score(tile, 89, 209, first, other))
+
+
+def test_price_digits_must_all_have_scores():
+    assert proposal({"text": "一節四十七□三十五錢", "p": [99] * 8}, "一節") is None
+
+
+def test_maeil_scan_for_missing_page_six():
+    source = """var currentPage = 1; var vol_maxpage = "6";
+    tocListSelect('6', '(4446,2175),(3118,2175),(3118,2686),(4446,2686),(4446,2175)=CNTS-00094300399')"""
+    assert outline(source, "CNTS-00094300399")["viewerPage"] == 4
+    assert outline(source.replace("399", "398"), "CNTS-00094300398")["viewerPage"] == 6
+
+
+def test_first_quote_market_and_last_reading():
+    by_id = {r["id"]: r for r in json.loads(Path("records/first.json").read_text())}
+    assert by_id["CNTS-00129892483"]["sections"] == [35900]
+    assert by_id["CNTS-00126025172"]["rect"][0] > 1000
+    assert all(r["date"] < "1939-11-07" for r in by_id.values())
+    # The Tokyo quote from the narrow column on this issue must not get published.
+    if "CNTS-00128710792" in by_id:
+        assert by_id["CNTS-00128710792"]["sections"] != [29560]
+
+
+def test_pending_metadata_cannot_be_promoted_with_a_different_headline():
+    from pipeline.mods import parse
+
+    raw = """<mods><contentsId>CNTS-001</contentsId><dateIssued>19370304</dateIssued>
+        <list>4면 8단</list><title>期米(三日)</title><partNumber>第12851號</partNumber>
+        <identifier>G701:B-001</identifier></mods>"""
+    args = ["CNTS-001", "1937-03-04", "4면 8단", "期米(三日)"]
+    assert parse(raw, *args) == ("第12851號", "G701:B-001")
+    with pytest.raises(ValueError):
+        parse(raw.replace("期米(三日)", ""), *args)
+    with pytest.raises(ValueError):
+        parse(raw.replace("三日", "四日"), *args)

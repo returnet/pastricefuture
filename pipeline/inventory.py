@@ -1,6 +1,7 @@
 """Join the public issue index to actual scanned pages. One row per source article."""
 
 import argparse
+import csv
 import hashlib
 import json
 import sqlite3
@@ -59,7 +60,7 @@ def inventory(db, cache=DEFAULT, verify=False):
             ),
         )
         for key, (n, xy) in r["areas"].items():
-            # Six Sidae Ilbo issue scans pair a printed 6 with the viewer's 4.
+            # Nine Sidae Ilbo articles and one Maeil Sinbo article use scan 4 for printed page 6.
             # Only use coordinates for the inspected, explicitly matched articles.
             linked = (
                 key == r["id"]
@@ -67,9 +68,13 @@ def inventory(db, cache=DEFAULT, verify=False):
                 and r["viewerPage"] == 4
                 and key
                 in {
+                    "CNTS-00094300399",
                     "CNTS-00093384331",
                     "CNTS-00093385121",
                     "CNTS-00093385958",
+                    "CNTS-00093385953",
+                    "CNTS-00093388364",
+                    "CNTS-00093397245",
                     "CNTS-00093386757",
                     "CNTS-00093390886",
                     "CNTS-00093397252",
@@ -90,6 +95,25 @@ def inventory(db, cache=DEFAULT, verify=False):
         changed += 1
         if changed % 100 == 0:
             db.commit()
+    # Some issue indexes return an empty table of contents. Use the reviewed
+    # coordinates only for the exact image, leaving supplied polygons intact.
+    reviews = Path("records/page-review.csv")
+    if reviews.is_file():
+        with reviews.open() as stream:
+            for record in csv.DictReader(stream):
+                if record["id"] not in catalog:
+                    continue
+                db.execute(
+                    """insert or ignore into evidence
+                 select ?,path,n,? from scans where path=? and hash=? and n=?""",
+                    (
+                        record["id"],
+                        record["polygon"],
+                        record["page_id"],
+                        record["sha256"],
+                        int(record["viewer_page"]),
+                    ),
+                )
     db.commit()
     print(
         "new or checked",

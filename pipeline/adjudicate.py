@@ -19,6 +19,16 @@ MONTH = "當中先"
 ORDINALS = "一二三四五六"
 
 
+def restore_unit(word):
+    """Only the unit positions may change. Preserve the printed digit sequence."""
+    m = UNIT.fullmatch(word)
+    if not m or (m[2] != "圓") + (m[4] != "錢") != 1:
+        return None
+    if not m[4] and len(word) >= 8:
+        return None
+    return m[1] + "圓" + m[3] + "錢", ("圓" if m[2] != "圓" else "錢")
+
+
 def proposal(field, header):
     raw = field["text"]
     if not raw.startswith(header):
@@ -30,16 +40,12 @@ def proposal(field, header):
     explicit = EXACT.fullmatch(word)
     inferred = None
     if not explicit:
-        m = UNIT.fullmatch(word)
-        if not m:
+        repaired = restore_unit(word)
+        if not repaired:
             return None
-        # Don't reconstruct both units or guess a truncated number at the edge.
-        if (m[2] != "圓") + (m[4] != "錢") != 1:
-            return None
-        inferred = "圓" if m[2] != "圓" else "錢"
-        if not m[4] and len(word) >= 8:
-            return None
-        word = m[1] + "圓" + m[3] + "錢"
+        word, inferred = repaired
+    if len(weights) < len(raw[2:].strip("·")):
+        return None
     low = min((v for g, v in zip(word, weights) if g not in "圓錢"), default=0)
     if low < 80 or (inferred and low < 95):
         return None
@@ -98,27 +104,50 @@ def assess(v, peers, context):
     return "printed"
 
 
+def reread(text):
+    if text == "?":
+        return {"hold": True}
+    if "□" in text:
+        # A reader can mark a lost unit, never a missing numeral.
+        repaired = restore_unit(text)
+        if not repaired:
+            raise ValueError("invalid unit placeholder " + text)
+        word, unit = repaired
+        return {"text": word, "value": ticks(word), "source": text, "unit": unit}
+    n = ticks(text)
+    if n is None or n <= 0:
+        raise ValueError(text)
+    return {"value": n, "text": text, "source": text, "unit": None, "manual": True}
+
+
 def adjudicate(pages):
+    def reference(v):
+        return v and not (v.get("hold") or v.get("conflict") or v["unit"])
+
     for i, (r, slots) in enumerate(pages):
         d = date.fromisoformat(r["day"])
         accepted = []
         status = []
         for k, v in enumerate(slots):
+            if v and v.get("hold"):
+                accepted.append(None)
+                status.append("hold")
+                continue
+            if v and v.get("manual"):
+                accepted.append(v)
+                status.append("reread")
+                continue
             peers = [
                 x["value"]
                 for j, x in enumerate(slots)
-                if x and not x["unit"] and j != k and (j < 3) == (k < 3)
+                if reference(x) and j != k and (j < 3) == (k < 3)
             ]
-            cross = [
-                x["value"]
-                for j, x in enumerate(slots)
-                if x and not x["unit"] and j != k
-            ]
+            cross = [x["value"] for j, x in enumerate(slots) if reference(x) and j != k]
             context = []
             for rn, other in pages[max(0, i - 4) : i + 5]:
                 if rn == r or abs((date.fromisoformat(rn["day"]) - d).days) > 7:
                     continue
-                if k < len(other) and other[k] and not other[k]["unit"]:
+                if k < len(other) and reference(other[k]):
                     context.append(other[k]["value"])
             state = assess(v, peers or cross, context)
             status.append(state)
@@ -162,21 +191,16 @@ def generate(ocr=Path(".cache/ocr")):
     stats = Counter()
     items = []
     reviews = {r["id"]: r for r in rows("records/rechecked.csv")}
-    for r, slots, status in adjudicate(records):
+    for r, slots in records:
         review = reviews.pop(r["id"], None)
         if review:
-            for j, field in enumerate(
-                ["near", "middle", "far"] + [f"s{k}" for k in range(1, len(slots) - 2)]
-            ):
-                text = review[field]
-                if not text:
-                    continue
-                if text == "?":
-                    slots[j] = None
-                    status[j] = "hold"
-                else:
-                    slots[j] = {"value": ticks(text), "text": text, "source": text}
-                    status[j] = "reread"
+            fields = ["near", "middle", "far"] + [
+                f"s{k}" for k in range(1, len(slots) - 2)
+            ]
+            for j, field in enumerate(fields):
+                if review[field]:
+                    slots[j] = reread(review[field])
+    for r, slots, status in adjudicate(records):
         stats.update(status)
         if not any(slots):
             continue

@@ -126,26 +126,47 @@ test("기사 검색과 판독값 대조, 6절과 10절", async ({ page }) => {
   await expect(page.locator("dialog article").first()).toBeVisible();
 });
 
-test("초기 평균가격, 선한 제1절, 발행일, 전체 기간 전환",async({page})=>{
- const picker=page.getByLabel('차트 조회 기간')
- await picker.selectOption('1918-10')
- await expect(page.locator('.title')).toContainText('평균가격')
- await expect(page.locator('.reading')).toContainText('平均價格')
- await page.getByRole('button',{name:'경성일보 · 1절'}).click()
- await picker.selectOption('1927-05')
- await expect(page.locator('.eyebrow')).toContainText('경성일보')
- await expect(page.locator('.step')).toContainText('1927.05.31')
- await expect(page.locator('.quote')).toContainText('34.79')
- await page.getByRole('button',{name:'캔들 차트'}).click()
- await page.reload()
- await expect(page.locator('.quote')).toContainText('34.79')
- await page.getByRole('button',{name:'매일신보 · 조선신문'}).click()
- await expect(page.locator('.step')).toContainText('1919.12.26')
- await picker.selectOption('')
- await expect(page.locator('.footnote')).toContainText('조선신문은 발행일')
- await page.getByRole('button',{name:'라인 차트'}).click()
- await page.getByRole('button',{name:'확대',exact:true}).click()
- await page.getByRole('button',{name:'전체 보기'}).click()
- await picker.selectOption('1925-09')
- await expect(page.locator('.reading')).toContainText('월물별')
-})
+test("초기 평균가격, 선한 제1절, 발행일, 전체 기간 전환", async ({ page }) => {
+  const picker = page.getByLabel("차트 조회 기간");
+  await picker.selectOption("1918-10");
+  await expect(page.locator(".title")).toContainText("평균가격");
+  await expect(page.locator(".reading")).toContainText("平均價格");
+  await page.getByRole("button", { name: "경성일보 · 1절" }).click();
+  await picker.selectOption("1927-05");
+  await expect(page.locator(".eyebrow")).toContainText("경성일보");
+  await expect(page.locator(".step")).toContainText("1927.05.31");
+  await expect(page.locator(".quote")).toContainText("34.79");
+  await page.getByRole("button", { name: "캔들 차트" }).click();
+  await page.reload();
+  await expect(page.locator(".quote")).toContainText("34.79");
+  await page.getByRole("button", { name: "매일신보 · 조선신문" }).click();
+  await expect(page.locator(".step")).toContainText("1919.12.26");
+  await picker.selectOption("");
+  await expect(page.locator(".footnote")).toContainText("조선신문은 발행일");
+  await page.getByRole("button", { name: "라인 차트" }).click();
+  await page.getByRole("button", { name: "확대", exact: true }).click();
+  await page.getByRole("button", { name: "전체 보기" }).click();
+  await picker.selectOption("1925-09");
+  await expect(page.locator(".reading")).toContainText("월물별");
+});
+
+test("원·전 복원 표시와 일부 절만 남은 차트의 점", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4173/#1920-04-27-bars");
+  await page.reload();
+  await expect(page.locator(".step")).toContainText("1920.04.27");
+  await expect(page.locator(".reading")).toContainText("차트 표시 단위 복원 *");
+  await expect(page.locator(".proof")).toContainText("36원 83전");
+  await expect(page.locator(".proof")).toContainText("같은 표와 전후 시세");
+});
+
+test("거래가 없는 구간을 지어내지 않는 마지막 경성일보 시세", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "경성일보 · 1절" }).click();
+  await page.getByLabel("차트 조회 기간").selectOption("1939-10");
+  await expect(page.locator(".step")).toContainText("1939.10.02");
+  await expect(page.locator(".quote")).toContainText("35.90");
+  await page.getByRole("button", { name: "캔들 차트" }).click();
+  await expect(page.locator(".reading")).toContainText("제1절");
+  await expect(page.locator(".quote")).toContainText("35.90");
+});

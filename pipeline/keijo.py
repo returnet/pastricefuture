@@ -32,6 +32,14 @@ LAYOUTS = [
     ("00129153279", 479, 432, 524, 432, 115, 18),
     ("00129310180", 497, 528, 542, 532, 132, 19),
     ("00129790290", 198, 530, 240, 536, 133, 19),
+    # Alternative layouts, including pages where a second session shares the strip.
+    ("00119976689", 643, 446, 685, 437, 113, 17),
+    ("00120386255", 677, 438, 714, 431, 108, 17),
+    ("00120524997", 686, 448, 728, 440, 110, 17),
+    ("00120669347", 791, 439, 826, 447, 110, 17),
+    ("00125819015", 1097, 554, 1141, 563, 140, 20),
+    ("00125973545", 1782, 538, 1832, 545, 156, 20),
+    ("00125980731", 1639, 540, 1684, 546, 155, 20),
 ]
 
 
@@ -79,7 +87,7 @@ def seeds(work):
         )
 
 
-def locate(a, bank, year):
+def locate(a, bank, year, *, candidates=False):
     img = enhance(a)
     results = []
     for yr, key, lab, mark, w, h, dx, dy, step, pitch in bank:
@@ -91,7 +99,7 @@ def locate(a, bank, year):
             continue
         score = cv.matchTemplate(roi, lab, cv.TM_CCOEFF_NORMED)
         score[: int(step * 2.54)] = 0
-        for _ in range(3):
+        for _ in range(6 if candidates else 3):
             _, v, _, (i, j) = cv.minMaxLoc(score)
             if v < 0.38:
                 break
@@ -116,22 +124,29 @@ def locate(a, bank, year):
                     pitch,
                 )
             )
-    return max(results, default=None)
+    return sorted(results, reverse=True) if candidates else max(results, default=None)
 
 
 def process(row, bank):
-    key, pub, title, _poly, sha = row
+    key, pub, _title, _poly, sha = row
     dest = OUT / (key + ".json")
     if dest.exists():
         cached = json.loads(dest.read_text())
-        if cached.get("version") == 2 or (
-            "1928" <= pub < "1938" and cached.get("match")
+        hit = cached.get("match")
+        if cached["hash"] == sha and (
+            cached.get("version") == 3 or (hit and hit[1] >= 0.45 and hit[2] >= 0.32)
         ):
             return
     a, x, y = clip(row)
     result = locate(a, bank, int(pub[:4]))
+    store_crop(row, a, x, y, result)
+
+
+def store_crop(row, a, x, y, result):
+    key, pub, title, _poly, sha = row
+    dest = OUT / (key + ".json")
     record = {
-        "version": 2,
+        "version": 3,
         "id": key,
         "pub": pub,
         "title": title,

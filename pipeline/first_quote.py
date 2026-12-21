@@ -23,6 +23,10 @@ def select(proposals, reference):
         key=lambda r: r["date"],
     )
     from pipeline.keijo_digits import as_day
+    from pipeline.market_check import acceptable, check
+
+    scores = check()
+    trusted = [r for r in trusted if acceptable(r["pub"], scores.get(r["id"], 0))]
 
     read = {r["id"]: r for r in trusted}
     for row in rows("records/first-review.csv"):
@@ -30,7 +34,7 @@ def select(proposals, reference):
         if r["pub"] != row["pub"]:
             raise ValueError(row["id"])
         day = as_day(r["pub"], r["title"])
-        if not day:
+        if not day or not acceptable(r["pub"], scores.get(r["id"], 0)):
             continue
         manual[r["id"]] = row["label"]
         read[r["id"]] = dict(r, date=day, code=row["label"], manual=True)

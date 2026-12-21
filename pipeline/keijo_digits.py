@@ -21,7 +21,7 @@ from pipeline.keijo import OUT
 def as_day(pub, title):
     m = re.fullmatch(
         r"期米\(([一二三四五六七八九十廿卅]+)日\)",
-        unicodedata.normalize("NFKC", title).strip(),
+        unicodedata.normalize("NFKC", title).strip().replace("卄", "廿"),
     )
     if not m:
         return

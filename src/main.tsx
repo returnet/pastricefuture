@@ -245,21 +245,31 @@ function App({ data }: { data: Dataset }) {
         ["기준", "날짜", "발행일", "신문", "계열", ...cols, "판독상태", "출처"],
         ...visible.flatMap((q) => {
           const ref = byId.get(q.id)!;
-          const make = (s: (number | null)[], kind: string) => [
+          const make = (
+            s: (number | null)[],
+            kind: string,
+            states?: string[],
+          ) => [
             q.sessions ? "발행일" : "표 기준일",
             q.date,
             ref[1],
             ref[2],
             kind,
             ...cols.map((_, k) => (s[k] != null ? price(s[k]) : null)),
-            q.quality,
+            states?.join(" ") || q.quality,
             original(q.id),
           ];
           if (q.sessions) return q.sessions.map((s, j) => make(s, names[j]));
           if (q.basis === "average") return [make(q.sections, "평균가격")];
           return [
-            make(q.sections, "공정가격"),
-            ...q.ticks.map((x, j) => make([x], names[j] + " 장입가격(단일값)")),
+            make(q.sections, "공정가격", q.status?.slice(3)),
+            ...q.ticks.map((x, j) =>
+              make(
+                [x],
+                names[j] + " 장입가격(단일값)",
+                q.status?.slice(j, j + 1),
+              ),
+            ),
           ];
         }),
       ]);
@@ -353,7 +363,7 @@ function App({ data }: { data: Dataset }) {
   const control = (
     <div className="step">
       <button
-        aria-label="이전 거래일"
+        aria-label={bulletin ? "이전 발행일" : "이전 거래일"}
         disabled={i === 0}
         onClick={() => nav(i - 1)}
       >
@@ -361,7 +371,7 @@ function App({ data }: { data: Dataset }) {
       </button>
       <strong>{pretty(row.date)}</strong>
       <button
-        aria-label="다음 거래일"
+        aria-label={bulletin ? "다음 발행일" : "다음 거래일"}
         disabled={i === total - 1}
         onClick={() => nav(i + 1)}
       >
@@ -843,14 +853,15 @@ function App({ data }: { data: Dataset }) {
                     ? row.sections.map((v, k) => (
                         <div key={k}>
                           제{k + 1}절
-                          <span>
+                          <span title={row.readings?.[k + 3] ?? undefined}>
                             {v === null
                               ? "판독 보류"
                               : !bar && k + 1 === last?.step
                                 ? "● 차트 표시"
-                                : row.status?.[k + 3] === "unit_context"
-                                  ? "단위 복원 *"
-                                  : ""}
+                                : ""}
+                            {row.status?.[k + 3] === "unit_context"
+                              ? " 단위 복원 *"
+                              : ""}
                           </span>
                           <b>
                             {price(v)}
