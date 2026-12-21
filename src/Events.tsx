@@ -20,6 +20,9 @@ export function EventList({
   const [q, query] = useState(""),
     [year, choose] = useState(""),
     [kind, pick] = useState("");
+  const showHalt =
+    rows.some((r) => r.date === "1919-03-17") &&
+    rows.some((r) => r.date >= "1919-06-03");
   const prices = new Set(rows.map((r) => r.date));
   const shown = events.filter(
     (e) =>
@@ -72,7 +75,7 @@ export function EventList({
         </>
       )}
       <p className="hint">
-        발행일 기준 {shown.length}건 · 표제와 부제를 요약했습니다.
+        발행일 기준 {shown.length}건 · 본문을 확인한 기사는 따로 표시했습니다.
       </p>
       {shown.map((e) => (
         <article key={e.id}>
@@ -80,7 +83,8 @@ export function EventList({
             <span className={"label " + e.category}>
               {categories[e.category]}
             </span>
-            <time>{pretty(e.date)}</time> · {e.paper} {e.position}
+            <time>{pretty(e.date)}</time> · {e.paper} {e.position}{" "}
+            {e.basis === "article" && "· 본문 확인"}
           </div>
           <h3>{e.title}</h3>
           <p>{e.summary}</p>
@@ -89,7 +93,12 @@ export function EventList({
             <a href={e.url} target="_blank" rel="noreferrer">
               원문 열기 <ExternalLink />
             </a>
-            {prices.has(e.date) ? (
+            {showHalt && e.date >= "1919-03-20" && e.date <= "1919-06-04" ? (
+              <button onClick={() => go(e.date)}>
+                <ChartLine />
+                휴회 구간 보기
+              </button>
+            ) : prices.has(e.date) ? (
               <button onClick={() => go(e.date)}>
                 <ChartLine />
                 같은 날짜 시세

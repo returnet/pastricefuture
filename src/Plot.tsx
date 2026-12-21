@@ -1,3 +1,4 @@
+import { haltedDays } from "./halt";
 import { useEffect, useRef, useMemo } from "react";
 import {
   createChart,
@@ -31,6 +32,7 @@ const dayLabel = (t: Time) => {
 import { categories } from "./Events";
 import type { NewsEvent } from "./data";
 type Props = {
+  period: string;
   single: boolean;
   events: NewsEvent[];
   openNews: (day: string) => void;
@@ -46,6 +48,7 @@ type Props = {
   chosen: number;
 };
 export function Plot({
+  period,
   single,
   events,
   openNews,
@@ -67,9 +70,21 @@ export function Plot({
       ),
     [events],
   );
+  const halt = useMemo(
+    () =>
+      haltedDays(
+        period === "1919-06" ? "1919-06-01" : rows[0].date,
+        !replay && period === "1919-03" ? "1919-03-31" : rows.at(-1)!.date,
+      ),
+    [period, rows, replay],
+  );
+  const shade = useRef<HTMLDivElement>(null);
   const dates = useMemo(
-    () => [...new Set([...rows.map((q) => q.date), ...byDay.keys()])].sort(),
-    [rows, byDay],
+    () =>
+      [
+        ...new Set([...rows.map((q) => q.date), ...byDay.keys(), ...halt]),
+      ].sort(),
+    [rows, byDay, halt],
   );
   const count = dates.length;
   const selected = dates.indexOf(rows[chosen].date);
@@ -89,16 +104,35 @@ export function Plot({
     if (!api || !pin.current) return;
     const axis = api.timeScale();
     const x = axis.timeToCoordinate(rows[active.current]?.date ?? rows[0].date);
-    let right = -100;
+    if (shade.current && halt.length) {
+      const half = axis.options().barSpacing / 2;
+      const left = axis.timeToCoordinate(halt[0]);
+      const end = axis.timeToCoordinate(halt.at(-1)!);
+      const start = Math.max(0, (left ?? 0) - half);
+      const width =
+        left === null || end === null
+          ? 0
+          : Math.max(0, Math.min(axis.width(), end + half) - start);
+      const el = shade.current;
+      el.style.left = start + "px";
+      el.style.width = width + "px";
+      el.style.height = api.panes()[0].getHeight() + "px";
+      el.hidden = width <= 0;
+      el.dataset.size = width >= 195 ? "long" : width >= 53 ? "short" : "tiny";
+    }
+    const lanes = [-100, -100, -100, -100];
     marks.current?.querySelectorAll("button").forEach((button) => {
       const coord = axis.timeToCoordinate(button.dataset.day!);
+      const center = Math.max(13, Math.min(axis.width() - 13, coord ?? 0));
+      const lane = lanes.findIndex((right) => center > right);
       const visible =
-        coord !== null && coord >= 0 && coord < axis.width() && coord > right;
+        coord !== null && coord >= 0 && coord < axis.width() && lane >= 0;
       button.hidden = !visible;
       if (visible) {
         button.style.left =
           Math.max(13, Math.min(axis.width() - 13, coord)) + "px";
-        right = coord + 22;
+        lanes[lane] = center + 22;
+        button.style.bottom = lane * 24 + "px";
       }
     });
     pin.current.style.display =
@@ -205,7 +239,11 @@ export function Plot({
         run = [];
       }
       values.forEach((v, i) => {
-        if (i && rows[i].date.slice(0, 7) !== rows[i - 1].date.slice(0, 7))
+        if (
+          i &&
+          (rows[i].kind !== rows[i - 1].kind ||
+            rows[i].date.slice(0, 7) !== rows[i - 1].date.slice(0, 7))
+        )
           flush();
         if (v == null) flush();
         else run.push({ time: rows[i].date, value: v / 1000 });
@@ -261,7 +299,7 @@ export function Plot({
         if (shown[k])
           draw(
             rows.map((q) =>
-              k === 2 && q.basis === "average"
+              k === 2 && (q.basis === "average" || q.reported)
                 ? (lastSection(q)?.value ?? null)
                 : q.ticks[k],
             ),
@@ -273,6 +311,8 @@ export function Plot({
         rows.map((_, i) => {
           if (
             i < 2 ||
+            rows[i - 1].kind !== rows[i].kind ||
+            rows[i - 2].kind !== rows[i].kind ||
             rows[i - 2].date.slice(0, 7) !== rows[i].date.slice(0, 7)
           )
             return null;
@@ -345,6 +385,17 @@ export function Plot({
           candles ? "전장 공정가격 캔들 차트" : "월물별 장입가격 차트"
         }
       />
+      {!!halt.length && (
+        <div
+          className="halt-shade"
+          ref={shade}
+          role="note"
+          aria-label="인천 미두시장 휴회 구간"
+        >
+          <strong>휴회</strong>
+          <span>1919.03.20 – 06.01</span>
+        </div>
+      )}
       <div className="units">원</div>
       <div
         className="marks"

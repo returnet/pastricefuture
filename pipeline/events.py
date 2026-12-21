@@ -20,6 +20,17 @@ PUBLIC = Path("public/data/events.json")
 CATEGORIES = {"market", "economy", "society"}
 
 
+# The 1919 suspension and reopening dates come from the article text itself.
+TEXT_CHECKED = {
+    "CNTS-00094068004",
+    "CNTS-00094068520",
+    "CNTS-00094068567",
+    "CNTS-00094073300",
+    "CNTS-00094073367",
+    "CNTS-00094073435",
+}
+
+
 def event(row):
     id_ = row["id"]
     if not re.fullmatch("CNTS-[0-9]{11}", id_):
@@ -45,7 +56,7 @@ def event(row):
         "original": " · ".join(x for x in (row["headline"], row["subtitle"]) if x),
         "summary": row["summary"],
         "url": "https://www.nl.go.kr/newspaper/detail.do?content_id=" + id_,
-        "basis": "headline",
+        "basis": "article" if id_ in TEXT_CHECKED else "headline",
     }
 
 

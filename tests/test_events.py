@@ -12,7 +12,7 @@ def test_curated_events():
     dates = [r["date"] for r in expected]
     assert json.loads(PUBLIC.read_text(encoding="utf-8")) == expected
     assert {r["category"] for r in expected} == CATEGORIES
-    assert all(r["basis"] == "headline" for r in expected)
+    assert Counter(r["basis"] for r in expected) == {"article": 6, "headline": 385}
     assert all(r["url"].endswith("content_id=" + r["id"]) for r in expected)
     assert len({day[:7] for day in dates}) == 282
     assert max(Counter(dates).values()) <= 3

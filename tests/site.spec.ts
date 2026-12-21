@@ -170,3 +170,33 @@ test("거래가 없는 구간을 지어내지 않는 마지막 경성일보 시�
   await expect(page.locator(".reading")).toContainText("제1절");
   await expect(page.locator(".quote")).toContainText("35.90");
 });
+
+test("거래소 휴회 음영, 발행일 기사와 6월 2일 재개", async ({ page }) => {
+  const picker = page.getByLabel("차트 조회 기간");
+  await picker.selectOption("1919-04");
+  const shade = page.locator(".halt-shade");
+  await expect(shade).toBeVisible();
+  await expect(shade).toContainText("1919.03.20");
+  const m = page.getByRole("button", {
+    name: /1919-03-31 · 인천취인소의 대파탄/,
+  });
+  await m.click();
+  await expect(page.locator("dialog")).toContainText("社說");
+  await page.getByRole("button", { name: "닫기" }).click();
+  await page.getByRole("button", { name: "캔들 차트" }).click();
+  await expect(shade).toBeVisible();
+  await page.getByRole("button", { name: "가격표", exact: true }).click();
+  await page.getByRole("button", { name: /^06.02 / }).click();
+  await expect(page.locator(".quote")).toContainText("38.12");
+  await expect(page.locator(".legend")).toContainText("고 39.50");
+  await page.reload();
+  await expect(shade).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(m).toBeVisible();
+  await picker.selectOption("1922-04");
+  await expect(shade).toHaveCount(0);
+  await expect(page.locator(".reading")).toContainText("시가");
+  await picker.selectOption("1924-01");
+  await expect(page.locator(".eyebrow")).toContainText("발행일");
+  await expect(page.locator(".reading")).toContainText("선한 제1절");
+});

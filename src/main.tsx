@@ -1,3 +1,4 @@
+import { haltPeriod, inPeriod } from "./halt";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -61,23 +62,34 @@ function App({ data }: { data: Dataset }) {
   );
   const all = first ? data.first : data.quotes;
   const periods = useMemo(
-    () => Array.from(new Set(all.map((q) => q.date.slice(0, 7)))),
+    () =>
+      Array.from(
+        new Set([
+          ...all.map((q) => q.date.slice(0, 7)),
+          ...(!first ? [haltPeriod] : []),
+        ]),
+      ).sort(),
     [all],
   );
   const [period, periodTo] = useState(
     () =>
-      periods.find((p) => p === location.hash.slice(1, 8)) ??
+      (location.hash.startsWith("#1919-halt")
+        ? haltPeriod
+        : periods.find((p) => p === location.hash.slice(1, 8))) ??
       (first ? periods[0] : "1919-12"),
   );
   const rows = useMemo(
-    () => all.filter((q) => q.date.startsWith(period)),
+    () => all.filter((q) => inPeriod(q.date, period)),
     [all, period],
   );
   const [eventsOn, toggle] = useState(true);
   const [newsDay, newsOn] = useState("");
 
   const total = rows.length;
-  const initial = rows.findIndex((r) => r.date === location.hash.slice(1, 11));
+  const initialDate =
+    location.hash.match(/\d{4}-\d{2}-\d{2}/)?.[0] ??
+    (period === haltPeriod ? "1919-06-02" : "");
+  const initial = rows.findIndex((r) => r.date === initialDate);
   const [i, select] = useState(initial < 0 ? total - 1 : initial);
   const [candles, setCandles] = useState(location.hash.endsWith("-bars"));
   const [archive, switchTab] = useState(location.hash === "#news");
@@ -93,7 +105,14 @@ function App({ data }: { data: Dataset }) {
   const byId = useMemo(() => new Map(news.map((a) => [a[0], a])), [news]);
   const row = rows[i],
     article = byId.get(row.id)!;
-  const bulletin = !!row.sessions;
+  const bulletin = row.basis === "publication";
+  const report = row.reported;
+  const singlePrint = report && report[3] === null;
+  const reportName = singlePrint
+    ? "선한 · 전장 제1절 시가"
+    : row.kind === "reopen"
+      ? "선한 · 재개일 전장"
+      : "전장 · 원문 시세";
   const average = row.basis === "average";
   const closingOnly = rows.every(
     (q) => q.basis === "average" || q.ticks.every((v) => v === null),
@@ -130,15 +149,17 @@ function App({ data }: { data: Dataset }) {
       eventsOn
         ? periodEvents.filter((e) =>
             period
-              ? e.date.startsWith(period)
+              ? inPeriod(e.date, period)
               : e.date >= rows[0].date && e.date <= rows[total - 1].date,
           )
         : [],
     [eventsOn, periodEvents, period, rows, total],
   );
   function changePeriod(p: string, d?: string) {
-    const list = all.filter((q) => q.date.startsWith(p));
-    const n = list.findIndex((q) => q.date === d);
+    const list = all.filter((q) => inPeriod(q.date, p));
+    const n = list.findIndex(
+      (q) => q.date === (p === haltPeriod ? "1919-06-02" : d),
+    );
     if (!list.length) return;
     setPlay(false);
     setReplay(false);
@@ -157,13 +178,15 @@ function App({ data }: { data: Dataset }) {
   const bar = candle(row);
   const last = lastSection(row);
   const far =
-    barMode || closingOnly || average || first
+    barMode || closingOnly || average || first || report
       ? (last?.value ?? null)
       : row.ticks[kActive];
   const prev =
-    i && row.date.slice(0, 7) !== rows[i - 1].date.slice(0, 7)
+    i &&
+    (row.kind !== rows[i - 1].kind ||
+      row.date.slice(0, 7) !== rows[i - 1].date.slice(0, 7))
       ? null
-      : first || closingOnly || average
+      : first || closingOnly || average || report
         ? i > 0
           ? lastSection(rows[i - 1])?.value
           : null
@@ -180,9 +203,12 @@ function App({ data }: { data: Dataset }) {
       "",
       archive
         ? "#news"
-        : "#" + row.date + (first ? "-keijo" : "") + (candles ? "-bars" : ""),
+        : (period === haltPeriod ? "#1919-halt-" : "#") +
+            row.date +
+            (first ? "-keijo" : "") +
+            (candles ? "-bars" : ""),
     );
-  }, [row, archive, candles, first]);
+  }, [row, archive, candles, first, period]);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
     else dialog.current?.close();
@@ -236,13 +262,28 @@ function App({ data }: { data: Dataset }) {
       ]);
       return;
     }
-    if (visible.some((q) => q.sessions || q.basis === "average")) {
+    if (
+      visible.some((q) => q.sessions || q.reported || q.basis === "average")
+    ) {
       const cols = Array.from(
         { length: 10 },
         (_, i) => String(i + 1) + "절(원)",
       );
       csv("미두_전장_관측값", [
-        ["기준", "날짜", "발행일", "신문", "계열", ...cols, "판독상태", "출처"],
+        [
+          "기준",
+          "날짜",
+          "발행일",
+          "신문",
+          "계열",
+          ...cols,
+          "시가",
+          "고가",
+          "저가",
+          "종가",
+          "판독상태",
+          "출처",
+        ],
         ...visible.flatMap((q) => {
           const ref = byId.get(q.id)!;
           const make = (
@@ -250,15 +291,29 @@ function App({ data }: { data: Dataset }) {
             kind: string,
             states?: string[],
           ) => [
-            q.sessions ? "발행일" : "표 기준일",
+            q.basis === "publication" ? "발행일" : "거래일",
             q.date,
             ref[1],
             ref[2],
             kind,
             ...cols.map((_, k) => (s[k] != null ? price(s[k]) : null)),
+            ...(q.reported ?? [null, null, null, null]).map((v) =>
+              v === null ? null : price(v),
+            ),
             states?.join(" ") || q.quality,
             original(q.id),
           ];
+          if (q.reported)
+            return [
+              make(
+                [],
+                q.reported[3] === null
+                  ? "선한 제1절 시가"
+                  : q.kind === "reopen"
+                    ? "선한 전장"
+                    : "전장 원문 시세",
+              ),
+            ];
           if (q.sessions) return q.sessions.map((s, j) => make(s, names[j]));
           if (q.basis === "average") return [make(q.sections, "평균가격")];
           return [
@@ -452,18 +507,20 @@ function App({ data }: { data: Dataset }) {
                 <div className="title">
                   <h1>인천 미두</h1>
                   <span>
-                    {first
-                      ? "선한 · 전장 1절"
-                      : average
-                        ? "전장 평균가격 · " +
-                          (last ? last.step + "절" : "미기재")
-                        : closingOnly
-                          ? "전장 마지막 판독가"
-                          : barMode
-                            ? (bulletin ? "선한 · " : "전장 공정가격 · ") +
-                              (last ? last.step + "절" : "미기재")
-                            : names[kActive] +
-                              (bulletin ? " 마지막 판독가" : " 장입가격")}
+                    {report
+                      ? reportName
+                      : first
+                        ? "선한 · 전장 1절"
+                        : average
+                          ? "전장 평균가격 · " +
+                            (last ? last.step + "절" : "미기재")
+                          : closingOnly
+                            ? "전장 마지막 판독가"
+                            : barMode
+                              ? (bulletin ? "선한 · " : "전장 공정가격 · ") +
+                                (last ? last.step + "절" : "미기재")
+                              : names[kActive] +
+                                (bulletin ? " 마지막 판독가" : " 장입가격")}
                   </span>
                   <button
                     aria-label="가격 설명"
@@ -544,12 +601,16 @@ function App({ data }: { data: Dataset }) {
                     {periods
                       .filter((p) =>
                         all.some(
-                          (q) => q.date.startsWith(p) && !!q.sessions === b,
+                          (q) =>
+                            inPeriod(q.date, p) &&
+                            (q.basis === "publication") === b,
                         ),
                       )
                       .map((p) => (
                         <option key={p} value={p}>
-                          {p.replace("-", "년 ")}월
+                          {p === haltPeriod
+                            ? "1919년 3~6월 · 거래소 휴회"
+                            : p.replace("-", "년 ") + "월"}
                         </option>
                       ))}
                   </optgroup>
@@ -645,14 +706,20 @@ function App({ data }: { data: Dataset }) {
                 {replay ? "재생 종료" : "리플레이"}
               </button>
             </div>
-            {first || (!barMode && (closingOnly || average)) ? (
+            {first ||
+            singlePrint ||
+            (!barMode && (closingOnly || average || report)) ? (
               <div className="legend bars">
                 <span>
-                  {first
-                    ? "선한 제1절"
-                    : average
-                      ? "평균가격 마지막 판독값"
-                      : "공정가격 마지막 판독값"}{" "}
+                  {report
+                    ? singlePrint
+                      ? "선한 제1절 시가"
+                      : "전장 종가"
+                    : first
+                      ? "선한 제1절"
+                      : average
+                        ? "평균가격 마지막 판독값"
+                        : "공정가격 마지막 판독값"}{" "}
                   <b>{price(far)}원</b>
                 </span>
               </div>
@@ -706,6 +773,7 @@ function App({ data }: { data: Dataset }) {
               </div>
             )}
             <Plot
+              period={period}
               key={String(first) + period}
               single={closingOnly || first}
               events={markers}
@@ -761,17 +829,25 @@ function App({ data }: { data: Dataset }) {
                 {!period &&
                   !first &&
                   "매일신보는 거래일, 조선신문은 발행일 기준입니다. "}
-                {first
-                  ? "표제에 적힌 거래일의 선한 제1절 가격입니다. 캔들 모드에서는 점으로 표시합니다."
-                  : average
-                    ? "해당 월물의 전장 1~5절 평균가격입니다. 장입가격과 구분해 표시합니다."
-                    : closingOnly
-                      ? "월물별 장입가격을 읽기 어려운 기간입니다. 마지막으로 판독한 절의 공정가격을 표시합니다."
-                      : bulletin
-                        ? "발행일 기준입니다. 라인은 월물별 마지막 판독가, 캔들은 선한의 전장 절별 가격입니다."
-                        : barMode
-                          ? "각 지면에 실린 전장 5절 또는 6절의 공정가격을 요약했습니다. 일부 절이 빠진 날은 마지막으로 읽힌 가격을 점으로 표시합니다."
-                          : "월물별 장입가격입니다. 월 경계와 판독 공백에서 선을 끊습니다."}
+                {period === haltPeriod && !replay
+                  ? "3월 20일 휴회 확인 · 6월 2일 거래 재개. 회색은 거래가 중단된 구간입니다. 원형 표시를 누르면 해당 발행일 기사가 열립니다."
+                  : report
+                    ? singlePrint
+                      ? bulletin
+                        ? "조선신문 발행일 기준입니다. 선한 제1절의 시가만 판독해 점으로 표시합니다."
+                        : "전장 기사에서 확인한 선한 제1절 시가입니다."
+                      : "신문의 시가·고가·저가·종가를 직접 판독한 전장 시세입니다. 라인은 종가를 표시합니다."
+                    : first
+                      ? "표제에 적힌 거래일의 선한 제1절 가격입니다. 캔들 모드에서는 점으로 표시합니다."
+                      : average
+                        ? "해당 월물의 전장 1~5절 평균가격입니다. 장입가격과 구분해 표시합니다."
+                        : closingOnly
+                          ? "월물별 장입가격을 읽기 어려운 기간입니다. 마지막으로 판독한 절의 공정가격을 표시합니다."
+                          : bulletin
+                            ? "발행일 기준입니다. 라인은 월물별 마지막 판독가, 캔들은 선한의 전장 절별 가격입니다."
+                            : barMode
+                              ? "각 지면에 실린 전장 5절 또는 6절의 공정가격을 요약했습니다. 일부 절이 빠진 날은 마지막으로 읽힌 가격을 점으로 표시합니다."
+                              : "월물별 장입가격입니다. 월 경계와 판독 공백에서 선을 끊습니다."}
               </div>
             </div>
           </section>
@@ -834,61 +910,81 @@ function App({ data }: { data: Dataset }) {
                       {pretty(row.date)} {bulletin ? "발행" : "전장"}
                     </strong>
                     <span>
-                      {first
-                        ? "先限"
-                        : average
-                          ? "平均價格"
-                          : closingOnly
-                            ? "公定價格"
-                            : bulletin
-                              ? barMode
-                                ? "先限"
-                                : "월물별"
-                              : barMode
-                                ? "公定價格"
-                                : "帳入價格"}
+                      {report
+                        ? singlePrint
+                          ? "先限 · 寄"
+                          : "初付 · 高價 · 低價 · 止價"
+                        : first
+                          ? "先限"
+                          : average
+                            ? "平均價格"
+                            : closingOnly
+                              ? "公定價格"
+                              : bulletin
+                                ? barMode
+                                  ? "先限"
+                                  : "월물별"
+                                : barMode
+                                  ? "公定價格"
+                                  : "帳入價格"}
                     </span>
                   </div>
-                  {barMode || closingOnly || average || first
-                    ? row.sections.map((v, k) => (
-                        <div key={k}>
-                          제{k + 1}절
-                          <span title={row.readings?.[k + 3] ?? undefined}>
-                            {v === null
-                              ? "판독 보류"
-                              : !bar && k + 1 === last?.step
-                                ? "● 차트 표시"
+                  {report
+                    ? report.map((v, j) =>
+                        v === null ? null : (
+                          <div key={j}>
+                            {["시가", "고가", "저가", "종가"][j]}
+                            <span>
+                              {singlePrint
+                                ? "선한 제1절"
+                                : row.kind === "reopen"
+                                  ? "시황 기사"
+                                  : "전장 표"}
+                            </span>
+                            <b>{price(v)}원</b>
+                          </div>
+                        ),
+                      )
+                    : barMode || closingOnly || average || first
+                      ? row.sections.map((v, k) => (
+                          <div key={k}>
+                            제{k + 1}절
+                            <span title={row.readings?.[k + 3] ?? undefined}>
+                              {v === null
+                                ? "판독 보류"
+                                : !bar && k + 1 === last?.step
+                                  ? "● 차트 표시"
+                                  : ""}
+                              {row.status?.[k + 3] === "unit_context"
+                                ? " 단위 복원 *"
                                 : ""}
-                            {row.status?.[k + 3] === "unit_context"
-                              ? " 단위 복원 *"
-                              : ""}
-                          </span>
-                          <b>
-                            {price(v)}
-                            {v == null ? "" : "원"}
-                          </b>
-                        </div>
-                      ))
-                    : [0, 1, 2].map((k) => (
-                        <div key={k}>
-                          <i style={{ background: colors[k] }} />
-                          {names[k]}
-                          <span title={row.readings?.[k] ?? undefined}>
-                            {row.raw[k] || "미기재"}
-                            {row.status?.[k] === "unit_context" ? " *" : ""}
-                          </span>
-                          <b>
-                            {price(row.ticks[k])}
-                            {row.ticks[k] != null ? "원" : ""}
-                          </b>
-                        </div>
-                      ))}
+                            </span>
+                            <b>
+                              {price(v)}
+                              {v == null ? "" : "원"}
+                            </b>
+                          </div>
+                        ))
+                      : [0, 1, 2].map((k) => (
+                          <div key={k}>
+                            <i style={{ background: colors[k] }} />
+                            {names[k]}
+                            <span title={row.readings?.[k] ?? undefined}>
+                              {row.raw[k] || "미기재"}
+                              {row.status?.[k] === "unit_context" ? " *" : ""}
+                            </span>
+                            <b>
+                              {price(row.ticks[k])}
+                              {row.ticks[k] != null ? "원" : ""}
+                            </b>
+                          </div>
+                        ))}
                   <div>
                     <span>거래량</span>
                     <b>{row.volume?.toLocaleString() ?? "—"} 석</b>
                   </div>
                 </div>
-                {bulletin && (
+                {row.sessions && (
                   <details className="extra-series">
                     <summary>월물별 절 가격 전체 보기</summary>
                     <table>
@@ -993,6 +1089,10 @@ function App({ data }: { data: Dataset }) {
                       <span className="dot">
                         {price(lastSection(q)?.value ?? null)}
                       </span>
+                    ) : !barMode && q.reported ? (
+                      <span className="dot">
+                        {price(lastSection(q)?.value ?? null)}원
+                      </span>
                     ) : barMode ? (
                       <CandleRow q={q} />
                     ) : (
@@ -1042,7 +1142,12 @@ function App({ data }: { data: Dataset }) {
             rows={replay ? visible : all}
             day={newsDay}
             go={(d) => {
-              changePeriod(d.slice(0, 7), d);
+              changePeriod(
+                d >= "1919-03-20" && d <= "1919-06-04"
+                  ? haltPeriod
+                  : d.slice(0, 7),
+                d,
+              );
               setModal("");
               switchTab(false);
               detail("근거 지면");
@@ -1069,9 +1174,12 @@ function App({ data }: { data: Dataset }) {
               ‘出來高’를 석 단위로 옮겼습니다.
             </p>
             <p>
-              매일신보의 초기 평균가격 표는 원래 절 순서로 표시합니다.
-              경성일보는 표제에서 거래일을 확인할 수 있는 선한 제1절만 별도
-              계열로 표시합니다. 선한의 가장 먼 결제월은 날짜에 따라 바뀝니다.
+              전장 시가·고가·저가·종가가 명시된 자료는 원문 네 값을 사용합니다.
+              1919년 3월 20일부터 6월 1일까지는 휴회가 확인된 구간으로 회색
+              표시합니다. 매일신보의 초기 평균가격 표는 원래 절 순서로
+              표시합니다. 경성일보는 표제에서 거래일을 확인할 수 있는 선한
+              제1절만 별도 계열로 표시합니다. 선한의 가장 먼 결제월은 날짜에
+              따라 바뀝니다.
             </p>
             <h3>어떻게 읽나요?</h3>
             <p>

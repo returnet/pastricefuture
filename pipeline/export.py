@@ -232,6 +232,9 @@ def export(db, cache, public, workers=2):
     if later.exists():
         with ThreadPoolExecutor(workers) as pool:
             q.extend(pool.map(evidence, json.loads(later.read_text())))
+    from pipeline.restoration import load
+    with ThreadPoolExecutor(workers) as pool:
+        q.extend(pool.map(evidence, load(db)))
     q.sort(key=lambda x: x["date"])
     if len({q1["id"] for q1 in q}) != len(q):
         raise ValueError("duplicate price source")

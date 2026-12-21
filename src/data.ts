@@ -12,7 +12,9 @@ export type Quote = {
   rect: number[];
   quality: string;
   sessions?: (number | null)[][];
-  basis?: "publication" | "average" | "first";
+  basis?: "publication" | "average" | "first" | "reported";
+  kind?: "table" | "reopen" | "dispatch" | "issue";
+  reported?: [number, number | null, number | null, number | null];
   market?: string;
   other?: string;
   trade?: string;
@@ -100,11 +102,28 @@ export async function load(): Promise<Dataset> {
   const ids = new Set(news.map((r) => r[0]));
   const valid = (v: unknown) =>
     v === null || (Number.isSafeInteger(v) && Number(v) > 0);
+  function validReport(q: Quote) {
+    const v = q.reported!;
+    if (v.length !== 4 || !v.every(valid) || q.sections.length || !v[0])
+      return false;
+    const [o, h, l, c] = v;
+    if (q.kind === "issue" || q.kind === "dispatch")
+      return v.slice(1).every((x) => x === null);
+    return (
+      h !== null &&
+      l !== null &&
+      c !== null &&
+      l <= Math.min(o, c) &&
+      h >= Math.max(o, c)
+    );
+  }
   if (
     quotes.some(
       (q, i) =>
         !["draft", "machine", "reviewed"].includes(q.quality) ||
-        !(q.sessions ? [7, 10] : [5, 6]).includes(q.sections.length) ||
+        (q.reported
+          ? !validReport(q)
+          : !(q.sessions ? [7, 10] : [5, 6]).includes(q.sections.length)) ||
         q.ticks.length !== 3 ||
         ![...q.ticks, ...q.sections].every(valid) ||
         (i && quotes[i - 1].date >= q.date),
@@ -157,6 +176,12 @@ export const colors = ["#b46b12", "#3164ad", "#b7372a"];
 
 export function candle(row: Quote) {
   if (row.basis === "first") return null;
+  if (row.reported) {
+    const [open, high, low, close] = row.reported;
+    return high === null || low === null || close === null
+      ? null
+      : { open, high, low, close };
+  }
   const values = row.sections;
   if (!(row.sessions ? [7, 10] : [5, 6]).includes(values.length))
     throw Error("절 수 오류");
@@ -171,6 +196,11 @@ export function candle(row: Quote) {
   return null;
 }
 export function lastSection(row: Quote) {
+  if (row.reported)
+    return {
+      step: row.reported[3] === null ? 1 : 0,
+      value: row.reported[3] ?? row.reported[0],
+    };
   for (let k = row.sections.length - 1; k >= 0; k--)
     if (row.sections[k] !== null)
       return { step: k + 1, value: row.sections[k] };

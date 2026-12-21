@@ -186,3 +186,38 @@ def test_pending_metadata_cannot_be_promoted_with_a_different_headline():
         parse(raw.replace("期米(三日)", ""), *args)
     with pytest.raises(ValueError):
         parse(raw.replace("三日", "四日"), *args)
+
+
+def test_suspension_and_news_dates():
+    meta = json.loads(Path("public/data/manifest.json").read_text())
+    quotes = json.loads(
+        (Path("public/data") / meta["files"]["quotes"]["path"]).read_text()
+    )
+    assert not [q for q in quotes if "1919-03-20" <= q["date"] < "1919-06-02"]
+    reopening = next(q for q in quotes if q["date"] == "1919-06-02")
+    assert reopening["reported"] == [38800, 39500, 38050, 38120]
+    events = {
+        e["id"]: e for e in json.loads(Path("public/data/events.json").read_text())
+    }
+    assert events[reopening["id"]]["date"] == "1919-06-03"
+    assert events["CNTS-00094068567"]["date"] == "1919-03-31"
+    assert events["CNTS-00094068004"]["date"] == "1919-03-22"
+    gap = {q["date"][:7] for q in quotes if "1921-07" <= q["date"] < "1924-05"}
+    assert len(gap) == 34
+
+
+def test_reported_price_keeps_its_own_evidence():
+    from pipeline.restoration import restore
+
+    r = rows("records/restored.csv")[0]
+    sources = {r["id"]: (r["pub"], "매일신보", r["hash"])}
+    assert restore(r, sources)["reported"][3] == 38120
+    for change in [
+        {"day": "1919-06-01"},
+        {"high": "3850"},
+        {"close": ""},
+        {"hash": "wrong"},
+        {"kind": "issue"},
+    ]:
+        with pytest.raises(ValueError):
+            restore({**r, **change}, sources)

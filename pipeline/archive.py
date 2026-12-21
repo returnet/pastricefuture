@@ -29,8 +29,27 @@ def write(path, columns, rows):
             w.writerow([safe(x) for x in r])
 
 
+def complete(q):
+    return None not in (q.get("reported") or q["sections"])
+
+
 def raw_prices(q):
-    if q.get("sessions"):
+    if q.get("reported"):
+        first = q["kind"] in ("issue", "dispatch")
+        for label, v in zip(
+            ("시가", "고가", "저가", "종가"), q["reported"], strict=True
+        ):
+            if v is None:
+                continue
+            yield (
+                "선한" if q["kind"] != "table" else None,
+                "전장 제1절 시가" if first else "전장 " + label,
+                1 if first else None,
+                v,
+                None,
+                q["quality"],
+            )
+    elif q.get("sessions"):
         for k, name in enumerate(("당한", "중한", "선한")):
             for j, v in enumerate(q["sessions"][k]):
                 yield (
@@ -165,7 +184,7 @@ def export(db, public, out):
             pub,
             "발행일" if q.get("basis") == "publication" else "거래일",
             q["date"],
-            q.get("trade") or (q["date"] if not q.get("sessions") else None),
+            q.get("trade") or (q["date"] if q.get("basis") != "publication" else None),
         ]
         for contract, kind, j, v, raw, status in raw_prices(q):
             if (key, contract) in compared and q.get("other") and v is not None:
@@ -217,7 +236,8 @@ def export(db, public, out):
             "지면",
             "제목",
             "원제",
-            "표제 요약",
+            "요약",
+            "근거",
             "원문",
         ],
         (
@@ -232,6 +252,7 @@ def export(db, public, out):
                     "title",
                     "original",
                     "summary",
+                    "basis",
                     "url",
                 ]
             ]
@@ -319,14 +340,14 @@ def export(db, public, out):
             r.get("comparison", False) for r in rows("first")
         ),
         "observed_prices": sum(counts.values()),
-        "complete_candles": sum(None not in q["sections"] for q in rows("quotes")),
+        "complete_candles": sum(complete(q) for q in rows("quotes")),
         "quoted_by_newspaper": counts,
         "reading_status": coverage,
         "volumes": len(volumes),
         "events": len(rows("events")),
         "chart_rows": len(rows("quotes")),
         "first_rows": len(rows("first")),
-        "partial": sum(None in q["sections"] for q in rows("quotes")),
+        "partial": sum(not complete(q) for q in rows("quotes")),
     }
     (out / "summary.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2))
     (
@@ -334,7 +355,7 @@ def export(db, public, out):
     ).write_text("""인천 미두 시세 복원 · 국립중앙도서관 대한민국 신문아카이브
 공공누리 제1유형 메타데이터. 이미지 출처: 국립중앙도서관
 금액은 당시 원(圓) 단위이며 1원은 100전(錢)이다. 숫자가 없는 칸은 결측 또는 보류다. 빈칸을 0으로 읽지 않는다.
-prices.csv의 한 행은 한 월물 가격 또는 한 절의 관측이다. 다른 월물이나 다른 절의 값을 같은 가격으로 합산하지 않는다.
+prices.csv의 한 행은 한 월물 가격, 전장의 시·고·저·종 중 한 값 또는 한 절의 관측이다. 다른 월물이나 다른 절의 값을 같은 가격으로 합산하지 않는다.
 조선신문 가격은 발행일 기준이다. 거래일을 확인한 경우에만 거래일을 별도로 남겼다. 경성일보는 표제 거래일의 선한 첫 절이다.
 unit-review.csv는 매일신보의 두 OCR 결과와 재검토를 나란히 기록했다. 판독 문자열에는 오류가 남아 있다. 차트에 사용한 값은 당시 원 열에서 확인할 수 있다.
 □는 손상되거나 읽지 못한 글자, ?는 보류, ·는 판독기 공백이다. 월물 표지 자체를 읽지 못한 경우 첫 두 OCR 열이 비어 있을 수 있다.
@@ -344,7 +365,7 @@ machine, printed는 자동 판독, unit_context는 숫자를 유지한 단위 �
 anomaly, unread, hold, conflict, isolated, unit_review 등은 가격을 내보내지 않은 상태다.
 pending.csv에는 원본과 기사 위치를 연결하지 못한 건을 넣었다. 같은 호 목차에서 가져온 좌표 후보는 실물 대조 전이다.
 articles.csv는 후보 지면과 이벤트 서지다. 지면 해시는 로컬 .cache/pages/<해시>.jpg와 연결된다. 좌표는 원본 이미지 기준 픽셀 단위다.
-events.csv의 설명은 원제와 부제 기준 요약이다. 연도별 자료와 판독 가능성에 차이가 있으므로 기사 수를 시장 활동 지표로 쓰지 않는다.
+events.csv의 본문 확인 여부는 근거 열에 표시한다. 기사 날짜는 발행일이다. 연도별 자료와 판독 가능성에 차이가 있으므로 기사 수를 시장 활동 지표로 쓰지 않는다.
 """)
     with zipfile.ZipFile(
         out.parent / "midu-data.zip", "w", compression=zipfile.ZIP_DEFLATED

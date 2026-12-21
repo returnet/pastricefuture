@@ -14,7 +14,7 @@ def complete(db, archive):
     }
     seen = set()
     for key, day, paper, pos, title in archive.execute(
-        """select id,pub,paper,pos,title from article where pub between '19180901' and '19210731' and paper='매일신보' and pos like '2면%' order by pub,case when title like '%期米%' or title like '%商%' or title like '%米%' then 0 else 1 end,pos like '2면 8단%' desc,id"""
+        """select id,pub,paper,pos,title from article where pub between '19180901' and '19240505' and paper='매일신보' and pos like '2면%' order by pub,case when title like '%期米%' or title like '%商%' or title like '%米%' then 0 else 1 end,pos like '2면 8단%' desc,id"""
     ):
         if (day, paper) in existing or day in seen:
             continue

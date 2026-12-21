@@ -1255,3 +1255,33 @@ dialog::backdrop {
   grid-column: auto;
   color: var(--ink);
 }
+.halt-shade {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #525b62;
+  background:
+    repeating-linear-gradient(135deg, #79848d24 0 5px, #79848d16 5px 10px),
+    #b5bdc440;
+  box-shadow:
+    inset 1px 0 #7c858c70,
+    inset -1px 0 #7c858c70;
+  font-size: 12px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.halt-shade strong {
+  font-size: 15px;
+  letter-spacing: 0.12em;
+}
+.halt-shade[hidden],
+.halt-shade:not([data-size="long"]) span,
+.halt-shade[data-size="tiny"] strong {
+  display: none;
+}

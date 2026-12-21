@@ -32,6 +32,9 @@ def audit(db, root):
     for e in data["events"]:
         if e["id"] not in sources or keys[e["id"]][:2] != [e["date"], e["paper"]]:
             raise ValueError(e["id"])
+    from pipeline.restoration import load
+
+    recovered = {q["id"]: q for q in load(db)}
     counts = Counter()
     images = set()
     for group in ("quotes", "first"):
@@ -45,6 +48,13 @@ def audit(db, root):
             if digest((root / q["image"]).read_bytes()) != q["imageSha"]:
                 raise ValueError("crop " + key)
             images.add(q["image"])
+            if "1919-03-20" <= q["date"] < "1919-06-02":
+                raise ValueError("price inside suspension " + key)
+            if q.get("reported"):
+                original = recovered.pop(key)
+                if any(q[k] != v for k, v in original.items()):
+                    raise ValueError("restored price or provenance changed " + key)
+                counts["reported"] += sum(x is not None for x in q["reported"])
             if q.get("status"):
                 for value, state, raw in zip(
                     q["ticks"] + q["sections"], q["status"], q["readings"], strict=True
@@ -69,6 +79,8 @@ def audit(db, root):
                     if ticks(raw) != value:
                         raise ValueError("amount " + key)
                     counts[state] += 1
+    if recovered:
+        raise ValueError("unpublished restored observations")
     pages, size = db.execute("""select count(*),sum(bytes) from (
     select distinct hash,bytes from evidence join scans using(path) where verified=1)""").fetchone()
     print(

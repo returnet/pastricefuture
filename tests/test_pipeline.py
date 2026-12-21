@@ -97,13 +97,20 @@ def test_snapshot():
     assert sorted({q["date"] for q in files["quotes"]}) == [
         q["date"] for q in files["quotes"]
     ]
-    assert len(files["events"]) == 381
+    assert len(files["events"]) == 391
     for q in files["quotes"]:
         assert (
             q["quality"] in {"draft", "machine", "reviewed"}
             and q["date"] <= ids[q["id"]]
         )
-        if q.get("basis") == "publication":
+        if q.get("reported"):
+            o, h, l, c = q["reported"]
+            assert o > 0 and not q["sections"] and not any(q["ticks"])
+            if q["kind"] in ("issue", "dispatch"):
+                assert h is l is c is None
+            else:
+                assert l <= min(o, c) <= max(o, c) <= h
+        elif q.get("basis") == "publication":
             assert ids[q["id"]] == q["date"] and q["sections"] == q["sessions"][2]
             assert all(len(col) in (7, 10) for col in q["sessions"])
             for k, series in enumerate(q["sessions"]):

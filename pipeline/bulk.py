@@ -51,6 +51,9 @@ def outline(html, cno):
 def viewer_page(cno, page, existing=None):
     if not re.fullmatch(r"CNTS-\d+", cno) or page <= 0:
         raise ValueError(cno)
+    # The archive links this article to the 2/28 issue. Enter through the
+    # 1937-03-04 front page and require the exact article in its own TOC.
+    issue = "CNTS-00118383474" if cno == "CNTS-00118382841" else cno
     with requests.Session() as s:
         s.headers.update(
             {
@@ -76,7 +79,7 @@ def viewer_page(cno, page, existing=None):
             r.encoding = "utf-8"
             return r
 
-        start = get(BASE + "/nlmivs/viewWonmun_js.jsp?cno=" + cno)
+        start = get(BASE + "/nlmivs/viewWonmun_js.jsp?cno=" + issue)
         m = re.search(r'location.href\s*=\s*"([^"]+)', start.text)
         if not m:
             raise ValueError("viewer link")
@@ -85,17 +88,23 @@ def viewer_page(cno, page, existing=None):
         if not form:
             raise ValueError("viewer missing")
         data = {i["name"]: i.get("value", "") for i in form.select("input[name]")}
-        if data.get("cno") != cno:
+        if data.get("cno") != issue:
             raise ValueError("wrong cno")
         # Match the public HTML viewer submission, including its article index.
         data["ax"] = "Y"
         view = get(urljoin(form_page.url, form["action"]), data)
         info = outline(view.text, cno)
+        if issue != cno:
+            if cno not in info["areas"] or info["areas"][cno][0] != page:
+                raise ValueError("missing article in alternate issue")
+            info["issueAnchor"] = issue
+            if existing and existing.get("issueAnchor") != issue:
+                existing = None
         page = info["viewerPage"]
         if existing and existing.get("viewerPage", existing["page"]) == page:
             return info, None
         r = get(
-            BASE + f"/nlmivs/view_image.jsp?cno={cno}&vol=0&page={page}&twoThreeYn=N"
+            BASE + f"/nlmivs/view_image.jsp?cno={issue}&vol=0&page={page}&twoThreeYn=N"
         )
         if "image/" not in r.headers.get("Content-Type", "") or not r.content.endswith(
             b"\xff\xd9"
