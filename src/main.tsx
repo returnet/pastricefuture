@@ -21,6 +21,7 @@ import {
   Newspaper,
 } from "lucide-react";
 import { Plot } from "./Plot";
+import { EventList } from "./Events";
 import { Archive } from "./Archive";
 import {
   asset,
@@ -54,7 +55,21 @@ function CandleRow({ q }: { q: Dataset["quotes"][number] }) {
   );
 }
 function App({ data }: { data: Dataset }) {
-  const { quotes: rows, news } = data;
+  const { quotes: all, news } = data;
+  const periods = useMemo(
+    () => Array.from(new Set(all.map((q) => q.date.slice(0, 7)))),
+    [all],
+  );
+  const [period, periodTo] = useState(
+    () => periods.find((p) => p === location.hash.slice(1, 8)) ?? "1919-12",
+  );
+  const rows = useMemo(
+    () => all.filter((q) => q.date.startsWith(period)),
+    [all, period],
+  );
+  const [eventsOn, toggle] = useState(true);
+  const [newsDay, newsOn] = useState("");
+
   const total = rows.length;
   const initial = rows.findIndex((r) => r.date === location.hash.slice(1, 11));
   const [i, select] = useState(initial < 0 ? total - 1 : initial);
@@ -72,20 +87,56 @@ function App({ data }: { data: Dataset }) {
   const byId = useMemo(() => new Map(news.map((a) => [a[0], a])), [news]);
   const row = rows[i],
     article = byId.get(row.id)!;
+  const bulletin = !!row.sessions;
   const notes = data.notes.filter((n) => n.id === row.id);
   const visible = useMemo(
     () => (replay ? rows.slice(0, i + 1) : rows),
     [rows, replay, i],
   );
+  const cutoff = replay ? article[1] : "9999-12-31";
+  const periodEvents = useMemo(
+    () => data.events.filter((e) => e.date <= cutoff),
+    [data.events, cutoff],
+  );
+  const markers = useMemo(
+    () =>
+      eventsOn
+        ? periodEvents.filter((e) =>
+            period
+              ? e.date.startsWith(period)
+              : e.date >= rows[0].date && e.date <= rows[total - 1].date,
+          )
+        : [],
+    [eventsOn, periodEvents, period, rows, total],
+  );
+  function changePeriod(p: string, d?: string) {
+    const list = all.filter((q) => q.date.startsWith(p));
+    const n = list.findIndex((q) => q.date === d);
+    if (!list.length) return;
+    setPlay(false);
+    setReplay(false);
+    periodTo(p);
+    select(n < 0 ? list.length - 1 : n);
+  }
+  function eventModal(d: string) {
+    setPlay(false);
+    newsOn(d);
+    setModal("events");
+  }
   const kActive = shown[2] ? 2 : shown[1] ? 1 : 0;
+  const offered = rows.some((q) => q.ticks.some((x) => x !== null));
+  const barMode = candles || !offered;
   const bar = candle(row);
   const last = lastSection(row);
-  const far = candles ? (last?.value ?? null) : row.ticks[kActive];
-  const prev = candles
-    ? bar && i > 0
-      ? candle(rows[i - 1])?.close
-      : null
-    : rows[i - 1]?.ticks[kActive];
+  const far = barMode ? (last?.value ?? null) : row.ticks[kActive];
+  const prev =
+    i && row.date.slice(0, 7) !== rows[i - 1].date.slice(0, 7)
+      ? null
+      : barMode
+        ? bar && i > 0
+          ? candle(rows[i - 1])?.close
+          : null
+        : rows[i - 1]?.ticks[kActive];
   const change = prev != null && far != null ? metric([prev, far], 3) : null;
   const day = i.toString();
   useEffect(() => {
@@ -116,7 +167,8 @@ function App({ data }: { data: Dataset }) {
         e.altKey ||
         e.metaKey ||
         e.ctrlKey ||
-        e.target instanceof HTMLInputElement
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement
       )
         return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -134,8 +186,36 @@ function App({ data }: { data: Dataset }) {
     return () => document.removeEventListener("keydown", key);
   }, [i, archive, modal, total]);
   function download() {
-    if (candles) {
-      csv("인천미두_전장5절_초벌", [
+    if (visible.some((q) => q.sessions)) {
+      const cols = Array.from(
+        { length: 10 },
+        (_, i) => String(i + 1) + "절(원)",
+      );
+      csv("미두_전장_관측값", [
+        ["기준", "날짜", "발행일", "신문", "계열", ...cols, "판독상태", "출처"],
+        ...visible.flatMap((q) => {
+          const ref = byId.get(q.id)!;
+          const make = (s: (number | null)[], kind: string) => [
+            q.sessions ? "발행일" : "표 기준일",
+            q.date,
+            ref[1],
+            ref[2],
+            kind,
+            ...cols.map((_, k) => (s[k] != null ? price(s[k]) : null)),
+            q.quality,
+            original(q.id),
+          ];
+          if (q.sessions) return q.sessions.map((s, j) => make(s, names[j]));
+          return [
+            make(q.sections, "공정가격"),
+            ...q.ticks.map((x, j) => make([x], names[j] + " 장입가격(단일값)")),
+          ];
+        }),
+      ]);
+      return;
+    }
+    if (barMode) {
+      csv("인천미두_전장_초벌", [
         [
           "표 기준일",
           "발행일",
@@ -144,12 +224,15 @@ function App({ data }: { data: Dataset }) {
           "3절",
           "4절",
           "5절",
+          "6절",
           "시",
           "고",
           "저",
           "종",
           "보조점 절",
           "보조점 가격",
+          "판독 상태",
+          "단위 문맥 복원",
           "지면 출처",
         ],
         ...visible.map((q) => {
@@ -159,11 +242,18 @@ function App({ data }: { data: Dataset }) {
             q.date,
             byId.get(q.id)![1],
             ...q.sections.map((n) => (n === null ? null : price(n))),
+            ...(q.sections.length === 5 ? [null] : []),
             ...(b
               ? [b.open, b.high, b.low, b.close].map(price)
               : [null, null, null, null]),
             point?.step ?? null,
             point?.value != null ? price(point.value) : null,
+            q.quality,
+            q.status
+              ?.slice(3)
+              .map((v, j) => (v === "unit_context" ? j + 1 + "절" : ""))
+              .filter(Boolean)
+              .join(" ") ?? "",
             original(q.id),
           ];
         }),
@@ -187,7 +277,10 @@ function App({ data }: { data: Dataset }) {
         byId.get(q.id)![1],
         ...q.ticks.map((v) => (v == null ? null : price(v))),
         q.volume,
-        "초벌 판독",
+        q.quality +
+          (q.status?.slice(0, 3).includes("unit_context")
+            ? " · 단위 문맥 복원"
+            : ""),
         original(q.id),
       ]),
     ]);
@@ -248,6 +341,10 @@ function App({ data }: { data: Dataset }) {
             <Newspaper />
             기사 색인
           </button>
+          <button onClick={() => eventModal("")}>
+            <BookOpenText />
+            신문 이벤트
+          </button>
         </nav>
         <div className="actions">
           <button
@@ -273,22 +370,32 @@ function App({ data }: { data: Dataset }) {
         </div>
       </header>
       {archive ? (
-        <Archive data={data} open={charts} />
+        <Archive
+          data={data}
+          open={(n) => {
+            const d = all[n].date;
+            changePeriod(d.slice(0, 7), d);
+            switchTab(false);
+            window.scrollTo(0, 0);
+          }}
+        />
       ) : (
         <main className="desk">
           <section className="market">
             <div className="heading">
               <div>
                 <div className="eyebrow">
-                  仁川期米 <span /> 매일신보 · 1919년 12월
+                  {row.market ?? "仁川期米"} <span /> {article[2]} ·{" "}
+                  {bulletin ? "발행일" : "거래일"}
                 </div>
                 <div className="title">
                   <h1>인천 미두</h1>
                   <span>
-                    {candles
-                      ? "전장 공정가격 · " +
+                    {barMode
+                      ? (bulletin ? "선한 · " : "전장 공정가격 · ") +
                         (last ? last.step + "절" : "미기재")
-                      : names[kActive] + " 장입가격"}
+                      : names[kActive] +
+                        (bulletin ? " 마지막 판독가" : " 장입가격")}
                   </span>
                   <button
                     aria-label="가격 설명"
@@ -320,12 +427,69 @@ function App({ data }: { data: Dataset }) {
                 </small>
               </div>
             </div>
+            <div className="range">
+              <button
+                aria-label="이전 월"
+                disabled={periods.indexOf(period) <= 0}
+                onClick={() =>
+                  changePeriod(periods[periods.indexOf(period) - 1])
+                }
+              >
+                <ChevronLeft />
+              </button>
+              <select
+                aria-label="차트 조회 기간"
+                value={period}
+                onChange={(e) => changePeriod(e.target.value)}
+              >
+                {[false, true].map((b) => (
+                  <optgroup
+                    key={String(b)}
+                    label={b ? "조선신문 · 발행일" : "매일신보 · 거래일"}
+                  >
+                    {periods
+                      .filter((p) =>
+                        all.some(
+                          (q) => q.date.startsWith(p) && !!q.sessions === b,
+                        ),
+                      )
+                      .map((p) => (
+                        <option key={p} value={p}>
+                          {p.replace("-", "년 ")}월
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+                <option value="">전체 기간</option>
+              </select>
+              <button
+                aria-label="다음 월"
+                disabled={!period || period === periods.at(-1)}
+                onClick={() =>
+                  changePeriod(periods[periods.indexOf(period) + 1])
+                }
+              >
+                <ChevronRight />
+              </button>
+              <button
+                className="event-switch"
+                aria-pressed={eventsOn}
+                onClick={() => toggle(!eventsOn)}
+              >
+                <i />
+                이벤트 {eventsOn ? markers.length : "끔"}
+              </button>
+              <button className="all-events" onClick={() => eventModal("")}>
+                목록
+              </button>
+            </div>
             <div className="tools">
               <div className="segment">
                 <button
                   title="라인 차트"
                   aria-label="라인 차트"
-                  aria-pressed={!points && !candles}
+                  disabled={!offered}
+                  aria-pressed={!points && !barMode}
                   onClick={() => {
                     dots(false);
                     setCandles(false);
@@ -335,8 +499,8 @@ function App({ data }: { data: Dataset }) {
                 </button>
                 <button
                   aria-label="캔들 차트"
-                  title="전장 공정가격 5절 캔들"
-                  aria-pressed={candles}
+                  title="전장 절별 가격 캔들"
+                  aria-pressed={barMode}
                   onClick={() => {
                     setCandles(true);
                     dots(false);
@@ -347,7 +511,8 @@ function App({ data }: { data: Dataset }) {
                 <button
                   aria-label="점 차트"
                   title="점 차트"
-                  aria-pressed={points}
+                  disabled={!offered}
+                  aria-pressed={points && offered}
                   onClick={() => {
                     dots(true);
                     setCandles(false);
@@ -358,11 +523,11 @@ function App({ data }: { data: Dataset }) {
               </div>
               <button
                 aria-pressed={ma}
-                disabled={!candles && !shown[2]}
+                disabled={!barMode && !shown[2]}
                 onClick={() => avg(!ma)}
                 title={
-                  candles
-                    ? "완전한 3개 관측일의 제5절 이동평균"
+                  barMode
+                    ? "완전한 3개 관측일의 마지막 절 이동평균"
                     : "선한 장입가격 3개 관측치 이동평균"
                 }
               >
@@ -382,7 +547,7 @@ function App({ data }: { data: Dataset }) {
                 {replay ? "재생 종료" : "리플레이"}
               </button>
             </div>
-            {candles ? (
+            {barMode ? (
               <div className="legend bars">
                 {bar ? (
                   <>
@@ -432,7 +597,10 @@ function App({ data }: { data: Dataset }) {
               </div>
             )}
             <Plot
-              candles={candles}
+              key={period}
+              events={markers}
+              openNews={eventModal}
+              candles={barMode}
               replay={replay}
               rows={visible}
               chosen={i}
@@ -457,7 +625,7 @@ function App({ data }: { data: Dataset }) {
                   <b>발행 {pretty(article[1])}</b>
                 </>
               ) : (
-                <span>12.01</span>
+                <span>{pretty(rows[0].date).slice(period ? 5 : 0)}</span>
               )}
               <input
                 aria-label="관측일 선택"
@@ -467,13 +635,26 @@ function App({ data }: { data: Dataset }) {
                 max={total - 1}
                 onChange={(e) => nav(+e.target.value)}
               />
-              <span>{replay ? i + 1 + " / " + total : "12.26"}</span>
+              <span>
+                {replay
+                  ? i + 1 + " / " + total
+                  : pretty(rows.at(-1)!.date).slice(period ? 5 : 0)}
+              </span>
             </div>
-            <div className="footnote">
-              <span>관측 {visible.length}일</span>
-              {candles
-                ? "전장 1~5절 공정가격의 요약입니다. 일부 절이 빠진 날은 마지막으로 읽힌 가격을 점으로 표시합니다."
-                : "표에 실린 월물별 장입가격입니다. 선은 관측 순서를 나타냅니다."}
+            <div className="footnote flexnote">
+              <small className="eventkey">
+                <span>미</span> 미두·쌀 <span>경</span> 경제 <span>사</span>{" "}
+                사회·생활
+              </small>
+              <div>
+                <span>관측 {visible.length}일</span>
+                {!period && "매일신보는 거래일, 조선신문은 발행일 기준입니다. "}
+                {bulletin
+                  ? "발행일 기준입니다. 라인은 월물별 마지막 판독가, 캔들은 선한의 전장 절별 가격입니다."
+                  : barMode
+                    ? "각 지면에 실린 전장 5절 또는 6절의 공정가격을 요약했습니다. 일부 절이 빠진 날은 마지막으로 읽힌 가격을 점으로 표시합니다."
+                    : "월물별 장입가격입니다. 월 경계와 판독 공백에서 선을 끊습니다."}
+              </div>
             </div>
           </section>
           <aside>
@@ -489,7 +670,7 @@ function App({ data }: { data: Dataset }) {
                   setModal("about");
                 }}
               >
-                초벌 판독
+                {row.quality === "machine" ? "자동 판독 · 미검수" : "초벌 판독"}
               </button>
             </div>
             <div className="sidetabs">
@@ -531,10 +712,20 @@ function App({ data }: { data: Dataset }) {
                 <small className="credit">이미지 출처: 국립중앙도서관</small>
                 <div className="reading">
                   <div className="date">
-                    <strong>{pretty(row.date)} 전장</strong>
-                    <span>{candles ? "公定價格" : "帳入價格"}</span>
+                    <strong>
+                      {pretty(row.date)} {bulletin ? "발행" : "전장"}
+                    </strong>
+                    <span>
+                      {bulletin
+                        ? barMode
+                          ? "先限"
+                          : "월물별"
+                        : barMode
+                          ? "公定價格"
+                          : "帳入價格"}
+                    </span>
                   </div>
-                  {candles
+                  {barMode
                     ? row.sections.map((v, k) => (
                         <div key={k}>
                           제{k + 1}절
@@ -543,7 +734,9 @@ function App({ data }: { data: Dataset }) {
                               ? "판독 보류"
                               : !bar && k + 1 === last?.step
                                 ? "● 차트 표시"
-                                : ""}
+                                : row.status?.[k + 3] === "unit_context"
+                                  ? "단위 복원 *"
+                                  : ""}
                           </span>
                           <b>
                             {price(v)}
@@ -555,7 +748,10 @@ function App({ data }: { data: Dataset }) {
                         <div key={k}>
                           <i style={{ background: colors[k] }} />
                           {names[k]}
-                          <span>{row.raw[k] || "미기재"}</span>
+                          <span title={row.readings?.[k] ?? undefined}>
+                            {row.raw[k] || "미기재"}
+                            {row.status?.[k] === "unit_context" ? " *" : ""}
+                          </span>
                           <b>
                             {price(row.ticks[k])}
                             {row.ticks[k] != null ? "원" : ""}
@@ -567,6 +763,56 @@ function App({ data }: { data: Dataset }) {
                     <b>{row.volume?.toLocaleString() ?? "—"} 석</b>
                   </div>
                 </div>
+                {bulletin && (
+                  <details className="extra-series">
+                    <summary>월물별 절 가격 전체 보기</summary>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>절</th>
+                          {names.map((n) => (
+                            <th key={n}>{n}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {row.sections.map((_, j) => (
+                          <tr key={j}>
+                            <td>{j + 1}</td>
+                            {row.sessions!.map((s, k) => (
+                              <td key={k}>{price(s[j])}</td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </details>
+                )}
+                {row.other && (
+                  <a
+                    className="source"
+                    href={original(row.other)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {pretty(row.trade!)} 경성일보 대조 <ExternalLink />
+                  </a>
+                )}
+                <p className="unitnote">
+                  당시 1원(圓) = 100전(錢)
+                  {far !== null
+                    ? " · " +
+                      Math.floor(far / 1000) +
+                      "원 " +
+                      Math.round((far % 1000) / 10) +
+                      "전"
+                    : ""}
+                </p>
+                {row.status?.includes("unit_context") && (
+                  <p className="unitnote">
+                    * 일부 단위를 같은 표와 전후 시세로 복원했습니다.
+                  </p>
+                )}
                 <a
                   className="source"
                   target="_blank"
@@ -591,10 +837,10 @@ function App({ data }: { data: Dataset }) {
                 )}
               </div>
             ) : (
-              <div className={candles ? "gridtable ohlc" : "gridtable"}>
+              <div className={barMode ? "gridtable ohlc" : "gridtable"}>
                 <div>
-                  <span>거래일</span>
-                  {(candles ? ["시", "고", "저", "종"] : names).map((n) => (
+                  <span>{bulletin ? "발행일" : "거래일"}</span>
+                  {(barMode ? ["시", "고", "저", "종"] : names).map((n) => (
                     <span key={n}>{n}</span>
                   ))}
                 </div>
@@ -604,8 +850,8 @@ function App({ data }: { data: Dataset }) {
                     key={q.date}
                     onClick={() => nav(j)}
                   >
-                    <span>{pretty(q.date).slice(5)}</span>
-                    {candles ? (
+                    <span>{pretty(q.date).slice(period ? 5 : 2)}</span>
+                    {barMode ? (
                       <CandleRow q={q} />
                     ) : (
                       q.ticks.map((v, k) => <span key={k}>{price(v)}</span>)
@@ -638,40 +884,62 @@ function App({ data }: { data: Dataset }) {
           <strong>
             {modal === "about"
               ? "자료 안내"
-              : pretty(row.date) + " · 매일신보 지면"}
+              : modal === "events"
+                ? newsDay
+                  ? pretty(newsDay) + " 발행 기사"
+                  : "신문 이벤트"
+                : pretty(row.date) + " · " + article[2] + " 지면"}
           </strong>
           <button aria-label="닫기" onClick={() => setModal("")}>
             <X />
           </button>
         </div>
-        {modal === "about" ? (
+        {modal === "events" ? (
+          <EventList
+            events={periodEvents}
+            rows={replay ? visible : all}
+            day={newsDay}
+            go={(d) => {
+              changePeriod(d.slice(0, 7), d);
+              setModal("");
+              switchTab(false);
+              detail("근거 지면");
+            }}
+          />
+        ) : modal === "about" ? (
           <div className="info">
             <h3>무엇을 보여주나요?</h3>
             <p>
-              1919년 12월 매일신보 2면 ‘帳入價格’ 표를 읽어 옮긴 시제품입니다.
-              당한·중한·선한은 원문 순서대로 가까운 월물부터 표시합니다. 실제
-              결제월은 아직 대조 중입니다.
+              신문에서 복원한 쌀 선물 가격입니다. 매일신보는 표의 거래일,
+              조선신문은 발행일을 가로축에 씁니다. 조선신문의 朝取期米는 표의
+              원래 시장명으로 표시하며 계약의 연속성을 가정하지 않습니다. 당시
+              1원(圓)은 100전(錢)입니다. 당한·중한·선한은 원문 순서대로 가까운
+              월물부터 표시합니다. 실제 결제월은 아직 대조 중입니다.
             </p>
             <p>
-              라인과 점 차트는 월물별 장입가격입니다. 캔들은 원문에 월물이
-              명시되지 않은 전장 공정가격 5개를 요약합니다. 시·종은 각각 1절과
-              5절, 고·저는 다섯 값의 최댓값과 최솟값입니다. 일부만 읽힌 날에는
-              마지막으로 읽힌 절의 가격 하나만 점으로 표시합니다. 일봉 종가로
-              해석하지 마세요. 거래량은 표 전체의 ‘出來高’를 석 단위로
-              옮겼습니다.
+              매일신보의 라인과 점 차트는 월물별 장입가격입니다. 조선신문은
+              월물별로 마지막에 판독한 절의 가격을 표시하며 선한 열의 모든 절을
+              읽었을 때만 캔들을 표시합니다. 매일신보의 캔들은 원문에 월물이
+              명시되지 않은 전장 공정가격을 요약합니다. 시·종은 첫 절과 마지막
+              절, 고·저는 표에 실린 다섯 또는 여섯 값의 최댓값과 최솟값입니다.
+              일부만 읽힌 날에는 마지막으로 읽힌 절의 가격 하나만 점으로
+              표시합니다. 일봉 종가로 해석하지 마세요. 거래량은 표 전체의
+              ‘出來高’를 석 단위로 옮겼습니다.
             </p>
             <h3>어떻게 읽나요?</h3>
             <p>
               점을 클릭하거나 좌우 키로 날짜를 선택하세요. 선은 관측된 날짜만
               이어 주고, 누락된 월물 값은 연결하지 않습니다. 이동평균은 선한
-              장입가격 또는 캔들의 제5절 가격에 연속 3개 관측값을 사용합니다.
-              리플레이는 신문 발행 순서로 표를 공개합니다.
+              장입가격 또는 캔들의 마지막 절 가격에 연속 3개 관측값을
+              사용합니다. 리플레이는 신문 발행 순서로 표를 공개합니다.
             </p>
             <h3>초벌 판독</h3>
             <p>
-              독립 검수가 끝나지 않아 오독 가능성이 있습니다. □는 판독 보류,
-              ……는 원문 점선입니다. 같은 지면의 시황 기사와 표는 거래일이 다를
-              수 있습니다. 기사 색인은 시세 관련 후보입니다.
+              자동 판독값은 독립 검수 전입니다. 원과 전 표기가 깨진 곳은 인접
+              시세와 열을 대조해 단위만 복원하고 별표로 표시합니다. 자동
+              판독에서 □는 값 누락 또는 검토 대상입니다. □는 판독 보류, ……는
+              원문 점선입니다. 같은 지면의 시황 기사와 표는 거래일이 다를 수
+              있습니다. 기사 색인은 시세 관련 후보입니다.
             </p>
             <a
               href="https://www.nl.go.kr/newspaper/dataset.do"

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import {
   createChart,
   CandlestickSeries,
@@ -19,13 +19,21 @@ const zoomButtons: [LucideIcon, string, number][] = [
   [Plus, "확대", 0.67],
   [RotateCcw, "전체 보기", 0],
 ];
+function prettyDay(date: string, items: NewsEvent[]) {
+  return date + " · " + items.map((e) => e.title).join(" / ");
+}
 const dayLabel = (t: Time) => {
   if (typeof t === "string") return t.slice(5).replace("-", "/");
   if (typeof t === "number")
     return new Date(t * 1000).toISOString().slice(5, 10);
   return t.month + "/" + t.day;
 };
+import { categories } from "./Events";
+import type { NewsEvent } from "./data";
 type Props = {
+  events: NewsEvent[];
+  openNews: (day: string) => void;
+
   rows: Quote[];
   shown: boolean[];
   ma: boolean;
@@ -37,6 +45,8 @@ type Props = {
   chosen: number;
 };
 export function Plot({
+  events,
+  openNews,
   rows,
   shown,
   ma,
@@ -47,6 +57,23 @@ export function Plot({
   select,
   chosen,
 }: Props) {
+  const byDay = useMemo(
+    () =>
+      events.reduce(
+        (m, e) => m.set(e.date, [...(m.get(e.date) ?? []), e]),
+        new Map<string, NewsEvent[]>(),
+      ),
+    [events],
+  );
+  const dates = useMemo(
+    () => [...new Set([...rows.map((q) => q.date), ...byDay.keys()])].sort(),
+    [rows, byDay],
+  );
+  const count = dates.length;
+  const selected = dates.indexOf(rows[chosen].date);
+  const marks = useRef<HTMLDivElement>(null);
+  const handleEvent = useRef(openNews);
+  handleEvent.current = openNews;
   const root = useRef<HTMLDivElement>(null),
     chart = useRef<IChartApi | null>(null),
     pin = useRef<HTMLDivElement>(null);
@@ -59,7 +86,19 @@ export function Plot({
     const api = chart.current;
     if (!api || !pin.current) return;
     const axis = api.timeScale();
-    const x = axis.timeToCoordinate(rows[active.current].date);
+    const x = axis.timeToCoordinate(rows[active.current]?.date ?? rows[0].date);
+    let right = -100;
+    marks.current?.querySelectorAll("button").forEach((button) => {
+      const coord = axis.timeToCoordinate(button.dataset.day!);
+      const visible =
+        coord !== null && coord >= 0 && coord < axis.width() && coord > right;
+      button.hidden = !visible;
+      if (visible) {
+        button.style.left =
+          Math.max(13, Math.min(axis.width() - 13, coord)) + "px";
+        right = coord + 22;
+      }
+    });
     pin.current.style.display =
       x != null && x >= 0 && x < axis.width() ? "block" : "none";
     if (x != null) pin.current.style.left = x + "px";
@@ -67,16 +106,16 @@ export function Plot({
   useEffect(() => {
     const scale = chart.current?.timeScale();
     const range = scale?.getVisibleLogicalRange();
-    if (scale && range && (chosen < range.from || chosen > range.to)) {
+    if (scale && range && (selected < range.from || selected > range.to)) {
       const width = range.to - range.from;
       const start = Math.max(
         -0.5,
-        Math.min(chosen - width / 2, rows.length - 0.5 - width),
+        Math.min(selected - width / 2, count - 0.5 - width),
       );
       scale.setVisibleLogicalRange({ from: start, to: start + width });
     }
     position();
-  }, [chosen, rows]);
+  }, [chosen, rows, dates]);
   useEffect(() => {
     const api = createChart(root.current!, {
       autoSize: true,
@@ -98,7 +137,7 @@ export function Plot({
       timeScale: {
         borderColor: "#e4e6e7",
         tickMarkFormatter: dayLabel,
-        minBarSpacing: 2,
+        minBarSpacing: 0.1,
         fixLeftEdge: true,
         fixRightEdge: true,
       },
@@ -119,12 +158,15 @@ export function Plot({
     baseline
       .priceScale()
       .applyOptions({ scaleMargins: { top: 0.81, bottom: 0 } });
+    const at = new Map(rows.map((q, i) => [q.date, i]));
     baseline.setData(
-      rows.map((q) =>
-        volume && q.volume != null
-          ? { time: q.date, value: q.volume, color: "#d6dfe4" }
-          : { time: q.date },
-      ),
+      dates.map((time) => {
+        const idx = at.get(time);
+        const value = idx === undefined ? null : rows[idx].volume;
+        return volume && value != null
+          ? { time, value, color: "#d6dfe4" }
+          : { time };
+      }),
     );
     // A separate series for each run prevents interpolation across unreadable cells.
     function draw(values: (number | null)[], k: number) {
@@ -137,7 +179,7 @@ export function Plot({
           priceLineVisible: false,
           lastValueVisible: run.at(-1)?.time === rows.at(-1)?.date && k !== 3,
           pointMarkersVisible: points || k !== 3 || run.length === 1,
-          pointMarkersRadius: points ? 4 : 3,
+          pointMarkersRadius: count > 160 ? 1 : points ? 4 : 3,
           lineVisible: !points && run.length > 1,
           priceFormat: { type: "price" as const, precision: 2, minMove: 0.01 },
         };
@@ -161,6 +203,8 @@ export function Plot({
         run = [];
       }
       values.forEach((v, i) => {
+        if (i && rows[i].date.slice(0, 7) !== rows[i - 1].date.slice(0, 7))
+          flush();
         if (v == null) flush();
         else run.push({ time: rows[i].date, value: v / 1000 });
       });
@@ -216,7 +260,11 @@ export function Plot({
     if (ma && (candles || shown[2]))
       draw(
         rows.map((_, i) => {
-          if (i < 2) return null;
+          if (
+            i < 2 ||
+            rows[i - 2].date.slice(0, 7) !== rows[i].date.slice(0, 7)
+          )
+            return null;
           const mean = metric(
             rows
               .slice(i - 2, i + 1)
@@ -228,7 +276,7 @@ export function Plot({
         3,
       );
     const scale = api.timeScale();
-    if (lastRange.current && lastRange.current.to <= rows.length && !replay)
+    if (lastRange.current && lastRange.current.to <= count && !replay)
       scale.setVisibleLogicalRange(lastRange.current);
     else scale.fitContent();
     scale.subscribeVisibleLogicalRangeChange(position);
@@ -241,8 +289,11 @@ export function Plot({
       position();
     });
     api.subscribeClick((p) => {
-      if (p.logical != null && rows[Number(p.logical)])
-        selectRef.current(Number(p.logical));
+      if (p.logical == null) return;
+      const time = dates[Number(p.logical)];
+      const idx = at.get(time);
+      if (idx !== undefined) selectRef.current(idx);
+      else if (byDay.has(time)) handleEvent.current(time);
     });
     const frame = requestAnimationFrame(position);
     return () => {
@@ -251,7 +302,7 @@ export function Plot({
       chart.current = null;
       api.remove();
     };
-  }, [rows, shown, points, volume, ma, replay, candles]);
+  }, [rows, shown, points, volume, ma, replay, candles, dates]);
   function zoom(scale: number) {
     const axis = chart.current!.timeScale();
     if (!scale) {
@@ -260,10 +311,10 @@ export function Plot({
     }
     const r = axis.getVisibleLogicalRange();
     if (!r) return;
-    const width = Math.min(rows.length, Math.max(2, (r.to - r.from) * scale));
+    const width = Math.min(count, Math.max(2, (r.to - r.from) * scale));
     const start = Math.max(
       -0.5,
-      Math.min(rows.length - 0.5 - width, (r.to + r.from - width) / 2),
+      Math.min(count - 0.5 - width, (r.to + r.from - width) / 2),
     );
     axis.setVisibleLogicalRange({ from: start, to: start + width });
   }
@@ -276,6 +327,26 @@ export function Plot({
           candles ? "전장 공정가격 캔들 차트" : "월물별 장입가격 차트"
         }
       />
+      <div className="units">원</div>
+      <div
+        className="marks"
+        ref={marks}
+        style={{ bottom: volume ? "calc(19% + 33px)" : "78px" }}
+      >
+        {[...byDay.entries()].map(([date, items]) => (
+          <button
+            type="button"
+            key={date}
+            data-day={date}
+            className={items[0].category}
+            title={prettyDay(date, items)}
+            aria-label={prettyDay(date, items)}
+            onClick={() => openNews(date)}
+          >
+            {items.length > 1 ? items.length : categories[items[0].category][0]}
+          </button>
+        ))}
+      </div>
       <div className="pin" ref={pin}>
         <span>{dayLabel(rows[chosen].date)}</span>
       </div>

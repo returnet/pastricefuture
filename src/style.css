@@ -981,3 +981,247 @@ dialog::backdrop {
     padding: 1px;
   }
 }
+.range {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding: 6px 23px;
+  color: #41494f;
+  font-size: 13px;
+}
+.range select {
+  border: 0;
+  font: inherit;
+  background: white;
+  font-weight: 650;
+  color: var(--ink);
+  padding: 6px 3px;
+  cursor: pointer;
+}
+.range button {
+  padding: 6px;
+}
+.event-switch {
+  margin-left: auto;
+}
+.event-switch i {
+  background: #aaa;
+  width: 7px;
+  height: 7px;
+}
+.event-switch[aria-pressed="true"] i {
+  background: var(--red);
+}
+.range .all-events {
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.marks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  pointer-events: none;
+  height: 22px;
+}
+.marks button {
+  position: absolute;
+  pointer-events: auto;
+  font-weight: 700;
+  height: 21px;
+  width: 21px;
+  font-size: 11px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  padding: 0;
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 2px white;
+}
+.marks button[hidden] {
+  display: none;
+}
+.marks button:hover {
+  transform: translateX(-50%) scale(1.18);
+}
+.market.label,
+.marks .market {
+  background: #fff4f0;
+  color: #a12f23;
+}
+.economy {
+  background: #e9f2ff;
+  color: #275897;
+}
+.society {
+  background: #ebf6ef;
+  color: #22634c;
+}
+.units {
+  position: absolute;
+  right: 16px;
+  top: 2px;
+  z-index: 3;
+  pointer-events: none;
+  font-size: 11px;
+  color: #686e72;
+  background: white;
+}
+.unitnote {
+  font-size: 12px;
+  color: #636969;
+  margin: 10px 0;
+}
+.event-list {
+  padding: 0 22px 20px;
+}
+.event-list .filters {
+  margin: 14px 0;
+}
+.event-list .hint {
+  font-size: 13px;
+  color: var(--sub);
+  padding: 14px 0;
+}
+.event-list article {
+  padding: 19px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.6;
+}
+.event-list article > div:first-child {
+  font-size: 13px;
+  color: #50565a;
+}
+.event-list .label {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 12px;
+  margin-right: 10px;
+}
+.event-list h3 {
+  font-size: 18px;
+  margin: 9px 0 5px;
+  letter-spacing: -0.4px;
+}
+.event-list .orig {
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.event-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.event-links a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 650;
+}
+.event-links svg {
+  height: 14px;
+  width: 14px;
+}
+.event-links button,
+.kind [aria-pressed="true"] {
+  background: #eee;
+}
+.gridtable {
+  max-height: 740px;
+  overflow: auto;
+}
+.plot .volLabel {
+  bottom: calc(19% + 59px);
+}
+@media (max-width: 800px) {
+  .range {
+    padding: 6px 9px;
+  }
+  .event-list {
+    padding: 0 16px 16px;
+  }
+  nav {
+    gap: 13px;
+  }
+  nav button {
+    gap: 4px;
+  }
+  .event-list .filters label {
+    flex-basis: 150px;
+  }
+  .event-list .kind button {
+    padding-inline: 6px;
+  }
+  .step {
+    background: white;
+  }
+}
+@media (max-width: 375px) {
+  nav {
+    gap: 9px;
+  }
+  nav button {
+    font-size: 12px;
+  }
+  nav button svg {
+    width: 14px;
+  }
+  .range {
+    gap: 1px;
+  }
+  .range button {
+    padding-inline: 4px;
+  }
+}
+.extra-series {
+  font-size: 13px;
+  margin: 13px 0;
+}
+.extra-series summary {
+  cursor: pointer;
+}
+.extra-series table {
+  width: 100%;
+  text-align: right;
+  margin: 8px 0;
+}
+.extra-series td,
+.extra-series th {
+  padding: 5px 3px;
+  border-bottom: 1px solid var(--line);
+}
+.eventkey {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+.footnote .eventkey span {
+  margin: 0 0 0 5px;
+  width: 18px;
+  line-height: 18px;
+  border-radius: 50%;
+  text-align: center;
+  color: #a12f23;
+  background: #fff4f0;
+  border: 1px solid currentColor;
+}
+.eventkey span:nth-child(2) {
+  color: #275897;
+  background: #e9f2ff;
+}
+.eventkey span:nth-child(3) {
+  color: #22634c;
+  background: #ebf6ef;
+}
+.eventkey span:first-child {
+  margin: 0;
+}

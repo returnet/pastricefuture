@@ -11,6 +11,15 @@ export type Quote = {
   hash: string;
   rect: number[];
   quality: string;
+  sessions?: (number | null)[][];
+  basis?: "publication";
+  market?: string;
+  other?: string;
+  trade?: string;
+  steps?: number[];
+
+  status?: string[];
+  readings?: (string | null)[];
 };
 export type Note = {
   id: string;
@@ -22,7 +31,21 @@ export type Note = {
   state: string;
   kind: string;
 };
+export type NewsEvent = {
+  id: string;
+  date: string;
+  category: "market" | "economy" | "society";
+  paper: string;
+  position: string;
+  title: string;
+  original: string;
+  summary: string;
+  url: string;
+  basis: string;
+};
 export type Dataset = {
+  events: NewsEvent[];
+
   news: Article[];
   quotes: Quote[];
   notes: Note[];
@@ -55,10 +78,11 @@ export async function load(): Promise<Dataset> {
       throw Error("자료 건수가 다릅니다.");
     return rows;
   }
-  const [news, quotes, notes, wasm] = await Promise.all([
+  const [news, quotes, notes, events, wasm] = await Promise.all([
     part("news"),
     part("quotes"),
     part("notes"),
+    part("events"),
     WebAssembly.instantiateStreaming(fetch(asset(url))),
   ]);
   const { memory, buffer, calc } = wasm.instance.exports as unknown as {
@@ -77,8 +101,8 @@ export async function load(): Promise<Dataset> {
   if (
     quotes.some(
       (q, i) =>
-        q.quality !== "draft" ||
-        q.sections.length !== 5 ||
+        !["draft", "machine", "reviewed"].includes(q.quality) ||
+        !(q.sessions ? [7, 10] : [5, 6]).includes(q.sections.length) ||
         q.ticks.length !== 3 ||
         ![...q.ticks, ...q.sections].every(valid) ||
         (i && quotes[i - 1].date >= q.date),
@@ -87,7 +111,7 @@ export async function load(): Promise<Dataset> {
     throw Error("잘못된 시세 자료");
   if (!quotes.length || [...quotes, ...notes].some((q) => !ids.has(q.id)))
     throw Error("시세 근거 누락");
-  return { news, quotes, notes, release: manifest.releaseId };
+  return { news, quotes, notes, events, release: manifest.releaseId };
 }
 export function csv(name: string, rows: (string | number | null)[][]) {
   const body = rows
@@ -119,19 +143,20 @@ export const colors = ["#b46b12", "#3164ad", "#b7372a"];
 
 export function candle(row: Quote) {
   const values = row.sections;
-  if (values.length !== 5) throw Error("절 수 오류");
+  if (!(row.sessions ? [7, 10] : [5, 6]).includes(values.length))
+    throw Error("절 수 오류");
   if (values.every((v): v is number => v !== null)) {
     return {
       open: values[0],
       high: metric(values, 2),
       low: metric(values, 1),
-      close: values[4],
+      close: values[values.length - 1],
     };
   }
   return null;
 }
 export function lastSection(row: Quote) {
-  for (let k = 4; k >= 0; k--)
+  for (let k = row.sections.length - 1; k >= 0; k--)
     if (row.sections[k] !== null)
       return { step: k + 1, value: row.sections[k] };
   return null;

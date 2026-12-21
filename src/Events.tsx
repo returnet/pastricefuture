@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { ExternalLink, ChartLine, Search } from "lucide-react";
+import { pretty, type NewsEvent, type Quote } from "./data";
+export const categories = {
+  market: "미두·쌀",
+  economy: "경제",
+  society: "사회·생활",
+};
+export function EventList({
+  events,
+  rows,
+  go,
+  day,
+}: {
+  events: NewsEvent[];
+  rows: Quote[];
+  go: (date: string) => void;
+  day: string;
+}) {
+  const [q, query] = useState(""),
+    [year, choose] = useState(""),
+    [kind, pick] = useState("");
+  const prices = new Set(rows.map((r) => r.date));
+  const shown = events.filter(
+    (e) =>
+      (!kind || kind === e.category) &&
+      e.date.startsWith(year) &&
+      (!day || e.date === day) &&
+      [e.title, e.original, e.summary, e.paper, e.date]
+        .join(" ")
+        .normalize("NFKC")
+        .includes(q.trim().normalize("NFKC")),
+  );
+  return (
+    <section className="event-list">
+      {!day && (
+        <>
+          <div className="filters">
+            <label>
+              <Search />
+              <input
+                aria-label="이벤트 검색"
+                placeholder="사건·신문·날짜"
+                value={q}
+                onChange={(e) => query(e.target.value)}
+              />
+            </label>
+            <select
+              value={year}
+              aria-label="이벤트 연도"
+              onChange={(e) => choose(e.target.value)}
+            >
+              <option value="">전체 연도</option>
+              {Array.from(new Set(events.map((e) => e.date.slice(0, 4)))).map(
+                (y) => (
+                  <option key={y}>{y}</option>
+                ),
+              )}
+            </select>
+          </div>
+          <div className="kind">
+            {Object.entries({ all: "전체", ...categories }).map(([k, n]) => (
+              <button
+                key={k}
+                aria-pressed={(kind || "all") === k}
+                onClick={() => pick(k === "all" ? "" : k)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="hint">
+        발행일 기준 {shown.length}건 · 표제와 부제를 요약했습니다.
+      </p>
+      {shown.map((e) => (
+        <article key={e.id}>
+          <div>
+            <span className={"label " + e.category}>
+              {categories[e.category]}
+            </span>
+            <time>{pretty(e.date)}</time> · {e.paper} {e.position}
+          </div>
+          <h3>{e.title}</h3>
+          <p>{e.summary}</p>
+          <div className="orig">{e.original}</div>
+          <div className="event-links">
+            <a href={e.url} target="_blank" rel="noreferrer">
+              원문 열기 <ExternalLink />
+            </a>
+            {prices.has(e.date) ? (
+              <button onClick={() => go(e.date)}>
+                <ChartLine />
+                같은 날짜 시세
+              </button>
+            ) : (
+              <small>해당 날짜의 시세 미수록</small>
+            )}
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}

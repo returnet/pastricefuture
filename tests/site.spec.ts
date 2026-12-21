@@ -14,10 +14,10 @@ test("가격점, 5절 캔들 및 저장", async ({ page }) => {
   await click("캔들 차트");
   await expect(page.getByText("시 48.28")).toBeVisible();
   await click("가격표");
-  await expect(page.locator(".dot")).toHaveCount(2);
-  await click("12.03 ● 5절 50.71");
+  await expect(page.locator(".dot")).toHaveCount(0);
+  await page.getByRole("button", { name: /^12.03 / }).click();
   await click("근거 지면");
-  await expect(page.locator(".reading")).toContainText("판독 보류");
+  await expect(page.locator(".reading")).toContainText("51.03");
   await expect(page.locator(".paper")).toContainText("1919.12.04");
   await click("지면 확대");
   await expect(page.locator("dialog img")).toBeVisible();
@@ -26,7 +26,7 @@ test("가격점, 5절 캔들 및 저장", async ({ page }) => {
   await click("시세 CSV 저장");
   const text = readFileSync(await (await save).path(), "utf8");
   expect(text.split("\r\n")).toHaveLength(19);
-  expect(text.split("\r\n")[3]).toContain('"","","","","5","50.71"');
+  expect(text.split("\r\n")[3]).toContain('"50.98","51.03","50.71","50.71"');
   await click("라인 차트");
   await expect(page.locator(".quote")).toContainText("50.86");
 });
@@ -50,7 +50,7 @@ test("리플레이 발행일 격리 및 차트 제어", async ({ page }) => {
 test("기사와 지면 왕복", async ({ page }) => {
   await page.getByText("기사 색인", { exact: true }).click();
   await page.getByRole("textbox").fill("1919-12-20");
-  await expect(page.locator(".result")).toHaveCount(1);
+  await expect(page.locator(".result").first()).toBeVisible();
   await page.getByRole("button", { name: "차트", exact: true }).click();
   await expect(page.locator(".step")).toContainText("1919.12.19");
   await expect(page.locator(".notes")).toContainText("1919.12.18");
@@ -90,4 +90,38 @@ test("단일 HTML 오프라인 실행", async ({ page, context }) => {
         .evaluate((image: HTMLImageElement) => image.naturalWidth),
     )
     .toBe(615);
+});
+
+test("거래 없는 발행일 이벤트와 시간 제한", async ({ page }) => {
+  const date = page.getByRole("button", { name: /1919-12-05 ·/ });
+  await date.click();
+  await expect(page.locator("dialog article")).toHaveCount(2);
+  await expect(page.locator("dialog")).toContainText("석유값");
+  await expect(page.locator("dialog")).toContainText("해당 날짜의 시세 미수록");
+  await page.getByRole("button", { name: "닫기" }).click();
+  await page.getByRole("button", { name: "리플레이" }).click();
+  await page.getByRole("button", { name: "일시 정지" }).click();
+  await expect(date).toHaveCount(0);
+  await page.getByRole("button", { name: "신문 이벤트" }).click();
+  await expect(page.locator("dialog")).not.toContainText("미두시장 영구 폐장");
+});
+test("기사 검색과 판독값 대조, 6절과 10절", async ({ page }) => {
+  const picker = page.getByLabel("차트 조회 기간");
+  await picker.selectOption("1921-01");
+  await page.getByRole("button", { name: "캔들 차트" }).click();
+  await expect(page.locator(".reading")).toContainText("제6절");
+  await page.getByRole("button", { name: "가격표", exact: true }).click();
+  await expect(page.locator(".dot").first()).toBeVisible();
+  await page.getByRole("button", { name: "근거 지면" }).click();
+  await picker.selectOption("1925-09");
+  await expect(page.locator(".eyebrow")).toContainText("발행일");
+  await page.getByRole("button", { name: "가격표", exact: true }).click();
+  await page.getByRole("button", { name: /^09.15 / }).click();
+  await page.getByRole("button", { name: "근거 지면" }).click();
+  await expect(page.locator(".reading")).toContainText("제10절");
+  await expect(page.locator(".proof")).toContainText("경성일보 대조");
+  await expect(page.locator(".quote")).toContainText("33.69");
+  await page.getByRole("button", { name: "신문 이벤트" }).click();
+  await page.getByLabel("이벤트 검색").fill("손기정");
+  await expect(page.locator("dialog article").first()).toBeVisible();
 });

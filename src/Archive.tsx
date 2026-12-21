@@ -18,10 +18,19 @@ export function Archive({
     [year, chooseYear] = useState(""),
     [paper, choosePaper] = useState(""),
     [page, move] = useState(0);
+  const [scope, setScope] = useState("main");
+  const map = useMemo(
+    () => new Map(data.quotes.map((q, i) => [q.id, i])),
+    [data],
+  );
   const items = useMemo(
     () =>
       data.news.filter(
         (a) =>
+          (scope === "all" ||
+            (scope === "main"
+              ? ["인천기미", "조취기미", "인천미두", "고저표"].includes(a[5])
+              : map.has(a[0]))) &&
           (!paper || a[2] === paper) &&
           a[1].startsWith(year) &&
           a
@@ -29,17 +38,36 @@ export function Archive({
             .normalize("NFKC")
             .includes(search.trim().normalize("NFKC")),
       ),
-    [year, paper, search, data],
+    [year, paper, search, data, scope, map],
   );
-  const map = new Map(data.quotes.map((q, i) => [q.id, i]));
+
   const pages = Math.max(1, Math.ceil(items.length / 15));
   return (
     <main className="archive">
       <h1>신문 기사 색인</h1>
       <p>
-        표제에서 찾은 시세 관련 후보입니다. 발행일과 실제 거래일은 다를 수
+        표제에서 찾은 후보와 날짜 공백을 대조한 지면입니다. 추가 검토 목록에는
+        다른 시장과 비시세 기사도 있습니다. 발행일과 실제 거래일은 다를 수
         있습니다.
       </p>
+      <div className="kind">
+        {Object.entries({
+          main: "주요 후보",
+          chart: "차트 연결",
+          all: "추가 검토 포함",
+        }).map(([key, value]) => (
+          <button
+            key={key}
+            onClick={() => {
+              setScope(key);
+              move(0);
+            }}
+            aria-pressed={scope === key}
+          >
+            {value}
+          </button>
+        ))}
+      </div>
       <div className="filters">
         <label>
           <Search size={18} />

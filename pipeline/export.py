@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from pipeline.catalog import digest, dump, index, publish
+from pipeline.catalog import digest, dump, publish
 
 DIGITS = "〇一二三四五六七八九"
 
@@ -147,7 +147,7 @@ def sections(data):
 
 
 def export(db, cache, public, workers=2):
-    news = index(db)
+    news = list(db.execute("SELECT * FROM article ORDER BY pub,id"))
     articles = {r[0]: r for r in news}
     out = public / "data"
     photos = public / "evidence"
@@ -165,11 +165,75 @@ def export(db, cache, public, workers=2):
         item["sections"] = by_id.pop(item["id"])
     if by_id:
         raise ValueError("unlinked section")
+
+    def evidence(item):
+        ident = item["id"]
+        if ident not in articles or item["date"] > articles[ident][1]:
+            raise ValueError(ident)
+        src = cache / (item["hash"] + ".jpg")
+        if not src.is_file():
+            raise FileNotFoundError(src)
+        name = ident + ".webp"
+        src_crop = Path(
+            ".cache/columns" if "sessions" in item else ".cache/regions"
+        ) / (ident + ("" if "sessions" in item else "-2") + ".png")
+        desc = src_crop.with_suffix(".json")
+        if src_crop.exists() and desc.exists():
+            record = json.loads(desc.read_text())
+            if item["hash"] == record["hash"] and record["rect"] == item["rect"]:
+                with Image.open(src_crop) as crop:
+                    crop.convert("L").save(photos / name, quality=74, method=2)
+                return dict(
+                    item,
+                    image="evidence/" + name,
+                    imageSha=digest((photos / name).read_bytes()),
+                )
+        with Image.open(src) as im:
+            left, top, right, bottom = item["rect"]
+            if not (0 <= left < right <= im.width and 0 <= top < bottom <= im.height):
+                raise ValueError(item["rect"])
+            im.draft("L", im.size)
+            im.crop((left, top, right, bottom)).convert("L").save(
+                photos / name, quality=74, method=2
+            )
+        return dict(
+            item,
+            image="evidence/" + name,
+            imageSha=digest((photos / name).read_bytes()),
+        )
+
+    proposals = Path("records/observations.json")
+    if proposals.exists():
+        with ThreadPoolExecutor(workers) as pool:
+            q.extend(pool.map(evidence, json.loads(proposals.read_text())))
+    later = Path("records/bulletins.json")
+    if later.exists():
+        with ThreadPoolExecutor(workers) as pool:
+            q.extend(pool.map(evidence, json.loads(later.read_text())))
+    q.sort(key=lambda x: x["date"])
+    if len({q1["id"] for q1 in q}) != len(q):
+        raise ValueError("duplicate price source")
+    for q1 in q:
+        linked = articles[q1["id"]]
+        if q1.get("sessions") and linked[1] != q1["date"]:
+            raise ValueError("issue date mismatch")
+        if any(v is not None and v <= 0 for v in q1["sections"] + q1["ticks"]):
+            raise ValueError(q1["id"])
     days = [r["date"] for r in q]
     if not days or sorted(set(days)) != days:
         raise ValueError("duplicate or unsorted day")
     content = {"news": news, "quotes": q, "notes": notes(articles)}
+    previous = out / "manifest.json"
+    old = json.loads(previous.read_text())["files"] if previous.exists() else {}
     files = {k: publish(out, k, v) for k, v in content.items()}
+    events = Path("public/data/events.json").read_bytes()
+    (out / "events.json").write_bytes(events)
+    files["events"] = {
+        "path": "events.json",
+        "sha256": digest(events),
+        "bytes": len(events),
+        "count": len(json.loads(events)),
+    }
     release = {
         "schemaVersion": "1-preview",
         "files": files,
@@ -178,6 +242,14 @@ def export(db, cache, public, workers=2):
     temp = out / "manifest.tmp"
     temp.write_bytes(dump(release))
     temp.replace(out / "manifest.json")
+    for key, item in old.items():
+        name = item["path"]
+        if name != files.get(key, {}).get("path") and re.fullmatch(
+            r"(?:quotes|news|notes)\.[0-9a-f]{16}\.json", name
+        ):
+            f = out / name
+            if f.exists() and digest(f.read_bytes()) == item["sha256"]:
+                f.unlink()
     print(
         release["releaseId"],
         len(news),
@@ -194,6 +266,7 @@ if __name__ == "__main__":
     p.add_argument("--db", type=Path, default=Path(".cache/midu.sqlite"))
     p.add_argument("--cache", type=Path, default=Path(".cache/pages"))
     p.add_argument("--public", type=Path, default=Path("public"))
+    p.add_argument("--workers", type=int, default=4)
     args = p.parse_args()
     with sqlite3.connect(args.db) as db:
-        export(db, args.cache, args.public)
+        export(db, args.cache, args.public, args.workers)

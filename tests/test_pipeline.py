@@ -91,13 +91,34 @@ def test_snapshot():
         files[name] = json.loads(raw)
         assert len(files[name]) == item["count"]
     ids = {a[0]: a[1] for a in files["news"]}
-    assert len(ids) == 4883
+    assert len(ids) == len(files["news"]) >= 25203
     expect = sections(rows("records/sections.csv"))
-    assert len(files["quotes"]) == 18
+    assert len(files["quotes"]) >= 700
+    assert sorted({q["date"] for q in files["quotes"]}) == [
+        q["date"] for q in files["quotes"]
+    ]
+    assert len(files["events"]) == 381
     for q in files["quotes"]:
-        assert q["quality"] == "draft" and q["date"] <= ids[q["id"]]
-        assert q["ticks"] == list(map(ticks, q["raw"]))
-        assert q["sections"] == expect[q["id"]]
+        assert (
+            q["quality"] in {"draft", "machine", "reviewed"}
+            and q["date"] <= ids[q["id"]]
+        )
+        if q.get("basis") == "publication":
+            assert ids[q["id"]] == q["date"] and q["sections"] == q["sessions"][2]
+            assert all(len(col) in (7, 10) for col in q["sessions"])
+            for k, series in enumerate(q["sessions"]):
+                assert q["ticks"][k] == next(
+                    (x for x in reversed(series) if x is not None), None
+                )
+        else:
+            assert q["ticks"] == list(map(ticks, q["raw"]))
+            if q["id"] in expect:
+                assert q["sections"] == expect[q["id"]]
+            else:
+                assert len(q["sections"]) in (5, 6)
+        assert all(
+            n is None or n > 0 and n % 10 == 0 for n in q["ticks"] + q["sections"]
+        )
         assert digest((Path("public") / q["image"]).read_bytes()) == q["imageSha"]
     assert len(files["notes"]) == 6
     assert all(
