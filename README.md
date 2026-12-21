@@ -1,6 +1,6 @@
 # 인천 미두 시세 복원
 
-당시 신문의 시황과 기사를 거래일·월물·장·절 단위로 복원한다. 차트에서 한 가격을 선택하면 근거 문장과 원문 지면까지 확인할 수 있게 한다. 현재 단계는 구현 계획 수립이다.
+당시 신문의 시황과 기사를 거래일·월물·장·절 단위로 복원한다. 차트에서 한 가격을 선택하면 근거 문장과 원문 지면까지 확인할 수 있게 한다. 첫 시제품은 매일신보 1919년 12월 18개 거래일을 다룬다. 모든 가격은 독립 검수 전 초벌 전사다.
 
 | 구성 | 실행 위치 | 입력 → 결과 |
 |---|---|---|
@@ -9,7 +9,45 @@
 
 [공통 데이터 규격](docs/data-contract.md)이 두 구현의 경계다. [기존 수집·검증 계획](MIDU_COLLECTION_PLAN.md)은 표본과 검수 기준의 근거다. 위키 원본과 검수용 데이터베이스는 로컬에 둔다.
 
-## 구현 순서
+## 시제품 실행
+
+아티팩트가 있으면 `artifacts/midu.html`을 브라우저에서 직접 연다. 시세, 기사 색인, 지면 일부, WASM이 들어 있어 인터넷 연결 없이 동작한다. 신문아카이브 이동은 인터넷 연결이 필요하다. Cloudflare Pages용 `artifacts/midu-pages.zip` 안에는 index.html과 같은 출처에서 읽는 정적 파일만 들어 있다.
+
+```sh
+npm ci
+npm run package
+npm run preview -- --host 127.0.0.1 --port 4173
+```
+
+Node 26과 Chrome에서 시험했다. 브라우저 검증은 패키징 후 `npm run test:e2e`로 실행한다. 빌드에는 미리 생성한 `src/metrics.wasm`을 사용한다. Rust 소스에서 재빌드하려면 wasm32-unknown-unknown 대상이 있는 rustc로 `sh engine/build.sh`를 실행한다. 개발 서버는 `npm run dev`로 연다.
+
+- 라인·점 차트에서 월물 범례를 눌러 당한·중한·선한을 비교한다. 가까운 결제월의 순위를 나타내는 원문 구분이며 실제 계약의 연속성을 뜻하지 않는다.
+- 캔들 차트는 표의 전장 공정가격 1~5절을 요약한다. 처음과 마지막 절을 시·종으로, 다섯 값의 범위를 고·저로 쓴다. 다섯 절 중 하나라도 판독이 보류되면 확인 가능한 마지막 절의 가격만 점으로 남긴다. 다섯 값 모두 없으면 표시하지 않는다. 하루 전체 또는 특정 월물의 OHLC로 사용할 수 없다.
+- 차트 클릭, 좌우 화살표, 아래 슬라이더, 가격표로 날짜를 이동한다. 차트 아래 표시와 원문 표의 날짜를 비교하고 지면을 눌러 확대한다. 리플레이에서는 현재까지 공개된 표만 CSV에 담긴다.
+- 기사 색인은 표제 검색으로 선별한 사료 후보 4,883건을 담고 있다. 기사 제목을 선택하면 아카이브가 열리고, 시세 표본이 있는 기사에는 차트 이동 버튼도 보인다.
+
+## 수집과 판독 재현
+
+시제품의 정적 빌드에는 위키·파이썬·데이터베이스가 필요 없다. 지면을 다시 수집할 때는 Python 3.12, Chrome과 국립중앙도서관의 공개 메타데이터를 선별한 두 CSV가 필요하다. `midu-index.csv`와 `midu-review.csv`의 위치를 첫 인자로 넘긴다. 복사본으로 실행해도 된다.
+
+```sh
+uv venv --python 3.12
+uv pip install -r requirements.txt
+source .venv/bin/activate
+python -m pipeline.catalog "../wiki/기록/프로젝트/인천 미두 시세 복원"
+python -m pipeline.fetch --month 1919-12 --paper 매일신보 --workers 2
+python -m pipeline.recognize --month 1919-12 --workers 4
+python -m pipeline.export --public .cache/reproduced
+python -m pytest -q
+```
+
+수집기는 공개 뷰어가 표시하는 면 번호를 확인하고 원본 해시로 재사용한다. 실패 시 같은 명령으로 재개한다. `--limit 5`는 빠른 표본 확인용이다. 기본 명령 `python -m pipeline.fetch`는 [지면 5개](MIDU_COLLECTION_PLAN.md) 접근 시험용이다. 신문별 판형이 달라 자동 탐지는 매일신보의 해당 2면 양식으로 제한했다.
+
+자동 판독 결과 `.cache/suggestions.csv`는 검수용이다. 검수할 표제·날짜·열 위치와 값을 원본과 대조한 뒤 `records/tables.csv`의 원문, `records/sections.csv`의 절별 값, `records/notes.csv`의 독립된 시황 근거를 관리한다. 검수 대상 월을 바꿀 때는 날짜·지면·템플릿과 차트 범위를 함께 확장한다. 내보내기는 명시된 전사본에만 의존한다. 원본 해시가 다르면 위치와 내용을 다시 확인한다. 재현 결과를 확인한 뒤 `python -m pipeline.export`로 public에 반영한다.
+
+[국립중앙도서관 대한민국 신문아카이브 데이터셋](https://www.nl.go.kr/newspaper/dataset.do)에서 표제를 선별했다. 이미지 출처: 국립중앙도서관. [이용 안내](https://www.nl.go.kr/newspaper/introduce.do)와 [시제품 검증 기록](docs/verification.md)을 참고한다.
+
+## 장기 구현 순서
 
 1. **규격부터 고정한다.** 거래 불성립, 다음 절의 체결, 발행일 지연, 기사 간 충돌, 월물 교체를 포함하는 합성 표본과 잘못된 입력을 만든다. Python 출력과 브라우저 입력이 같은 시험을 통과해야 한다.
 2. **두 작업을 병행한다.** 파이프라인은 5개 지면에서 원문 취득과 판독을 시험한다. 차트는 합성 자료로 1919년 날짜, 가격 공백, 근거 기사 열기, WASM 로딩을 검증한다.

@@ -1,0 +1,138 @@
+import url from "./metrics.wasm?url";
+export type Article = [string, string, string, string, string, string];
+export type Quote = {
+  id: string;
+  date: string;
+  sections: (number | null)[];
+  ticks: (number | null)[];
+  raw: string[];
+  volume: number | null;
+  image: string;
+  hash: string;
+  rect: number[];
+  quality: string;
+};
+export type Note = {
+  id: string;
+  date: string;
+  contract: string;
+  section: string;
+  raw: string;
+  ticks: number | null;
+  state: string;
+  kind: string;
+};
+export type Dataset = {
+  news: Article[];
+  quotes: Quote[];
+  notes: Note[];
+  release: string;
+};
+type Metric = (values: number[], mode: number) => number;
+export let metric: Metric;
+const embedded: Record<string, string> = JSON.parse(
+  document.getElementById("embedded")?.textContent ?? "{}",
+);
+export const asset = (path: string) => embedded[path] ?? path;
+export async function load(): Promise<Dataset> {
+  const manifest = await (
+    await fetch(asset("/data/manifest.json"), { cache: "no-cache" })
+  ).json();
+  if (manifest.schemaVersion !== "1-preview")
+    throw Error("지원하지 않는 데이터 버전입니다.");
+  async function part(name: string) {
+    const item = manifest.files[name];
+    const bytes = await (
+      await fetch(asset("/data/" + item.path))
+    ).arrayBuffer();
+    const hash = Array.from(
+      new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+      (x) => x.toString(16).padStart(2, "0"),
+    ).join("");
+    if (hash !== item.sha256) throw Error("자료 무결성 검사 실패");
+    const rows = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(rows) || rows.length !== item.count)
+      throw Error("자료 건수가 다릅니다.");
+    return rows;
+  }
+  const [news, quotes, notes, wasm] = await Promise.all([
+    part("news"),
+    part("quotes"),
+    part("notes"),
+    WebAssembly.instantiateStreaming(fetch(asset(url))),
+  ]);
+  const { memory, buffer, calc } = wasm.instance.exports as unknown as {
+    memory: WebAssembly.Memory;
+    buffer: () => number;
+    calc: (s: number, e: number, k: number) => number;
+  };
+  const values = new Float64Array(memory.buffer, buffer(), 32768);
+  metric = (x, k) => {
+    values.set(x);
+    return calc(0, x.length, k);
+  };
+  const ids = new Set(news.map((r) => r[0]));
+  const valid = (v: unknown) =>
+    v === null || (Number.isSafeInteger(v) && Number(v) > 0);
+  if (
+    quotes.some(
+      (q, i) =>
+        q.quality !== "draft" ||
+        q.sections.length !== 5 ||
+        q.ticks.length !== 3 ||
+        ![...q.ticks, ...q.sections].every(valid) ||
+        (i && quotes[i - 1].date >= q.date),
+    )
+  )
+    throw Error("잘못된 시세 자료");
+  if (!quotes.length || [...quotes, ...notes].some((q) => !ids.has(q.id)))
+    throw Error("시세 근거 누락");
+  return { news, quotes, notes, release: manifest.releaseId };
+}
+export function csv(name: string, rows: (string | number | null)[][]) {
+  const body = rows
+    .map((row) =>
+      row
+        .map((x) => {
+          let value = String(x ?? "");
+          if (/^[=+@\-\t\r]/.test(value)) value = "'" + value;
+          return '"' + value.replaceAll('"', '""') + '"';
+        })
+        .join(","),
+    )
+    .join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(["\uFEFF" + body], { type: "text/csv;charset=utf-8" }),
+  );
+  a.download = name + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+export const original = (id: string) =>
+  "https://www.nl.go.kr/newspaper/detail.do?content_id=" + id;
+export const pretty = (day: string) => day.replaceAll("-", ".");
+export const price = (ticks: number | null) =>
+  ticks == null ? "—" : (ticks / 1000).toFixed(2);
+export const names = ["당한", "중한", "선한"];
+export const colors = ["#b46b12", "#3164ad", "#b7372a"];
+
+export function candle(row: Quote) {
+  const values = row.sections;
+  if (values.length !== 5) throw Error("절 수 오류");
+  if (values.every((v): v is number => v !== null)) {
+    return {
+      open: values[0],
+      high: metric(values, 2),
+      low: metric(values, 1),
+      close: values[4],
+    };
+  }
+  return null;
+}
+export function lastSection(row: Quote) {
+  for (let k = 4; k >= 0; k--)
+    if (row.sections[k] !== null)
+      return { step: k + 1, value: row.sections[k] };
+  return null;
+}

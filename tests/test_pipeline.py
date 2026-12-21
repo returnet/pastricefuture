@@ -1,0 +1,110 @@
+import json
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from pipeline.catalog import digest, dump, index, ingest
+from pipeline.export import number, rows, sections, ticks
+from pipeline.fetch import matches, tasks, verify
+
+
+@pytest.mark.parametrize(
+    "source,expected",
+    [
+        ("廿四", 24),
+        ("四十一萬千二百", 411200),
+        ("二十九萬二千五百", 292500),
+        ("十", 10),
+    ],
+)
+def test_numbers(source, expected):
+    assert number(source) == expected
+
+
+@pytest.mark.parametrize(
+    "raw,value",
+    [
+        ("四十七圓九十五錢", 47950),
+        ("五十圓", 50000),
+        ("四十八圓○七錢", 48070),
+        ("不出來", None),
+        ("……", None),
+        ("五十圓□十七錢", None),
+    ],
+)
+def test_quotes(raw, value):
+    assert ticks(raw) == value
+
+
+@pytest.mark.parametrize(
+    "bad", ["五十錢", "四十圓百錢", "四十圓三四五錢", "四十圓八十十錢"]
+)
+def test_invalid(bad):
+    with pytest.raises(ValueError):
+        ticks(bad)
+
+
+def test_transactions(tmp_path):
+    db = sqlite3.connect(":memory:")
+    for name, id in [("midu-index", "CNTS-1"), ("midu-review", "CNTS-2")]:
+        (tmp_path / (name + ".csv")).write_text(
+            "발행일,신문명,지면,기사제목,분류,원문링크\n19191220,매일신보,2면 8단,仁川期米,인천기미,https://www.nl.go.kr/newspaper/detail.do?content_id="
+            + id
+            + "\n"
+        )
+    for _ in range(2):
+        ingest(tmp_path, db)
+    assert tasks(db, "1919-12", "매일신보") == ["CNTS-1:2", "CNTS-2:2"]
+    (tmp_path / "midu-review.csv").write_bytes(
+        (tmp_path / "midu-index.csv").read_bytes()
+    )
+    with pytest.raises(sqlite3.IntegrityError):
+        ingest(tmp_path, db)
+    assert len(index(db)) == 2
+
+
+def test_detect_page():
+    url = "https://viewer.nl.go.kr/nlmivs/view_image.jsp?page=2"
+    assert matches(url, 2) and not matches(url, 1)
+    assert not matches(url.replace("viewer", "invalid"), 2)
+    with pytest.raises(OSError):
+        verify(b"<html>error</html>")
+
+
+def test_sections():
+    a = rows("records/sections.csv")
+    with pytest.raises(ValueError):
+        sections(a + [a[0]])
+    with pytest.raises(ValueError):
+        sections([{**a[0], "s1": "-1"}])
+
+
+def test_snapshot():
+    path = Path("public/data")
+    meta = json.loads((path / "manifest.json").read_text())
+    assert meta["releaseId"] == digest(dump(meta["files"]))[:16]
+    files = {}
+    for name, item in meta["files"].items():
+        raw = (path / item["path"]).read_bytes()
+        assert digest(raw) == item["sha256"] and len(raw) == item["bytes"]
+        files[name] = json.loads(raw)
+        assert len(files[name]) == item["count"]
+    ids = {a[0]: a[1] for a in files["news"]}
+    assert len(ids) == 4883
+    expect = sections(rows("records/sections.csv"))
+    assert len(files["quotes"]) == 18
+    for q in files["quotes"]:
+        assert q["quality"] == "draft" and q["date"] <= ids[q["id"]]
+        assert q["ticks"] == list(map(ticks, q["raw"]))
+        assert q["sections"] == expect[q["id"]]
+        assert digest((Path("public") / q["image"]).read_bytes()) == q["imageSha"]
+    assert len(files["notes"]) == 6
+    assert all(
+        (n["ticks"] is None) == (n["state"] == "no_trade") for n in files["notes"]
+    )
+    assert files["notes"][0]["date"] == "1919-12-18"
+    assert (
+        next(q["date"] for q in files["quotes"] if q["id"] == files["notes"][0]["id"])
+        == "1919-12-19"
+    )
