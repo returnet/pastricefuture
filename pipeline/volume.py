@@ -23,13 +23,16 @@ def records(path=Path("records/volumes.csv")):
         for r in csv.DictReader(stream):
             key = r["id"]
             x, y, u, v = map(int, r["rect"].split())
-            n = int(r["volume"])
+            pending = r["method"] == "pending"
+            n = None if pending else int(r["volume"])
             if (
                 key in items
                 or not (0 <= x < u and 0 <= y < v)
-                or not 0 < n < 1_000_000
+                or (pending and r["volume"] != "")
+                or (not pending and not 0 < n < 1_000_000)
                 or (
-                    r["paper"] != "매일신보"
+                    not pending
+                    and r["paper"] != "매일신보"
                     and n % 100
                     # 1927-12-27, 四·四三〇. Keep the printed tens digit.
                     and (key, r["hash"], r["method"], n)
@@ -40,7 +43,7 @@ def records(path=Path("records/volumes.csv")):
                         4430,
                     )
                 )
-                or r["method"] not in {"paired", "digits", "review"}
+                or r["method"] not in {"paired", "digits", "review", "pending"}
                 or r["paper"] not in {"조선신문", "경성일보", "매일신보"}
             ):
                 raise ValueError("invalid volume " + key)
@@ -142,7 +145,7 @@ def reading(q, source, r, sheet, index):
     ):
         raise ValueError("volume source mismatch " + r["id"])
     return {
-        "volume": int(r["volume"]),
+        "volume": int(r["volume"]) if r["volume"] else None,
         "volumeRect": list(map(int, r["rect"].split())),
         "volumeMethod": r["method"],
         "volumeProof": [sheet, index],

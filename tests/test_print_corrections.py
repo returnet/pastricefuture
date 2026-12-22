@@ -15,6 +15,8 @@ def test_revised_cells_and_page_identity():
         }
     with Path("records/print-corrections.csv").open() as f:
         changes = list(csv.DictReader(f))
+    with Path("records/volume-validation.csv").open() as f:
+        revised = {r["id"]: r for r in csv.DictReader(f)}
     seen = set()
     assert Counter(r["field"] for r in changes) == {"price": 101, "volume": 44}
     for r in changes:
@@ -28,7 +30,10 @@ def test_revised_cells_and_page_identity():
             str.maketrans("0123456789", "〇一二三四五六七八九")
         )
         if r["field"] == "volume":
-            assert q["volume"] == int(r["after"])
+            if key in revised:
+                assert revised[key]["before"] == r["after"]
+            else:
+                assert q["volume"] == int(r["after"])
             continue
         assert (*cell, r["before"]) in flags
         k, j = int(r["contract"]), int(r["step"]) - 1

@@ -12,7 +12,7 @@ export type Quote = {
   volume: number | null;
   volumeRect?: [number, number, number, number];
   volumeProof?: [sheet: string, index: number];
-  volumeMethod?: "paired" | "digits" | "review";
+  volumeMethod?: "paired" | "digits" | "review" | "pending";
   image: string;
   imageSha: string;
   hash: string;

@@ -676,3 +676,17 @@ test("하단 범례에서만 미두왕과 독립운동을 열고 표식을 끈 �
     await page.keyboard.press("Escape");
   }
 });
+
+test("거래량 재검증 후 보류한 원지면은 열람하되 통합에는 판독한 한쪽만 쓴다", async ({
+  page,
+}) => {
+  await page.goto(site + "#1935-05-01-merged-bars");
+  await expect(page.locator(".volLabel")).toContainText("44,500 석");
+  const proofs = page.locator(".volume-proof");
+  await expect(proofs).toHaveCount(2);
+  for (const item of await proofs.all()) await item.locator("summary").click();
+  await expect(
+    proofs.filter({ hasText: "거래량 판독 보류" }).locator("strong"),
+  ).toHaveText("—");
+  await expect(proofs.filter({ hasText: "44,500" })).toHaveCount(1);
+});

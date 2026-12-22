@@ -94,4 +94,4 @@ def test_panel_revisions_and_volume_conflicts():
     assert days["1927-12-26"]["volume"] is None
     assert days["1927-06-25"]["turnover"] == "both"
     assert days["1927-06-25"]["volume"] == 35200
-    assert sum(day["volume"] is not None for day in days.values()) == 3447
+    assert sum(day["volume"] is not None for day in days.values()) == 3459

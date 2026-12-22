@@ -6,6 +6,7 @@ const methods = {
   paired: "조선신문·경성일보 판독 일치",
   digits: "숫자열·자릿수 판독 일치",
   review: "거래량 열 재판독",
+  pending: "거래량 판독 보류",
 };
 
 export function VolumeProof({ row, label }: { row: Quote; label?: string }) {
@@ -28,7 +29,9 @@ export function VolumeProof({ row, label }: { row: Quote; label?: string }) {
           <p>
             표 전체 거래량
             <br />
-            <strong>{row.volume?.toLocaleString()} 석</strong>
+            <strong>
+              {row.volume == null ? "—" : row.volume.toLocaleString() + " 석"}
+            </strong>
             <br />
             <br />
             {methods[row.volumeMethod]}
