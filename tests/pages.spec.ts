@@ -115,3 +115,47 @@ test("손상된 전체 응답을 캐시에 넣지 않고 한 번 다시 받는�
   );
   expect(count).toBe(2);
 });
+
+test("시세와 다른 릴리스의 지면 색인은 표시하지 않는다", async ({ page }) => {
+  await page.route(site, async (route) => {
+    const response = await route.fetch();
+    const html = (await response.text()).replace(
+      '"release":"' + manifest.releaseId + '"',
+      '"release":"stale"',
+    );
+    await route.fulfill({ response, body: html });
+  });
+  await page.goto(site);
+  await expect(page.locator(".loading")).toContainText(
+    "지면 색인의 버전이 다릅니다",
+  );
+  await expect(page.locator(".scan img")).toHaveCount(0);
+});
+
+test("묶음 자체가 정상이어도 다른 날짜의 가격표는 표시하지 않는다", async ({
+  page,
+}) => {
+  const date = "1919-12-01";
+  const index = quotes.findIndex((q) => q.date === date);
+  await page.route(site, async (route) => {
+    const response = await route.fetch();
+    const html = (await response.text()).replace(
+      /(<script type="application\/json" id="plate-index">)(.*?)(<\/script>)/,
+      (_, open, raw, close) => {
+        const plan = JSON.parse(raw);
+        const pack = plan.packs.find(([start]: [number]) => start === index);
+        // Offset the index by one. The file and image are both valid,
+        // but this would assign the next session's WebP to December 1.
+        pack[0]--;
+        return open + JSON.stringify(plan) + close;
+      },
+    );
+    await route.fulfill({ response, body: html });
+  });
+  await page.goto(site + "#" + date);
+  await expect(page.locator(".step")).toContainText("1919.12.01");
+  await expect(page.locator(".scan [role=alert]")).toContainText(
+    "지면을 불러오지 못했습니다",
+  );
+  await expect(page.locator(".scan img")).toHaveCount(0);
+});

@@ -6,6 +6,7 @@ const slices = new Map<string, Slice>();
 export const plateFor = (name: string) => slices.get(name);
 
 export function indexPlates(
+  release: string,
   quotes: Plate[],
   first: Plate[],
   contracts: { proof: Plate[] }[],
@@ -13,8 +14,14 @@ export function indexPlates(
   const raw = document.getElementById("plate-index")?.textContent;
   if (!raw) return;
   const images = [...quotes, ...first, ...contracts.flatMap((r) => r.proof)];
-  const layout: [number, string, ...number[]][] = JSON.parse(raw);
-  for (const [index, key, ...lengths] of layout) {
+  const plan: {
+    release: string;
+    count: number;
+    packs: [number, string, ...number[]][];
+  } = JSON.parse(raw);
+  if (plan.release !== release || plan.count !== images.length)
+    throw Error("시세와 지면 색인의 버전이 다릅니다. 새로고침해 주세요.");
+  for (const [index, key, ...lengths] of plan.packs) {
     let start = 0;
     const url = "/assets/plates-" + key + ".bin";
     for (const [i, length] of lengths.entries()) {

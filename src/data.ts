@@ -214,7 +214,7 @@ export async function load(): Promise<Dataset> {
     throw Error("경성일보 자료 오류");
   if (!quotes.length || [...quotes, ...notes].some((q) => !ids.has(q.id)))
     throw Error("시세 근거 누락");
-  indexPlates(quotes, first, contracts);
+  indexPlates(manifest.releaseId, quotes, first, contracts);
   const priceImages = new Map<string, string>(
     [...quotes, ...first].map((q) => [q.id, q.image]),
   );

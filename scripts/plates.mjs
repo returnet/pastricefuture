@@ -23,7 +23,10 @@ export function siteFiles() {
 }
 
 export function plates() {
-  const manifest = JSON.parse(read("data/manifest.json"));
+  const original = readFileSync("public/data/manifest.json");
+  if (!original.equals(read("data/manifest.json")))
+    throw Error("Data manifest differs from original");
+  const manifest = JSON.parse(original);
   const data = {};
   for (const [key, meta] of Object.entries(manifest.files)) {
     const raw = read("data/" + meta.path);
@@ -34,9 +37,45 @@ export function plates() {
       throw Error(meta.path);
     data[key] = rows;
   }
-  return [data.quotes, data.first, data.contracts];
+  const feeds = [data.quotes, data.first, data.contracts];
+  const refs = feeds.flatMap((feed) =>
+    feed.flatMap((row) => row.proof ?? [row]),
+  );
+  if (new Set(refs.map((r) => r.image)).size !== refs.length)
+    throw Error("Duplicate image ID");
+  return { feeds, refs, release: manifest.releaseId };
 }
 
 export function checkImage({ image, imageSha }, bytes) {
   if (hash(bytes) !== imageSha) throw Error("Image mismatch: " + image);
+}
+
+// Read the serialized offsets back from the final HTML. A correct pack hash
+// alone cannot detect a plate assigned to the wrong trading day.
+export function verifyPacks(index, release, refs, visit) {
+  const from = index.indexOf(tag);
+  const to = index.indexOf("</script>", from);
+  if (from < 0 || to < 0) throw Error("Missing plate index");
+  const plan = JSON.parse(index.slice(from + tag.length, to));
+  if (plan.release !== release || plan.count !== refs.length)
+    throw Error("Plate release mismatch");
+  let cursor = 0;
+  for (const [start, key, ...lengths] of plan.packs) {
+    if (start < cursor || !Number.isInteger(start) || !lengths.length)
+      throw Error("Invalid plate order");
+    cursor = start;
+    const bytes = read(packName(key));
+    if (bytes.length > packLimit || hash(bytes).slice(0, 24) !== key)
+      throw Error(packName(key));
+    let offset = 0;
+    for (const length of lengths) {
+      const ref = refs[cursor++];
+      const image = bytes.subarray(offset, offset + length);
+      checkImage(ref, image);
+      visit(ref.image, image);
+      offset += length;
+    }
+    if (offset !== bytes.length) throw Error("Invalid pack length: " + key);
+  }
+  return index.slice(0, from) + index.slice(to + "</script>".length);
 }

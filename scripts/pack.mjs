@@ -3,6 +3,7 @@
 import { unlinkSync, writeFileSync } from "node:fs";
 import {
   checkImage,
+  verifyPacks,
   fileLimit,
   hash,
   packLimit,
@@ -19,8 +20,9 @@ const { files, largest } = siteFiles();
 const html = read("index.html").toString();
 if (!html.includes("</body>") || html.includes(tag))
   throw Error("Expected fresh Vite output");
+const { feeds, refs, release } = plates();
 let index = 0;
-for (const [feed, rows] of plates().entries()) {
+for (const [feed, rows] of feeds.entries()) {
   let group = [],
     size = 0,
     period = "";
@@ -73,8 +75,19 @@ if (count > fileLimit)
   throw Error("Pages dashboard limit: " + count + " files");
 writeFileSync(
   "dist/index.html",
-  html.replace("</body>", tag + JSON.stringify(layout) + "</script>\n</body>"),
+  html.replace(
+    "</body>",
+    tag +
+      JSON.stringify({ release, count: index, packs: layout }) +
+      "</script>\n</body>",
+  ),
 );
+const remaining = new Set(packed);
+verifyPacks(read("index.html").toString(), release, refs, (name) => {
+  if (!remaining.delete(name)) throw Error("Unexpected plate: " + name);
+});
+if (remaining.size)
+  throw Error("Missing plate: " + remaining.values().next().value);
 for (const image of packed) unlinkSync("dist/" + image);
 console.log(
   `Pages: ${files.length} → ${count} files, ${packed.size} images in ${layout.length} packs, largest file ${largest} bytes`,

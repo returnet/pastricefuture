@@ -14,11 +14,9 @@ import { execFileSync } from "node:child_process";
 import {
   fileLimit,
   hash,
-  packLimit,
-  packName,
   plates,
   read,
-  tag,
+  verifyPacks,
   siteFiles,
 } from "./plates.mjs";
 
@@ -35,16 +33,9 @@ const mime = {
 };
 const dataUrl = (name, data) =>
   "data:" + mime[name.split(".").at(-1)] + ";base64," + data.toString("base64");
-const refs = plates().flatMap((feed) =>
-  feed.flatMap((row) => row.proof ?? [row]),
-);
+const { refs, release } = plates();
 const images = new Map(refs.map((r) => [r.image, r.imageSha]));
 const index = read("index.html").toString();
-const from = index.indexOf(tag);
-const to = index.indexOf("</script>", from);
-if (from < 0 || to < 0)
-  throw Error("Missing plate index. Run npm run build first.");
-const layout = JSON.parse(index.slice(from + tag.length, to));
 // Offline keeps individual resources. Verify every offset against the canonical
 // WebP hash and strip the Pages-only index before embedding the original paths.
 function writeAsset(fd, name, data) {
@@ -67,7 +58,7 @@ for (const [id, source] of Object.entries(
 // A single string containing all clippings would exceed V8's string limit
 // as the collection grows. Write each non-executable resource independently.
 const escapeScript = (text) => text.replace(/<\/script/gi, "<\\/script");
-const html = (index.slice(0, from) + index.slice(to + "</script>".length))
+const html = index
   .replace("/seal.svg", dataUrl("seal.svg", read("seal.svg")))
   .replace(
     /<script type="module" crossorigin src="\/(assets\/[^"]+\.js)"><\/script>/,
@@ -103,21 +94,12 @@ try {
       if (!mime[name.split(".").at(-1)]) continue;
       writeAsset(fd, name, read(name));
     }
-    for (const [start, key, ...lengths] of layout) {
-      const pack = read(packName(key));
-      if (pack.length > packLimit || hash(pack).slice(0, 24) !== key)
-        throw Error(packName(key));
-      let offset = 0;
-      for (const [i, length] of lengths.entries()) {
-        const { image } = refs[start + i];
-        if (!images.has(image)) throw Error("Duplicate plate: " + image);
-        writeAsset(fd, image, pack.subarray(offset, offset + length));
-        offset += length;
-      }
-      if (offset !== pack.length) throw Error("Invalid pack length: " + key);
-    }
+    const tail = verifyPacks(parts[1], release, refs, (name, bytes) => {
+      if (!images.delete(name)) throw Error("Duplicate plate: " + name);
+      writeAsset(fd, name, bytes);
+    });
     if (images.size) throw Error("Missing image " + images.keys().next().value);
-    writeFileSync(fd, parts[1]);
+    writeFileSync(fd, tail);
   } finally {
     closeSync(fd);
   }
