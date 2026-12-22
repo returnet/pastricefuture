@@ -10,11 +10,14 @@ import zipfile
 from pathlib import Path
 
 from reproduce import HERE as p
-from reproduce import SOURCE, read
+from reproduce import SOURCE, VERSION, read
 
 root = p.parent
 dst = root / "output/pdf/incheon-midu-replication.zip"
 snapshot = read()
+assert f'version: "{VERSION}"' in (root / "CITATION.cff").read_text(), (
+    "Update CITATION.cff to match the paper dataset"
+)
 with (p / "codebook.csv").open(encoding="utf-8-sig") as f:
     codebook = list(csv.DictReader(f))
 # Check the editorial tables against the independent source and decision ledgers.
@@ -56,7 +59,7 @@ assert {
     if r["final_jeon"] == "3131" and r["original_jeon"] == "3132"
 } == {"120", "147"}
 
-inputs = {}
+inputs = {name: root / name for name in ("LICENSE", "CITATION.cff")}
 for name in (
     "README.md",
     "manuscript.md",

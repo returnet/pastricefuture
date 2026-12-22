@@ -94,6 +94,10 @@ test("오프라인에서도 라이선스와 인용 안내를 연다", async ({
   await expect(notice).toContainText(
     "데이터 활용은 각 원출처의 이용 정책을 따릅니다.",
   );
+  await expect(notice.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute(
+    "href",
+    "https://creativecommons.org/licenses/by/4.0/",
+  );
   await expect(notice).toContainText("시세 자료 · 1918.09.07 – 1939.10.02");
   await expect(
     notice.getByRole("link", { name: /TradingView Lightweight Charts/ }),

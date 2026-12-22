@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "시세 자료를 인용할 때는 자료판과 함께 아래 논문을 인용해 주세요."
+title: "인천 미두 시세록"
+type: dataset
+authors:
+  - name: Afirework
+version: "71723f8f3d13acb2"
+url: "https://www.afire.work/research/pastricefuture/"
+preferred-citation:
+  type: unpublished
+  title: "근대 고신문 시세표의 정량화와 시계열 시각화: 1918~1939년 인천 미두 시세록의 구축과 검증"
+  authors:
+    - name: Astra6.3
+    - family-names: Ryu
+      given-names: KM
+  year: 2026
+  url: "https://www.afire.work/research/pastricefuture/incheon-midu.pdf"

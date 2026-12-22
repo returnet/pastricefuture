@@ -11,7 +11,12 @@ https://www.nl.go.kr/newspaper/dataset.do
 https://www.nl.go.kr/newspaper/introduce.do
 
 역사 자료와 외부 문헌은 각 원출처의 이용 조건을 확인해 주세요.
-시세록에 수록한 판독값과 해설은 Afirework의 연구 결과물입니다.
+직접 작성한 소스 코드에는 MIT 라이선스가 적용됩니다.
+직접 구축한 연구 데이터와 논문에는 CC BY 4.0을 적용합니다. 원자료와 외부 인용물은 제외합니다.
+https://creativecommons.org/licenses/by/4.0/
+시세 자료는 Afirework의 인천 미두 시세록과 자료판 ID를, 논문은 Astra6.3과 KM Ryu의 저자명과 제목을 표시해 주세요.
+https://www.afire.work/research/pastricefuture/
+재사용할 때 라이선스 링크와 변경 사항을 함께 밝혀 주세요.
 Afirework 이용약관은 원자료의 라이선스를 대체하지 않습니다.
 https://www.afire.work/terms/
 

@@ -12,3 +12,8 @@ target/
 test-results/
 playwright-report/
 artifacts/
+
+# Regenerate with paper/render.mjs, paper/word.py and paper/package.py.
+/output/pdf/incheon-midu.html
+/output/pdf/incheon-midu.docx
+/output/pdf/incheon-midu-replication.zip

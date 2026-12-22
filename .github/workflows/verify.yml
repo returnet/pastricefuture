@@ -1,0 +1,60 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install test dependencies
+        run: |
+          python -m pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Validate citation metadata
+        run: |
+          python -m venv "$RUNNER_TEMP/cff"
+          "$RUNNER_TEMP/cff/bin/python" -m pip install cffconvert
+          "$RUNNER_TEMP/cff/bin/cffconvert" --validate
+      - run: python -m pytest -q
+      - name: Check appendix tables and reproduce the frozen results
+        run: python paper/package.py
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: paper
+          path: |
+            output/pdf/incheon-midu.pdf
+            output/pdf/incheon-midu-replication.zip
+          if-no-files-found: error
+
+  chart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run package
+      - name: Install Korean fonts for Chrome
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+      - run: npm run test:e2e

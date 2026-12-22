@@ -453,6 +453,8 @@ def export(db, public, out):
         out / "README.txt"
     ).write_text("""인천 미두 시세 복원 · 국립중앙도서관 대한민국 신문아카이브
 데이터 활용은 각 원출처의 이용 정책을 따릅니다.
+직접 구축한 연구 데이터는 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ 적용. 원자료와 외부 인용물 제외.
+Afirework, 인천 미두 시세록 https://www.afire.work/research/pastricefuture/ 및 변경 사항을 표시해 주세요.
 기사 메타데이터 · 공공누리 제1유형(출처 표시) https://www.nl.go.kr/newspaper/dataset.do
 이미지 출처: 국립중앙도서관
 고신문 이미지 재사용 시 위 문구로 출처를 표시해 주세요. https://www.nl.go.kr/newspaper/introduce.do
