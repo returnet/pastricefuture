@@ -1,8 +1,28 @@
 # 인천 미두 시세 복원
 
-국립중앙도서관 대한민국 신문아카이브에서 미두 가격표와 관련 기사를 수집하고, 차트의 각 가격을 근거 지면에 연결한다. 첫 방문은 통합 주봉 캔들로 열린다. **현재 수집 범위와 검증 수치**는 [수집 결과](docs/collection-results.md)에 기록했다. 전사한 가격은 독립 검수 전의 연구용 초벌값이다.
+[English · Incheon rice futures, 1918–1939](README.en.md) · [웹 차트](https://www.afire.work/research/pastricefuture/) · [논문 PDF](output/pdf/incheon-midu.pdf) · [재현 절차](paper/README.md) · [검증 참여](CONTRIBUTING.md)
 
-[웹 차트 열기](https://www.afire.work/research/pastricefuture/) · [논문 PDF](output/pdf/incheon-midu.pdf) · [논문 재현 절차](paper/README.md) · [자료 목록](public/data/manifest.json)
+**100년 전 인천에서 쌀 선물은 얼마에 거래됐을까?** 매일신보·조선신문·경성일보에 실린 시세표를 읽어 1918~1939년 인천 미두시장의 오전 거래를 복원하는 독립 연구 프로젝트다. 차트에서 가격을 하나 고르면 그 숫자가 인쇄된 지면까지 거슬러 올라갈 수 있다.
+
+[논문](paper/manuscript.md)에서는 세 신문의 기록 **6,755건**에서 가격 **60,143개**를 읽어 **5,022개 관측**으로 정리했다. 일부는 거래일을 특정할 수 없어 발행일로 표시했고, 거래의 일부만 남은 날도 있다. [수집 범위와 한계](docs/collection-results.md) · [자료 목록](public/data/manifest.json)
+
+## 두 신문이 일치해도 다시 읽는 이유
+
+1927년 1월 22일자 두 신문의 선한(가장 먼 월물) 제1절을 처음에는 모두 **31원 32전**으로 옮겼다. 아래 두 표에서 맨 아래 先限 바로 왼쪽의 숫자를 위에서 아래로 읽으면 마지막 글자는 한 획인 一이다. 두 기록 모두 **31원 31전**으로 정정했다.
+
+| [조선신문 · 표본 120](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099083192) | [경성일보 · 표본 147](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00119923311) |
+| --- | --- |
+| ![조선신문의 선한 제1절 三一·三一](public/evidence/CNTS-00099083192.webp) | ![경성일보의 선한 제1절과 이웃한 절별 가격](public/evidence/CNTS-00119923311.webp) |
+
+이미지 출처: 국립중앙도서관 · [초판과 가림 재판독 비교](paper/results/audit.csv) · [정정 근거](paper/adjudication.csv)
+
+## 다음 연구와 참여 방법
+
+가격 한 칸을 고치면 원 단위를 생략한 다음 절과 두 신문을 합친 시세까지 달라질 수 있다. 앞으로는 정정이 차트와 논문 집계에 미치는 영향을 자료판별로 추적하고, 인천과 오사카에서 같은 조건으로 거래된 계약을 찾아 비교하려 한다.
+
+1인 연구자가 새 자료판을 낼 때마다 수천 건의 관측을 일일이 대조하기는 어렵다. AI 코딩 도구를 계속 활용할 수 있으면 지면 양식별로 반복되는 오류를 테스트로 만들고, 정정 전후 달라진 관측을 자동으로 추려 검산할 수 있다. 원문에서 확인하기 어려운 획은 보류하고 판독 근거를 남긴다. 아직 독립 검수가 필요한 자료다.
+
+**한 칸만 검토해도 참여할 수 있다.** [판독 제보 방법](CONTRIBUTING.md) · [후속 연구 계획](ROADMAP.md)
 
 ## 처음 사용하는 경우
 
@@ -16,6 +36,9 @@
 Astra6.3·KM Ryu (2026). 「근대 고신문 시세표의 정량화와 시계열 시각화 — 1918~1939년 인천 미두 시세록의 구축과 검증」. [논문](https://www.afire.work/research/pastricefuture/incheon-midu.pdf) · [인용 정보](CITATION.cff)
 
 데이터를 인용할 때는 Afirework, [인천 미두 시세록](https://www.afire.work/research/pastricefuture/)과 사용한 자료판 ID를 함께 적는다. 논문 분석 자료판은 `71723f8f3d13acb2`이다. [과거 원고의 검토 기록](paper/reviews/README.md)은 AI 모의 심사와 자체 검산 자료다.
+
+<details>
+<summary>차트 사용법 · 미두 읽기 · CSV 대조</summary>
 
 ## 화면 사용법
 
@@ -67,6 +90,8 @@ Astra6.3·KM Ryu (2026). 「근대 고신문 시세표의 정량화와 시계열
 ### 화면과 CSV 대조
 
 매일신보·조선신문 계열의 전체 기간 일봉을 내려받으면 절별 가격, 장입가격, 거래량이 별도 열에 들어간다. 장입가격은 각 월물 행의 ‘장입가격(원)’에서 읽는다. 거래량은 표마다 한 번만 표시한다. 조선신문의 월물별 CSV에서는 선한 행에 기록하며 수량은 표 전체 기준이다. 사료 대조의 ‘거래량 원문 보기’에서 새로 판독한 열을 확인할 수 있다. [거래량 판독과 한계](docs/collection-results.md#거래량-재판독)를 참고한다. 리플레이에서 CSV는 화면에 공개된 관측만 포함한다.
+
+</details>
 
 ## 정적 앱 빌드
 
