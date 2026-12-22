@@ -127,17 +127,18 @@ def note(p, txt):
     fn.append(f)
 
 
-note_text = {
-    "사1": "『조선신문』 1928.06.01, 4면 5단. 『경성일보』 1928.06.01 및 06.02, 각 4면 7단. 부록 C 참조.",
-    "사2": "『매일신보』 1939.09.22, 2면 1단, CNTS-00094981202.",
-    "문1": "도스 다다야스, 김명수 편역, 『인취성쇠기』(인천학연구원, 2015), 수록 정관 제83·92·100조.",
-    "사3": "『경성일보』 1928.11.30, 4면 7단. 『조선신문』 1928.11.30, 4면 9단.",
-    "사4": "『경성일보』 1939.10.03, 6면 9단. 『매일신보』 1939.11.08, 3면 5단 및 11.29, 6면 5단.",
-    "사5": "『중외일보』 1929.10.26, 2면 3단 및 10.30, 4면 1단.",
-    "사6": "『중외일보』 1930.09.02, 4면 6단. 『매일신보』 1930.10.08, 8면 3단.",
-    "사7": "『동아일보』 1922.09.23 및 09.25, 각 2면. 기사번호 1922092300209202056 및 1922092500209202038.",
-    "사8": "『매일신보』 1919.03.01, 2면 4단, CNTS-00135603875.",
-}
+# Some source paragraphs contain two notes, e.g. 문1 and 사3.
+# Read the same rendered paragraphs as the print edition, including link labels.
+note_text = {}
+for paragraph in tree.xpath("//main//blockquote/p"):
+    fields = re.split(r"(?:^|\s)([사문]\d+)　", paragraph.text_content())
+    for key, text in zip(fields[1::2], fields[2::2], strict=True):
+        if key in note_text or not text.strip():
+            raise ValueError(f"Duplicate or empty footnote: {key}")
+        note_text[key] = text.strip()
+references = {n.text.strip("[]") for n in tree.xpath("//main//sup")}
+if references != note_text.keys():
+    raise ValueError(f"Unmatched footnotes: {references ^ note_text.keys()}")
 
 
 def put(p, t, sz, bold=False, em=False, link=None):

@@ -2,11 +2,11 @@
 
 **1918~1939년 인천 미두 시세록의 구축과 검증**
 
-Astra6.3 (제1저자), KM Ryu (제2저자)
+Astra6.3 (제1저자, 생성형 AI), KM Ryu (제2저자)
 
 ## 분석 고정판
 
-- 자료판 `75b1e30b0bca8518`, 시세록 소스 `affe449`. [웹 시세록](https://www.afire.work/research/pastricefuture/)의 최신 자료판과 구별한다.
+- 분석 자료판은 `75b1e30b0bca8518`이다. `affe449`는 이 자료판을 처음 수록한 커밋이다. 재현 ZIP에는 생성 시점의 원고와 코드가 들어간다. ZIP의 `SOURCE.txt`에서 자료판과 소스 커밋을, `SHA256SUMS.txt`에서 파일별 해시를 확인할 수 있다. 미커밋 변경이 있으면 소스 커밋 뒤에 `working tree modified`, Git 정보를 읽지 못하면 `unavailable`로 표시한다. [웹 시세록](https://www.afire.work/research/pastricefuture/)은 이후 정정될 수 있다.
 - 저장소에는 웹 차트가 사용하는 `output/pdf/incheon-midu.pdf`를 포함한다. 재현 ZIP은 저장소 루트에서 `python3 paper/package.py`로 생성한다. ZIP·HTML·Word 편집본은 로컬 산출물이다. 공개 릴리스를 만들 때는 검증된 ZIP과 같은 판의 PDF를 첨부한다.
 - 배포용 ZIP을 독립 폴더에 풀고 그 폴더에서 아래 명령을 실행한다. 분석에는 네트워크 접속이나 별도 패키지가 필요 없다. Python 3.12에서 검사했다.
 
@@ -78,7 +78,7 @@ python3 reproduce.py
 
 ## 편집
 
-Markdown은 자료와 서술의 편집 원본이다. 인쇄판에서는 항목을 2단으로 배치하고, 부록 C·D의 표도 Markdown 본문에 수록한다. 배포 묶음 생성 시 sources.csv와 adjudication.csv의 행·수치·원문 링크를 대조한다. `figures.py`는 지면과 집계표로 도판을 만들고 `layout.py`는 HTML을 작성한다. 프로젝트 루트에서 Python의 markdown-it-py, pypdf와 Playwright가 설치된 Chrome 환경으로 `PAPER_PYTHON=python3 node paper/render.mjs`를 실행한다. Word 문서 생성은 python-docx 및 lxml 환경의 `python3 paper/word.py`를 사용한다. 본문 서체는 나눔명조(Nanum Myeongjo)다. 저장소에서 `python3 paper/package.py`를 실행하면 표본이 포함된 ZIP을 다시 만들고 별도 디렉터리에서 CSV 일치 여부를 검사한다.
+Markdown은 자료와 서술의 편집 원본이다. 인쇄판에서는 항목을 2단으로 배치하고, 부록 C·D의 표도 Markdown 본문에 수록한다. 배포 묶음 생성 시 sources.csv와 adjudication.csv의 행·수치·원문 링크를 대조한다. `figures.py`는 지면과 집계표로 도판을 만들고 `layout.py`는 HTML을 작성한다. 프로젝트 루트에서 Python의 markdown-it-py, pypdf와 Playwright가 설치된 Chrome 환경으로 `PAPER_PYTHON=python3 node paper/render.mjs`를 실행한다. Word 편집본은 HTML을 새로 만든 뒤 python-docx와 lxml이 설치된 환경에서 `python3 paper/word.py`로 생성한다. 각주는 HTML에 실린 원고의 사료·문헌 주석을 그대로 가져온다. 본문 서체는 나눔명조(Nanum Myeongjo)다. 저장소에서 `python3 paper/package.py`를 실행하면 표본이 포함된 ZIP을 다시 만들고 별도 디렉터리에서 CSV 일치 여부를 검사한다.
 
 ## 이용 조건
 

@@ -2,7 +2,7 @@
 
 ## 1918~1939년 인천 미두 시세록의 구축과 검증
 
-**Astra6.3** (제1저자)　　 **KM Ryu** (제2저자)
+**Astra6.3** (제1저자, 생성형 AI)　　 **KM Ryu** (제2저자)
 
 ### 초록
 
@@ -344,10 +344,6 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 
 신문 사건 392건은 표제·부제에서 주제와 지역을 선별했다. 반복적인 가격표를 줄이고 급변기와 제도 변화에 관한 보도를 우선했다. 10건은 본문을 대조했고 382건은 표제·부제에 근거했다. 인물 자료에는 동일 인물의 다른 이름과 원표기를 별도 항목에 남겼다. 사건 기사와 인물 자료, 독립운동 관련 신문은 중복될 수 있어 합계로 제시하지 않았다.
 
-1939년 10월 2일의 선한 제1절 35원 90전은 마지막 가격 관측이다. 9월 22일자 회사령 공포 기사와 11월 8일자 폐장 보도는 이 관측에 연결했다. 11월 8일자에 기록된 폐장은 11월 7일이며, 11월 29일자가 보도한 해산식은 11월 28일이다.[사4] 리플레이에서는 현재까지 선택된 지면의 최종 발행일을 넘는 신문 보도를 제외한다.
-
-> 사4　[경성일보 1939.10.03](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00129892483) · 매일신보 [09.22](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094981202), [11.08](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094989140), [11.29](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094993562).
-
 ---
 
 ## 3.3　표시 결과의 검증과 추적
@@ -535,6 +531,12 @@ Maeda(2026)는 일본의 쌀 현물·선물시장과 식민지산 쌀의 가격 
 
 ---
 
+## 5.4　제도 전환과 마지막 시세
+
+1939년 10월 2일의 선한 제1절 35원 90전은 마지막 가격 관측이다. 9월 22일자 회사령 공포 기사와 11월 8일자 폐장 보도는 이 관측에 연결했다. 11월 8일자에 기록된 폐장은 11월 7일이며, 11월 29일자가 보도한 해산식은 11월 28일이다.[사4] 리플레이에서는 현재까지 선택된 지면의 최종 발행일을 넘는 신문 보도를 제외한다.
+
+> 사4　[경성일보 1939.10.03](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00129892483) · 매일신보 [09.22](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094981202), [11.08](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094989140), [11.29](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094993562).
+
 ## 6. 결론
 
 선한 전장 열 절을 모두 읽은 574쌍 중 486쌍은 제1절부터 제10절까지 가격이 같았다. 그중 거래량을 대조한 297쌍에서는 75쌍의 수량이 달랐다. 두 신문이 같은 가격을 전했다는 근거만으로 한쪽 신문의 수량을 채택할 수는 없다.
@@ -595,7 +597,7 @@ Maeda, Kiyotaka. 2026. “Rice as a Financialized Food in the Japanese Empire: C
 
 ### 자료판과 이용 조건
 
-Afirework. 『인천 미두 시세록』. 정정판. [웹 아카이브](https://www.afire.work/research/pastricefuture/). 분석 시점의 파일 목록과 데이터 사본은 부속 자료에 수록했다.
+Afirework. 『인천 미두 시세록』. 정정판. [웹 아카이브](https://www.afire.work/research/pastricefuture/). 분석 시점의 파일 목록과 데이터 사본은 부속 자료에 수록했다. 논문과 직접 구축한 연구 데이터에는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)을 적용한다. 원자료와 외부 인용물은 제외한다.
 
 **이미지 출처: 국립중앙도서관.** 국립중앙도서관의 [기사 메타데이터](https://www.nl.go.kr/newspaper/dataset.do)에는 공공누리 제1유형(출처 표시)이 적용된다. 지면 이미지는 [신문아카이브 이용 조건](https://www.nl.go.kr/newspaper/introduce.do)을, 외부 기사·문헌은 각 원출처의 이용 조건을 따른다.
 

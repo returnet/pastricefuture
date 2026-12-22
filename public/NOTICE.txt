@@ -14,6 +14,7 @@ https://www.nl.go.kr/newspaper/introduce.do
 직접 작성한 소스 코드에는 MIT 라이선스가 적용됩니다.
 직접 구축한 연구 데이터와 논문에는 CC BY 4.0을 적용합니다. 원자료와 외부 인용물은 제외합니다.
 https://creativecommons.org/licenses/by/4.0/
+논문 제1저자로 표기한 Astra6.3은 판독·집계·문헌 검색·초안 작성에 사용한 생성형 AI입니다.
 시세 자료는 Afirework의 인천 미두 시세록과 자료판 ID를, 논문은 Astra6.3과 KM Ryu의 저자명과 제목을 표시해 주세요.
 https://www.afire.work/research/pastricefuture/
 재사용할 때 라이선스 링크와 변경 사항을 함께 밝혀 주세요.

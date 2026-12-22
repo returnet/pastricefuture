@@ -78,8 +78,7 @@ def sections():
     yield cols(a + b) + wide(fig)
     yield cols(parts[11])
     a, fig, b = cutfig(12, "### 그림 3")
-    side, closing = split(13, "1939년 10월 2일의 선한")
-    yield cols(a + b, side) + wide(fig)
+    yield cols(a + b, parts[13]) + wide(fig)
     yield cols(parts[14])
     a, fig, b = cutfig(15, "### 그림 4")
     heading, text = a.split("### 4.1", 1)
@@ -88,7 +87,7 @@ def sections():
     yield cols(parts[19], parts[20])
     conclusion, english = split(21, "### Reconstructing")
     yield (
-        cols("## 5.4　제도 전환과 마지막 시세\n\n" + closing + "\n\n" + conclusion)
+        cols(conclusion)
         + '<div class="english" lang="en">'
         + html(english)
         + "</div>"

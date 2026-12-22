@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "시세 자료를 인용할 때는 자료판과 함께 아래 논문을 인용해 주세요."
+message: "시세 자료를 인용할 때는 자료판과 함께 아래 논문을 인용해 주세요. 제1저자로 표기한 Astra6.3은 생성형 AI입니다."
 title: "인천 미두 시세록"
 type: dataset
 authors:

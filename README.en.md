@@ -49,10 +49,12 @@ To run the chart locally, use Node.js 26 and run `npm ci`, then `npm run dev`. F
 
 The 3 September 1929 issue of 경성일보 lists the full price only for the first of five consecutive quotations. Correcting 22.35 to 21.35 also lowered each of the next four prices by one won. The [correction log](records/price-recheck.csv) records all five entries under `CNTS-00120609001`.
 
-Building the archive has taken two full weekly allowances on Pro 100 plus additional credits. Improving transcription accuracy will take further runs across different newspaper layouts. Each correction also needs to be checked against the printed table, the merged series and the paper’s results. The [research plan](ROADMAP.md) describes these checks and a proposed comparison with Osaka.
+Repeatedly reading the same scans with earlier transcriptions hidden takes substantial computing time on large language models (LLMs). The next review will focus on layouts where digits are often confused, then trace each correction through the merged series and the paper’s tables. The [research plan](ROADMAP.md) also outlines a comparison with Osaka.
 
 To check a reading, pick one [sample](paper/results/audit.csv), open its image under `public/` using the `crop` column and [report your reading](CONTRIBUTING.md).
 
 ## Reuse
+
+The paper lists Astra6.3 first and KM Ryu second. Astra6.3 is the generative AI tool used to transcribe prices, compile statistics, search the literature and draft the paper.
 
 Project code is licensed under [MIT](LICENSE). Original research data and the paper are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit Afirework, the [dataset](https://www.afire.work/research/pastricefuture/) and its [release ID](public/data/manifest.json), cite the [authors](CITATION.cff) for the paper, and indicate changes. Newspaper images, article metadata and third-party works retain their [source terms](public/NOTICE.txt).

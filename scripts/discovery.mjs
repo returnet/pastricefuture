@@ -122,6 +122,9 @@ export function discovery(html) {
     "- 고신문 이미지 재사용 시 ‘이미지 출처: 국립중앙도서관’으로 표시하세요. [이용 안내](" +
       scans +
       ")",
+    "- 직접 작성한 소스 코드에는 MIT 라이선스를 적용합니다. [라이선스와 출처](" +
+      canonical +
+      "NOTICE.txt)",
     "- 직접 구축한 연구 데이터와 논문은 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)을 따릅니다. 원자료와 외부 인용물은 제외합니다.",
     "- [사이트 이용약관](https://www.afire.work/terms/)",
     "",
@@ -144,7 +147,9 @@ export function discovery(html) {
   );
   writeFileSync(
     "dist/NOTICE.txt",
-    [read("NOTICE.txt"), readFileSync("LICENSE", "utf8"), ...notices].join("\n\n"),
+    [read("NOTICE.txt"), readFileSync("LICENSE", "utf8"), ...notices].join(
+      "\n\n",
+    ),
   );
   return html.replace(
     "</head>",

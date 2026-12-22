@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -121,7 +122,6 @@ for name in [
     inputs["methods/" + name] = root / "src" / name
 for name in ["pack.mjs", "plates.mjs"]:
     inputs["methods/" + name] = root / "scripts" / name
-import json
 
 inputs["snapshot/manifest.json"] = SOURCE / "manifest.json"
 for item in json.loads((SOURCE / "manifest.json").read_bytes())["files"].values():
@@ -135,8 +135,31 @@ assert len(codebook) > 15
 assert re.fullmatch(
     "[0-9a-f]+", json.loads((SOURCE / "manifest.json").read_bytes())["releaseId"]
 )
+
+
+def source_record():
+    # An exported source tree may have no Git metadata or Git executable.
+    revision = "unavailable"
+    if (root / ".git").exists():
+
+        def git(*args):
+            return subprocess.check_output(
+                ["git", *args], cwd=root, text=True, stderr=subprocess.DEVNULL
+            ).strip()
+
+        try:
+            head = git("rev-parse", "HEAD")
+            dirty = git("status", "--porcelain")
+            revision = head + (" (working tree modified)" if dirty else "")
+        except (OSError, subprocess.CalledProcessError):
+            pass
+    return f"Dataset: {VERSION}\nSource commit: {revision}\n".encode()
+
+
 with zipfile.ZipFile(dst, "w", compression=zipfile.ZIP_DEFLATED) as z:
-    checks = []
+    record = source_record()
+    z.writestr("SOURCE.txt", record)
+    checks = [hashlib.sha256(record).hexdigest() + "  SOURCE.txt"]
     for name, f in sorted(inputs.items()):
         raw = f.read_bytes()
         z.writestr(name, raw)
@@ -157,7 +180,7 @@ with tempfile.TemporaryDirectory() as loc:
     assert result.stdout == (temp / "results/summary.txt").read_bytes()
 print(
     "Reproduction OK:",
-    len(inputs),
+    len(checks),
     "files;",
     len(audit),
     "scans;",
