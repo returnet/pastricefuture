@@ -43,13 +43,15 @@ def test_followup_cohorts_and_sources():
             assert v // 100 == int(changes[key, k, "1"]["after"]) // 100
         col = q["sessions"][int(k)] if "sessions" in q else q["sections"]
         assert col[int(j) - 1] == v * 10
+    panel = {cell(r): r for r in ledger("panel-corrections")}
     for r in screen:
         key, k, j = cell(r)
         q = by[key]
         col = q["sessions"][int(k)] if "sessions" in q else q["sections"]
-        edit = changes.get(cell(r))
+        edit = changes.get(cell(r)) or panel.get(cell(r))
         if edit:
             assert r["before"] == edit["before"]
+            assert col[int(j) - 1] == int(edit["after"]) * 10
         else:
             assert col[int(j) - 1] == int(r["before"]) * 10
 
@@ -68,3 +70,28 @@ def test_corrected_units_preserve_missing_sections_and_repeated_precision():
         21130,
     ]
     assert by["1936-06-16"]["sections"] == [32440]
+
+
+def test_panel_revisions_and_volume_conflicts():
+    _, data = read_release(Path("public/data"))
+    by = {q["id"]: q for q in data["quotes"] + data["first"]}
+    days = {q["date"]: q for q in data["merged"]}
+    assert days["1934-04-17"]["sections"] == [
+        22450,
+        22400,
+        22490,
+        22470,
+        22470,
+        22450,
+        22430,
+        22400,
+        22360,
+        22370,
+    ]
+    assert days["1921-09-01"]["reported"] == [29520, None, 29300, 29750]
+    assert by["CNTS-00120247356"]["volume"] == 4430
+    assert days["1927-12-26"]["turnover"] == "conflict"
+    assert days["1927-12-26"]["volume"] is None
+    assert days["1927-06-25"]["turnover"] == "both"
+    assert days["1927-06-25"]["volume"] == 35200
+    assert sum(day["volume"] is not None for day in days.values()) == 3447

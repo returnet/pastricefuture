@@ -109,7 +109,9 @@ export function downloadQuotes(
           ref[1],
           pair?.added ? "경성일보·조선신문" : ref[2],
           q.reported
-            ? "원문 시세"
+            ? q.reported[1] === null && q.reported[3] !== null
+              ? "고가 보류 · 관측 최고는 시가와 종가 중 큰 값"
+              : "원문 시세"
             : q.basis === "average"
               ? "평균가격"
               : q.sessions || q.basis === "first"

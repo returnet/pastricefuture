@@ -201,11 +201,10 @@ export async function load(): Promise<Dataset> {
     if (q.kind === "issue" || q.kind === "dispatch")
       return v.slice(1).every((x) => x === null);
     return (
-      h !== null &&
       l !== null &&
       c !== null &&
       l <= Math.min(o, c) &&
-      h >= Math.max(o, c)
+      (h === null ? q.kind === "table" : h >= Math.max(o, c))
     );
   }
   if (
@@ -299,9 +298,9 @@ export function candle(row: Quote) {
   if (row.basis === "first" && row.sections.length === 1) return null;
   if (row.reported) {
     const [open, high, low, close] = row.reported;
-    return high === null || low === null || close === null
+    return low === null || close === null
       ? null
-      : { open, high, low, close };
+      : { open, high: high ?? Math.max(open, close), low, close };
   }
   const values = row.sections;
   if (
@@ -322,7 +321,7 @@ export function candle(row: Quote) {
 
 export function partialReading(q: Quote) {
   return q.reported
-    ? q.reported[3] === null
+    ? q.reported.includes(null)
     : q.sections.length === 1 || q.sections.includes(null);
 }
 export function readSteps(q: Quote) {

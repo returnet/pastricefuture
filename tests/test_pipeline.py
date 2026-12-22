@@ -108,6 +108,8 @@ def test_snapshot():
             assert o > 0 and not q["sections"] and not any(q["ticks"])
             if q["kind"] in ("issue", "dispatch"):
                 assert h is l is c is None
+            elif q["id"] == "CNTS-00094137920":
+                assert q["reported"] == [29520, None, 29300, 29750]
             else:
                 assert l <= min(o, c) <= max(o, c) <= h
         elif q.get("basis") == "publication":

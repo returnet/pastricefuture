@@ -372,3 +372,13 @@ test("부분 판독 캔들은 상승과 하락 모두 연하게 채우고 완전
     .toBeGreaterThan(100);
   await expect(page.locator(".quote strong")).toHaveText("31.40");
 });
+
+test("전장 고가가 저가보다 낮으면 고가는 비우고 세 값으로 부분 캔들을 표시한다", async ({
+  page,
+}) => {
+  await page.goto(site + "#1921-09-01-merged-bars");
+  await expect(page.locator(".legend.bars")).toContainText("관측 최고 29.75");
+  await expect(page.locator(".legend.bars")).toContainText("3/4 · 고가 보류");
+  await expect(page.locator(".reading")).toContainText("저가와 모순 · 보류");
+  await expect(page.locator(".reading")).not.toContainText("30.15원");
+});

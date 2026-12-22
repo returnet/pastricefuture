@@ -28,7 +28,18 @@ def records(path=Path("records/volumes.csv")):
                 key in items
                 or not (0 <= x < u and 0 <= y < v)
                 or not 0 < n < 1_000_000
-                or (r["paper"] != "매일신보" and n % 100)
+                or (
+                    r["paper"] != "매일신보"
+                    and n % 100
+                    # 1927-12-27, 四·四三〇. Keep the printed tens digit.
+                    and (key, r["hash"], r["method"], n)
+                    != (
+                        "CNTS-00120247356",
+                        "4d75d4ca72612be05d143f9a268882927b4fd3501f3bc1dd1a916482faec7413",
+                        "review",
+                        4430,
+                    )
+                )
                 or r["method"] not in {"paired", "digits", "review"}
                 or r["paper"] not in {"조선신문", "경성일보", "매일신보"}
             ):

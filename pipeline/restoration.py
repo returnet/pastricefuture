@@ -30,7 +30,15 @@ def restore(row, sources):
     if any(v is not None and v <= 0 for v in quoted) or not o:
         raise ValueError("invalid price " + key)
     if kind in ("table", "reopen"):
-        if None in quoted or not l <= min(o, c) <= max(o, c) <= h:
+        # 1921-09-01: the printed high 二〇·一五 is below the low.
+        if (
+            key == "CNTS-00094137920"
+            and sha
+            == "462c17c625514e072a15ef6ab9fb9565a04c44da2a5b3a4b25e419be274487c3"
+        ):
+            if quoted != [29520, None, 29300, 29750]:
+                raise ValueError("changed inconsistent high " + key)
+        elif None in quoted or not l <= min(o, c) <= max(o, c) <= h:
             raise ValueError("inconsistent OHLC " + key)
     elif any(quoted[1:]):
         raise ValueError("unexpected extra prices " + key)

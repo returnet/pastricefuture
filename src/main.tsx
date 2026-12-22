@@ -579,16 +579,18 @@ function App({ data }: { data: Dataset }) {
   const last = lastSection(row);
   const steps = readSteps(row);
   const portion = daily && bar && group.partial;
-  const coverage = portion
-    ? steps.length +
-      "/" +
-      row.sections.length +
-      "절 · 제" +
-      steps[0] +
-      "~" +
-      steps.at(-1) +
-      "절"
-    : "";
+  const coverage = report
+    ? "3/4 · 고가 보류"
+    : portion
+      ? steps.length +
+        "/" +
+        row.sections.length +
+        "절 · 제" +
+        steps[0] +
+        "~" +
+        steps.at(-1) +
+        "절"
+      : "";
   const canCompare =
     !candles &&
     !first &&
@@ -1104,7 +1106,7 @@ function App({ data }: { data: Dataset }) {
                 {bar ? (
                   <>
                     {(portion
-                      ? ["첫", "고", "저", "끝"]
+                      ? ["첫", report ? "관측 최고" : "고", "저", "끝"]
                       : ["시", "고", "저", "종"]
                     ).map((s, k) => (
                       <span key={s}>
@@ -1304,7 +1306,9 @@ function App({ data }: { data: Dataset }) {
                 {daily && row.compare?.match === "opening" && (
                   <span>제1절 일치 · 잠정 연결</span>
                 )}
-                {daily && portion && <span>판독 {steps.join("·")}절</span>}
+                {daily && portion && !report && (
+                  <span>판독 {steps.join("·")}절</span>
+                )}
                 {period === haltPeriod && !replay && (
                   <span>1919.03.20 휴회 · 06.02 재개</span>
                 )}
@@ -1423,7 +1427,7 @@ function App({ data }: { data: Dataset }) {
                     </div>
                     {report
                       ? report.map((v, j) =>
-                          v === null ? null : (
+                          v === null && singlePrint ? null : (
                             <div
                               key={j}
                               aria-current={
@@ -1436,9 +1440,11 @@ function App({ data }: { data: Dataset }) {
                                   ? "선한 제1절"
                                   : row.kind === "reopen"
                                     ? "시황 기사"
-                                    : "전장 표"}
+                                    : v === null
+                                      ? "저가와 모순 · 보류"
+                                      : "전장 표"}
                               </span>
-                              <b>{price(v)}원</b>
+                              <b>{v === null ? "—" : price(v) + "원"}</b>
                             </div>
                           ),
                         )
@@ -1617,7 +1623,7 @@ function App({ data }: { data: Dataset }) {
                     {(!candles && single
                       ? ["가격(원)"]
                       : candles
-                        ? ["첫", "고", "저", "끝"]
+                        ? ["첫", report ? "관측 최고" : "고", "저", "끝"]
                         : names
                     ).map((n) => (
                       <span key={n}>{n}</span>
