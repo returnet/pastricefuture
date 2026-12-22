@@ -63,10 +63,18 @@ const dayLabel = (t: Time, unit: Interval, period: string) => {
 };
 import { categories } from "./Events";
 import { eventName } from "./ContractDates";
-import type { BanSource, NewsEvent, ContractDate } from "./data";
-type Cluster = { center: number; items: BanSource[] };
+import type {
+  BanSource,
+  NewsEvent,
+  ContractDate,
+  IndependenceEvent,
+} from "./data";
+import { Taegeuk } from "./Independence";
+type Cluster<T> = { center: number; items: T[] };
 type ContractMarker = { center: number; x: number; items: ContractDate[] };
 type Props = {
+  independence: IndependenceEvent[];
+  openIndependence: (items: IndependenceEvent[]) => void;
   contracts: ContractDate[];
   openContracts: (items: ContractDate[]) => void;
   ban: BanSource[];
@@ -88,6 +96,8 @@ type Props = {
   chosen: number;
 };
 export function Plot({
+  independence,
+  openIndependence,
   contracts,
   openContracts,
   unit,
@@ -108,7 +118,11 @@ export function Plot({
   chosen,
 }: Props) {
   const [contractPins, setContractPins] = useState<ContractMarker[]>([]);
-  const [clusters, setClusters] = useState<Cluster[]>([]);
+  const [clusters, setClusters] = useState<Cluster<BanSource>[]>([]);
+  const [historyPins, setHistoryPins] = useState<Cluster<IndependenceEvent>[]>(
+    [],
+  );
+  const historyRow = useRef<HTMLDivElement>(null);
   const banRow = useRef<HTMLDivElement>(null);
   const byDay = useMemo(
     () =>
@@ -138,11 +152,12 @@ export function Plot({
         ...byDay.keys(),
         ...contracts.map((r) => start(r.date, unit)),
         ...ban.map((s) => start(s.date, unit)),
+        ...independence.map((s) => start(s.date, unit)),
         ...halt,
       ]),
     ].sort();
     return unit === "D" ? observed : slots(observed[0], observed.at(-1)!, unit);
-  }, [rows, byDay, contracts, ban, halt, unit]);
+  }, [rows, byDay, contracts, ban, independence, halt, unit]);
   const count = dates.length;
   const selected = dates.indexOf(rows[chosen].date);
   const marks = useRef<HTMLDivElement>(null);
@@ -213,10 +228,13 @@ export function Plot({
       }
       setContractPins(pins);
     }
-    if (banRow.current) {
-      // Cluster crowded dates in one row. Every edition keeps its own publication date.
-      const next: Cluster[] = [];
-      for (const s of ban) {
+    function cluster<T extends { date: string }>(
+      items: T[],
+      row: HTMLDivElement,
+      lane: number,
+    ) {
+      const next: Cluster<T>[] = [];
+      for (const s of items) {
         const coord = axis.timeToCoordinate(start(s.date, unit));
         if (coord === null || coord < 0 || coord >= axis.width()) continue;
         const center = Math.max(13, Math.min(axis.width() - 13, coord));
@@ -224,11 +242,19 @@ export function Plot({
         if (prev && center - prev.center < 25) prev.items.push(s);
         else next.push({ center, items: [s] });
       }
-      banRow.current.style.width = axis.width() + "px";
-      banRow.current.style.transform =
-        "translateY(-" + (occupied * 24 + 2) + "px)";
-      setClusters(next);
+      row.style.width = axis.width() + "px";
+      row.style.transform = "translateY(-" + (lane * 24 + 2) + "px)";
+      return next;
     }
+    if (banRow.current) setClusters(cluster(ban, banRow.current, occupied));
+    if (historyRow.current)
+      setHistoryPins(
+        cluster(
+          independence,
+          historyRow.current,
+          occupied + (ban.length ? 1 : 0),
+        ),
+      );
     pin.current.style.display =
       x != null && x >= 0 && x < axis.width() ? "block" : "none";
     if (x != null) pin.current.style.left = x + "px";
@@ -263,7 +289,17 @@ export function Plot({
         borderColor: "#dcd3bf",
         scaleMargins: {
           top: contracts.length ? 0.16 : 0.09,
-          bottom: ban.length ? (volume ? 0.43 : 0.34) : volume ? 0.31 : 0.13,
+          bottom: independence.length
+            ? volume
+              ? 0.48
+              : 0.38
+            : ban.length
+              ? volume
+                ? 0.43
+                : 0.34
+              : volume
+                ? 0.31
+                : 0.13,
         },
         minimumWidth: 55,
       },
@@ -457,7 +493,11 @@ export function Plot({
         const keys = ban
           .filter((s) => start(s.date, unit) === time)
           .map((s) => s.key);
-        if (keys.length) openBan(keys);
+        const history = independence.filter(
+          (e) => start(e.date, unit) === time,
+        );
+        if (history.length) openIndependence(history);
+        else if (keys.length) openBan(keys);
         else {
           const records = contracts.filter((r) => start(r.date, unit) === time);
           if (records.length) openContracts(records);
@@ -550,6 +590,33 @@ export function Plot({
         </div>
       )}
       <div className="units">원</div>
+      {independence.length > 0 && (
+        <div
+          className="ind-row"
+          ref={historyRow}
+          role="group"
+          aria-label="독립운동 사건"
+          style={{ bottom: volume ? "calc(19% + 33px)" : "78px" }}
+        >
+          {historyPins.map(({ center, items }) => {
+            const label = items.map((e) => e.date + " " + e.title).join(" / ");
+            return (
+              <button
+                key={items[0].date}
+                data-day={items[0].date}
+                style={{ left: center }}
+                title={label}
+                aria-label={label}
+                aria-haspopup="dialog"
+                onClick={() => openIndependence(items)}
+              >
+                <Taegeuk />
+                {items.length > 1 && <sup>{items.length}</sup>}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {ban.length > 0 && (
         <div
           ref={banRow}

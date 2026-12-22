@@ -9,7 +9,7 @@ import {
   type Interval,
   type Bucket,
 } from "./interval";
-import { haltPeriod, inPeriod } from "./halt";
+import { haltPeriod, inPeriod, suspension } from "./halt";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -50,6 +50,7 @@ import {
   names,
   original,
   type ContractDate,
+  type IndependenceEvent,
   type Dataset,
 } from "./data";
 import "./style.css";
@@ -57,6 +58,7 @@ import { ContractDates } from "./ContractDates";
 import { Guide } from "./Guide";
 import { BanFace } from "./BanFace";
 import { BanPanel } from "./BanPanel";
+import { IndependencePanel, Taegeuk } from "./Independence";
 import { Reader } from "./Reader";
 import { stories, storyFor } from "./stories";
 
@@ -317,10 +319,40 @@ function App({ data }: { data: Dataset }) {
     setBanKeys(keys);
     setModal("ban");
   }
-  function visitMonth(date: string, contract = false) {
+  const [historyOn, setHistoryOn] = useState(true);
+  const [historySelection, selectHistory] = useState<IndependenceEvent[]>([]);
+  const through = replay ? visible.at(-1)!.date : cutoff;
+  const movementTimeline = useMemo(
+    () => data.independence.filter((e) => e.date <= through),
+    [data.independence, through],
+  );
+  const historyMarkers = useMemo(
+    () => (historyOn ? movementTimeline.filter((e) => inView(e.date)) : []),
+    [historyOn, movementTimeline, period, unit, all],
+  );
+  function openIndependence(items: IndependenceEvent[]) {
+    setPlay(false);
+    selectHistory(items);
+    setModal("independence");
+  }
+  function visitMonth(
+    date: string,
+    layer: "ban" | "contract" | "independence" = "ban",
+  ) {
+    if (
+      layer === "independence" &&
+      date >= suspension.from &&
+      date <= suspension.through
+    ) {
+      setHistoryOn(true);
+      switchSeries(false, suspension.reopened);
+      periodTo(haltPeriod);
+      setModal("");
+      return;
+    }
     const month = date.slice(0, 7);
     const useFirst =
-      contract && data.first.some((q) => q.date === date)
+      layer !== "ban" && data.first.some((q) => q.date === date)
         ? true
         : all.some((q) => q.date.startsWith(month))
           ? first
@@ -332,7 +364,8 @@ function App({ data }: { data: Dataset }) {
     const target = quotes.find((q) => q.date >= date) ?? quotes.at(-1);
     if (!target) return;
     switchSeries(useFirst, target.date);
-    if (contract) setContractsOn(true);
+    if (layer === "contract") setContractsOn(true);
+    else if (layer === "independence") setHistoryOn(true);
     else setBanOn(true);
     setModal("");
   }
@@ -861,21 +894,30 @@ function App({ data }: { data: Dataset }) {
                 >
                   경성일보 · 1절
                 </button>
-                <button
-                  className="ban-open"
-                  aria-haspopup="dialog"
-                  onClick={() => openBan([])}
-                >
-                  <BanFace /> 미두왕
-                </button>
-                <button
-                  className="contract-open"
-                  aria-haspopup="dialog"
-                  onClick={() => openContracts([])}
-                >
-                  <CalendarDays />
-                  만기·전환
-                </button>
+                <div className="feed-layers">
+                  <button
+                    className="ban-open"
+                    aria-haspopup="dialog"
+                    onClick={() => openBan([])}
+                  >
+                    <BanFace /> 미두왕
+                  </button>
+                  <button
+                    className="ind-open"
+                    aria-haspopup="dialog"
+                    onClick={() => openIndependence([])}
+                  >
+                    <Taegeuk /> 독립운동
+                  </button>
+                  <button
+                    className="contract-open"
+                    aria-haspopup="dialog"
+                    onClick={() => openContracts([])}
+                  >
+                    <CalendarDays />
+                    만기·전환
+                  </button>
+                </div>
               </div>
             )}
             <div className="range">
@@ -1129,6 +1171,8 @@ function App({ data }: { data: Dataset }) {
               openContracts={openContracts}
               ban={banMarkers}
               openBan={openBan}
+              independence={historyMarkers}
+              openIndependence={openIndependence}
               events={markers}
               openNews={eventModal}
               candles={barMode}
@@ -1182,6 +1226,12 @@ function App({ data }: { data: Dataset }) {
               <small className="eventkey">
                 <span>미</span> 미두·쌀 <span>경</span> 경제 <span>사</span>{" "}
                 사회·생활
+                {historyMarkers.length > 0 && (
+                  <>
+                    <Taegeuk />
+                    독립운동
+                  </>
+                )}
                 {banMarkers.length > 0 && (
                   <>
                     <BanFace />
@@ -1532,22 +1582,26 @@ function App({ data }: { data: Dataset }) {
       </footer>
       <dialog
         className={
-          modal === "contracts"
-            ? "contract-dialog"
-            : modal === "ban"
-              ? "ban-dialog"
-              : modal === "about"
-                ? "guide-dialog"
-                : undefined
+          modal === "independence"
+            ? "ind-dialog"
+            : modal === "contracts"
+              ? "contract-dialog"
+              : modal === "ban"
+                ? "ban-dialog"
+                : modal === "about"
+                  ? "guide-dialog"
+                  : undefined
         }
         aria-label={
-          modal === "contracts"
-            ? "만기와 월물 전환"
-            : modal === "ban"
-              ? "미두왕 반복창"
-              : modal === "about"
-                ? "자료 안내"
-                : undefined
+          modal === "independence"
+            ? "독립운동과 그날의 신문"
+            : modal === "contracts"
+              ? "만기와 월물 전환"
+              : modal === "ban"
+                ? "미두왕 반복창"
+                : modal === "about"
+                  ? "자료 안내"
+                  : undefined
         }
         ref={dialog}
         onClose={() => setModal("")}
@@ -1557,7 +1611,12 @@ function App({ data }: { data: Dataset }) {
       >
         <div className="modalhead">
           <strong>
-            {modal === "contracts" ? (
+            {modal === "independence" ? (
+              <>
+                <Taegeuk />
+                독립운동과 그날의 신문
+              </>
+            ) : modal === "contracts" ? (
               "만기와 월물 전환"
             ) : modal === "ban" ? (
               <>
@@ -1581,7 +1640,18 @@ function App({ data }: { data: Dataset }) {
             <X />
           </button>
         </div>
-        {modal === "contracts" ? (
+        {modal === "independence" ? (
+          <IndependencePanel
+            events={movementTimeline}
+            selected={historySelection}
+            enabled={historyOn}
+            toggle={setHistoryOn}
+            prices={[...data.quotes, ...data.first].filter(
+              (q) => byId.get(q.id)![1] <= cutoff,
+            )}
+            go={replay ? undefined : (date) => visitMonth(date, "independence")}
+          />
+        ) : modal === "contracts" ? (
           <ContractDates
             records={publishedContracts}
             selected={contractSelection.filter((r) =>
@@ -1591,7 +1661,7 @@ function App({ data }: { data: Dataset }) {
             toggle={setContractsOn}
             showEstimates={showEstimates}
             toggleEstimates={replay ? undefined : setShowEstimates}
-            visit={replay ? undefined : (date) => visitMonth(date, true)}
+            visit={replay ? undefined : (date) => visitMonth(date, "contract")}
           />
         ) : modal === "ban" ? (
           <BanPanel

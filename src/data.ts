@@ -45,6 +45,22 @@ export type NewsEvent = {
   url: string;
   basis: string;
 };
+export type IndependenceEvent = {
+  date: string;
+  title: string;
+  category: string;
+  place: string;
+  summary: string;
+  source: string;
+  url: string;
+  article: {
+    id: string;
+    pub: string;
+    paper: string;
+    position: string;
+    headline: string;
+  };
+};
 export type BanSource = {
   key: string;
   date: string;
@@ -82,6 +98,7 @@ export type ContractDate = {
   }[];
 };
 export type Dataset = {
+  independence: IndependenceEvent[];
   contracts: ContractDate[];
   ban: BanSource[];
   events: NewsEvent[];
@@ -119,18 +136,29 @@ export async function load(): Promise<Dataset> {
       throw Error("자료 건수가 다릅니다.");
     return rows;
   }
-  const [news, quotes, notes, events, first, ban, contracts, estimates, wasm] =
-    await Promise.all([
-      part("news"),
-      part("quotes"),
-      part("notes"),
-      part("events"),
-      part("first"),
-      part("ban"),
-      part("contracts"),
-      part("estimates"),
-      WebAssembly.instantiateStreaming(fetch(asset(url))),
-    ]);
+  const [
+    news,
+    quotes,
+    notes,
+    events,
+    first,
+    ban,
+    contracts,
+    estimates,
+    independence,
+    wasm,
+  ] = await Promise.all([
+    part("news"),
+    part("quotes"),
+    part("notes"),
+    part("events"),
+    part("first"),
+    part("ban"),
+    part("contracts"),
+    part("estimates"),
+    part("independence"),
+    WebAssembly.instantiateStreaming(fetch(asset(url))),
+  ]);
   const { memory, buffer, calc } = wasm.instance.exports as unknown as {
     memory: WebAssembly.Memory;
     buffer: () => number;
@@ -196,6 +224,7 @@ export async function load(): Promise<Dataset> {
       row.estimate.image = priceImages.get(row.estimate.source);
   }
   return {
+    independence,
     news,
     quotes,
     notes,

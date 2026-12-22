@@ -260,9 +260,11 @@ def export(db, cache, public, workers=2):
     from pipeline.ban import build as ban_sources
     from pipeline.contract_dates import publish_dates
     from pipeline.contract_estimates import estimate
+    from pipeline.independence import read as independence
 
     content = {
         "ban": ban_sources(),
+        "independence": independence(q + extra),
         "contracts": publish_dates(cache, public / "contract-dates"),
         "news": news,
         "quotes": q,
@@ -294,7 +296,7 @@ def export(db, cache, public, workers=2):
     for key, item in old.items():
         name = item["path"]
         if name != files.get(key, {}).get("path") and re.fullmatch(
-            r"(?:quotes|news|notes|first|ban|contracts|estimates)\.[0-9a-f]{16}\.json",
+            r"(?:quotes|news|notes|first|ban|contracts|estimates|independence)\.[0-9a-f]{16}\.json",
             name,
         ):
             f = out / name
