@@ -1,0 +1,415 @@
+@page {
+  size: A4;
+  margin: 0;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  --serif: "Times New Roman", "Nanum Myeongjo", "AppleMyungjo", serif;
+  --sans: "Times New Roman", "Apple SD Gothic Neo", sans-serif;
+}
+body {
+  margin: 0;
+  background: #ddd;
+  color: #111;
+  font-family: var(--serif);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.page {
+  width: 210mm;
+  height: 297mm;
+  position: relative;
+  padding: 22mm 18mm 18mm;
+  background: white;
+  break-after: page;
+  margin: 18px auto;
+  overflow: hidden;
+}
+.page:last-child {
+  break-after: auto;
+}
+header,
+footer {
+  position: absolute;
+  left: 18mm;
+  right: 18mm;
+  font-size: 8.6pt;
+}
+header {
+  top: 10mm;
+  padding-bottom: 2mm;
+  border-bottom: 0.7px solid #444;
+  display: flex;
+  justify-content: space-between;
+}
+footer {
+  bottom: 9.6mm;
+  text-align: center;
+}
+.content {
+  font-size: 10.3pt;
+  line-height: 1.66;
+  word-break: normal;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.017em;
+  text-align: justify;
+}
+.spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7.5mm;
+}
+.columns {
+  column-count: 2;
+  column-gap: 7.5mm;
+  column-fill: balance;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  text-align: left;
+  line-height: 1.38;
+  font-weight: 700;
+  letter-spacing: -0.032em;
+  break-after: avoid;
+}
+h1 {
+  font-size: 1.9em;
+  line-height: 1.3;
+}
+h2 {
+  font-size: 1.34em;
+  margin-bottom: 0.79em;
+}
+h3 {
+  font-size: 1.1em;
+  margin: 1.1em 0 0.55em;
+}
+h2 + h3,
+h3:first-child {
+  margin-top: 0;
+}
+h3.table,
+h3.graph {
+  font-size: 0.99em;
+  text-align: center;
+}
+p {
+  margin: 0 0 0.62em;
+  orphans: 2;
+  widows: 2;
+}
+p + p {
+  text-indent: 1em;
+}
+strong {
+  font-weight: 700;
+}
+sup {
+  font-size: 0.73em;
+  line-height: 0;
+}
+a {
+  color: #111;
+  text-decoration: underline;
+  text-decoration-color: #888;
+  text-underline-offset: 2px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.42em 0 1em;
+  line-height: 1.4;
+  font-family: var(--sans);
+  font-size: 0.87em;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  border-top: 1.3px solid #111;
+  border-bottom: 1px solid #111;
+  break-inside: avoid;
+}
+th,
+td {
+  padding: 0.41em 0.34em;
+  border-bottom: 0.6px solid #bbb;
+  vertical-align: middle;
+  word-break: normal;
+}
+th {
+  background: #eee;
+  font-weight: 700;
+  border-bottom: 1px solid #222;
+}
+td:first-child {
+  font-weight: 600;
+}
+tr:last-child td {
+  border-bottom: none;
+}
+figure {
+  margin: 0.5em auto 0.85em;
+  break-inside: avoid;
+  text-align: center;
+}
+figure img {
+  width: 100%;
+  display: block;
+  filter: grayscale(1);
+}
+blockquote {
+  font-size: 0.84em;
+  line-height: 1.51;
+  text-align: left;
+  margin: 0.45em 0 1.2em;
+  break-inside: avoid;
+}
+figure + blockquote,
+table + blockquote {
+  margin-top: -0.36em;
+}
+blockquote p {
+  margin: 0;
+}
+.wide {
+  margin: 1.1em auto 0;
+}
+.title {
+  text-align: center;
+}
+.title h1,
+.title h2 {
+  text-align: center;
+}
+.title h2 {
+  font-size: 1.35em;
+  margin: 0.52em 0 1.3em;
+}
+.title p {
+  font-size: 1.22em;
+  text-indent: 0;
+  margin: 0;
+}
+.title p + p {
+  font: 9pt var(--sans);
+  margin: 0.32em 0 1.6em;
+}
+.abstract,
+.english {
+  border-top: 1.3px solid #111;
+  border-bottom: 1px solid #111;
+  padding: 1em 0.65em 0.65em;
+  margin: 1.3em 0 1.8em;
+}
+.abstract h3 {
+  text-align: center;
+  font-size: 1.1em;
+}
+.abstract p + p {
+  text-indent: 0;
+}
+.p1 .content {
+  font-size: 11pt;
+}
+.p3 .wide img {
+  max-width: 93%;
+  margin: auto;
+}
+.p4 table td:nth-child(2),
+.p8 table td:nth-child(2),
+.p3 table td:nth-child(2) {
+  white-space: nowrap;
+}
+.p4 .spread > div:first-child :is(td, th):not(:first-child),
+.p5 .spread > div:first-child :is(td, th):not(:first-child),
+.p6 :is(td, th):not(:first-child),
+.p7 :is(td, th):not(:first-child),
+.p9 :is(td, th):not(:first-child),
+.p10 :is(td, th):not(:first-child),
+.p12 :is(td, th):not(:first-child) {
+  text-align: right;
+}
+.p10 .wide {
+  margin-top: 0;
+}
+.english {
+  font-size: 1.07em;
+  font-family: "Times New Roman", serif;
+  letter-spacing: 0;
+  line-height: 1.36;
+}
+.english h3,
+.english p:first-of-type {
+  text-align: center;
+}
+.p14 p {
+  line-height: 1.53;
+  text-align: left;
+  margin-bottom: 1em;
+  font-size: 0.96em;
+  text-indent: 0;
+}
+.p15 table {
+  font-size: 0.96em;
+}
+.p15 td {
+  padding: 0.56em 0.7em;
+}
+.p15 td:first-child {
+  width: 29%;
+}
+.p15 td:nth-child(2) {
+  width: 16%;
+}
+code {
+  font-size: 0.9em;
+  font-family: Menlo, monospace;
+}
+@media print {
+  body {
+    background: white;
+  }
+  .page {
+    margin: 0;
+  }
+}
+.p17 table {
+  font-size: 8.6pt;
+  white-space: nowrap;
+}
+.p17 td {
+  padding: 0.49em 0.28em;
+}
+.p17 a {
+  font-variant-numeric: tabular-nums;
+}
+.p17 .wide {
+  margin-top: 0;
+}
+.p1 .wide {
+  margin-top: 0;
+}
+.p1 .wide table {
+  font-size: 0.81em;
+}
+.p1 .wide td {
+  padding: 0.3em 0.62em;
+}
+.p9 .columns table,
+.p7 .columns table {
+  font-size: 8.6pt;
+}
+.p9 :is(th, td):not(:first-child),
+.p7 :is(td, th):not(:first-child) {
+  text-align: right;
+}
+.p3 .wide img {
+  max-width: 89%;
+}
+.p10 .wide img {
+  max-width: 89%;
+  margin: auto;
+}
+.p1 {
+  padding-top: 19mm;
+}
+.p1 .abstract {
+  margin-bottom: 1em;
+}
+.p3 table td:nth-child(2) {
+  white-space: normal;
+}
+.p13 .english {
+  text-align: justify;
+}
+.p1 .title p {
+  font-size: 9.4pt;
+}
+.p1 .title p strong {
+  font-size: 13pt;
+}
+.p1 .title {
+  margin-bottom: 1.55em;
+}
+.p3 .spread > div:first-child table td:nth-child(2) {
+  white-space: nowrap;
+}
+.p3 .spread > div:first-child table td:nth-child(1) {
+  width: 24%;
+}
+.p6 .content,
+.p7 .content,
+.p9 .content,
+.p11 .content {
+  font-size: 10.7pt;
+}
+.p6 h2,
+.p7 h2,
+.p9 h2 {
+  column-span: all;
+}
+.p7 .columns,
+.p9 .columns {
+  line-height: 1.73;
+}
+.p7 table,
+.p9 table {
+  width: 100%;
+  font-size: 9pt;
+}
+.p9 td,
+.p9 th {
+  padding: 0.65em 0.35em;
+}
+.p9 .columns h3.table {
+  margin-top: 1.4em;
+}
+.p13 .english {
+  font-size: 11.4pt;
+  line-height: 1.52;
+}
+.p13 .content {
+  font-size: 10.6pt;
+}
+.p11 h2 {
+  font-size: 1.19em;
+}
+.p2 h2 {
+  break-inside: avoid;
+}
+.p2 .columns > h2:not(:first-child) {
+  margin-top: 1em;
+}
+.p10 .wide {
+  margin: 0 auto 1.16em;
+}
+.p14 p a {
+  overflow-wrap: anywhere;
+}
+.p14 .columns p {
+  font-size: 9.4pt;
+}
+.p1 .wide h3 {
+  margin: 0 0 0.38em;
+}
+.p1 .wide table {
+  margin-top: 0;
+}
+.p10 .wide h2 {
+  margin-bottom: 0.45em;
+}
+.p10 .wide h3 {
+  margin-top: 0;
+}
+.p12 table td:not(:first-child) {
+  white-space: nowrap;
+}
+.p12 table :is(td, th) {
+  padding-inline: 0.22em;
+}
+.p1 .wide {
+  margin-top: 0.8em;
+}

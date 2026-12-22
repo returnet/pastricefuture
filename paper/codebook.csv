@@ -1,0 +1,19 @@
+﻿파일·필드,형식,정의
+news,배열,"기사 ID, 발행일, 신문, 지면, 표제, 분류 순서"
+quotes / first,레코드,매일신보·조선신문 원계열 / 경성일보 원계열
+merged.id,문자열,기준 기사 ID. 동일 ID로 신문별 시세와 news 연결
+merged.peer,문자열,같은 발행일의 조선신문 대조 기사 ID
+date / axis,날짜 / 코드,"통합 기준일과 날짜의 성격. trade 거래일, publication 발행일"
+basis,코드,"원계열의 average 평균가격, reported 원문 호가, publication 발행일 표, first 경성일보. 일부 매일신보 공정가격 행은 필드 생략"
+sessions,배열,조선신문 당한·중한·선한 순. 각 행은 절 순서
+sections,배열,선택한 가격열의 절별 수치. 첫 원소가 제1절
+reported,배열,신문에 인쇄된 시가·고가·저가·종가 순서
+ticks,배열,매일신보 장입가격 또는 조선신문 월물별 마지막 판독가 등. 원계열마다 의미가 다름
+volume,정수,"출처 표의 거래량, 석. 통합 행에서는 채택량"
+match,코드,"aligned 복수 절, opening 제1절만 일치. date·price는 각각 날짜·가격 대조 보류"
+added / disputed,정수 배열,조선신문에서 보완한 절 / 두 값이 달라 보류한 절. 1부터 시작
+turnover,코드,"both 일치, chosen 조선신문, keijo 경성일보, reread 재판독, conflict 충돌"
+hash / rect / parts,문자열·배열,"원지면 해시, 좌·상·우·하 픽셀, 복수 영역 순서"
+image / imageSha,문자열,지면 발췌 파일의 논리 경로와 SHA-256
+events.date / chartDate,날짜,신문 발행일 / 별도 차트 표시일
+null / CSV 공란,결측,미기재·판독 보류 등을 포함. 수치 0과 구별

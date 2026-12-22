@@ -1,0 +1,4 @@
+﻿rule,n,full,partial,point,volume
+released,5022,2426,1238,1358,3425
+revert_opening,5022,2298,1163,1561,3428
+exclude_opening,4740,2295,1160,1285,3214

@@ -1,0 +1,49 @@
+# 근대 고신문 시세표의 정량화와 시계열 시각화
+
+**1918~1939년 인천 미두 시세록의 구축과 검증**
+
+Astra6.3 (제1저자), KM Ryu (제2저자)
+
+## 분석 고정판
+
+- 자료판 `980df690ac8e2b4e`, 시세록 소스 `a1db594`. [웹 시세록](https://www.afire.work/research/pastricefurture/)의 최신 자료판과 구별한다.
+- 논문 PDF와 편집본은 저장소의 `output/pdf/`에 있다. 분석 부속 자료는 `incheon-midu-replication.zip`으로 묶었다.
+- 배포용 ZIP을 독립 폴더에 풀고 그 폴더에서 아래 명령을 실행한다. 분석에는 네트워크 접속이나 별도 패키지가 필요 없다. Python 3.12에서 검사했다.
+
+```sh
+python3 reproduce.py
+```
+
+프로젝트 안에서는 `python3 paper/reproduce.py`로 실행한다. ZIP 안에선 `snapshot/`을 우선 사용하고 저장소에서는 `public/data/`의 자료판을 확인한다. ID·건수·해시가 달라지면 실행을 중단한다. `python -O`는 검증문을 생략하므로 사용하지 않는다. CSV는 UTF-8이다.
+
+## 근거·단위
+
+- `sources.csv`는 사례별 주요 원문 53건의 서지와 링크다. 신문사의 원제에는 옛한글·한자 이체자가 있다. 기사 ID가 같은 면의 다른 기사로 연결되는 경우 시세표 발췌와 좌표도 대조한다.
+- `snapshot/`에 manifest.json 및 그 안에 명시된 JSON 10종을 넣었다. 원계열은 quotes, first이며 통합 파일은 merged이다. 각 파일의 실제 이름에는 자료판 해시 접두어가 들어간다. 원계열 파일에서 일자별 기사의 위치와 크롭 정보를 확인할 수 있다.
+- `snapshot/evidence/`에 수록한 172개 시세표 발췌는 연구 표본 86쌍의 근거다. 표본의 원문을 재확인할 때는 `results/audit.csv`의 crop과 url을 사용한다. 표본 밖의 원본 JPEG와 웹 전체의 이미지 묶음은 포함하지 않았다.
+- `reread.csv`는 시각 언어 모델의 재판독 전사이며 정답지가 아니다. 1번부터 172번까지 기사 ID를 섞은 순서다. first_jeon은 전, 공란은 판독 보류다. 재현 스크립트는 고정된 판독표를 읽고 일치율과 발행일 단위 부트스트랩을 계산한다. 난수 생성기는 Python random.Random(19391002), 반복 수는 20,000, 양 끝 경계는 오름차순 500·19,500번째다. 재판독은 사람에 의한 독립 검수가 아니다.
+- 표본의 가림은 기존 정답 열을 보이지 않는 방식으로 수행했다. 지면 위치 탐색에 기존 좌표를 사용했다. 표본 41번은 자동 위치가 다른 열을 가리켜 시세표의 先限 제1절로 이동했다. 같은 날짜의 두 값은 독립 표본이 아니다.
+- 가격은 JSON 및 date_control.csv·pairs.csv에서 원의 1/1,000, audit.csv에서 전, cases.csv·months.csv·changes.csv에서 원이다. 수량은 모두 석이다. 동일 발행일의 두 신문을 합계로 더하지 않는다.
+- `methods/`의 판독·날짜 대조 코드는 연구 시점의 구현 사본이다. 이 폴더의 개별 모듈은 프로젝트의 다른 모듈과 로컬 이미지 캐시를 전제로 하며, 배포판에서 통계를 재현하는 독립 진입점은 reproduce.py다.
+- 논문에 인용한 표와 그림의 근거는 manuscript.md, codebook.csv, results, sources.csv에 있다. `demo/`는 차트와 원지면의 관계를 보여 주는 부속 시연 이미지다. 논문 본문에는 흑백 분석 그림을 사용했다.
+
+## 재집계 결과
+
+| 결과 | 산출 내용 |
+|---|---|
+| coverage, years | 표 8, 8a와 그림 2. 연도별 관측 유형과 거래량 수록 건수 |
+| joins, date_control, pairs | 표 4·6. 기존 표시일 대 동일 발행일, 공통 날짜, 전체 1,708쌍 |
+| audit | 표 9·9a. 표본의 원값·재판독·가림 ID·신문·출처 |
+| gains, transition, sensitivity | 표 11·11a·13. 보완에 따른 캔들 수 변화와 제1절 잠정 연결 민감도 |
+| months, cases, changes | 표 12와 그림 4~7. 월별 중앙값·사례 날짜별 가격·기간 변화율 |
+| volume_comparison | 양쪽 거래량이 달랐던 345쌍의 판정과 통합 수록값 |
+| summary.txt | 분석 실행 시 표준 출력의 기록 |
+
+## 편집
+
+Markdown은 자료와 서술의 편집 원본이다. 인쇄판에서는 항목을 2단으로 배치하고, 부록 C는 sources.csv에서 생성한다. `figures.py`는 지면과 집계표로 도판을 만들고 `layout.py`는 HTML을 작성한다. 프로젝트 루트에서 Python의 markdown-it-py, pypdf와 Playwright가 설치된 Chrome 환경으로 `PAPER_PYTHON=python3 node paper/render.mjs`를 실행한다. Word 문서 생성은 python-docx 및 lxml 환경의 `python3 paper/word.py`를 사용한다. 본문 서체는 나눔명조(Nanum Myeongjo)다. 저장소에서 `python3 paper/package.py`를 실행하면 표본이 포함된 ZIP을 다시 만들고 별도 디렉터리에서 CSV 일치 여부를 검사한다.
+
+## 원자료 이용 조건
+
+**이미지 출처: 국립중앙도서관**
+[대한민국 신문아카이브 기사 메타데이터](https://www.nl.go.kr/newspaper/dataset.do)는 공공누리 제1유형(출처 표시)이다. [고신문 이미지 이용 조건](https://www.nl.go.kr/newspaper/introduce.do)은 별도로 적용한다. 동아일보 원문 등 외부 자료는 각 원출처의 이용 조건을 따른다. 이 패키지는 원자료의 이용허락 범위를 변경하지 않는다.

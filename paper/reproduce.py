@@ -1,0 +1,500 @@
+"""Recompute paper tables offline with Python 3.10+; no network or database."""
+
+import csv
+import hashlib
+import json
+from collections import Counter
+from datetime import date
+from itertools import groupby
+from pathlib import Path
+from statistics import median
+
+HERE = Path(__file__).resolve().parent
+SNAP = HERE / "snapshot"
+SOURCE = SNAP if SNAP.exists() else HERE.parent / "public/data"
+OUT = HERE / "results"
+OUT.mkdir(exist_ok=True)
+VERSION = "980df690ac8e2b4e"
+BASE = "https://www.nl.go.kr/newspaper/detail.do?content_id="
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def read():
+    m = json.loads((SOURCE / "manifest.json").read_bytes())
+    assert m["releaseId"] == VERSION
+    meta = json.dumps(
+        m["files"], ensure_ascii=False, separators=(",", ":"), sort_keys=True
+    )
+    assert digest(meta.encode())[:16] == VERSION
+    data = {}
+    for name, info in m["files"].items():
+        raw = (SOURCE / info["path"]).read_bytes()
+        assert digest(raw) == info["sha256"] and len(raw) == info["bytes"]
+        data[name] = json.loads(raw)
+        assert len(data[name]) == info["count"]
+    return data
+
+
+def write(name, columns, rows):
+    with (OUT / (name + ".csv")).open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(columns.split())
+        w.writerows(rows)
+
+
+def kind(q):
+    values = q.get("reported") or q["sections"]
+    n = len(values) - values.count(None)
+    if n < 3 or n * 2 < len(values):
+        return "point"
+    return "full" if n == len(values) else "partial"
+
+
+def stats(rows):
+    c = Counter(kind(q) for q in rows)
+    return [
+        len(rows),
+        c["full"],
+        c["partial"],
+        c["point"],
+        sum(q["volume"] is not None for q in rows),
+    ]
+
+
+def first(q):
+    return q["sections"][0]
+
+
+def rank(value):
+    return digest(("midu-paper-v1|" + value).encode())
+
+
+def counts(pairs, field):
+    both = [
+        (field(c), field(k))
+        for c, k in pairs
+        if field(c) is not None and field(k) is not None
+    ]
+    return [len(pairs), len(both), sum(x == y for x, y in both)]
+
+
+def main():
+    data = read()
+    news = {r[0]: r for r in data["news"]}
+
+    def pub(q):
+        return news[q["id"]][1]
+
+    raw = data["quotes"] + data["first"]
+    by = {q["id"]: q for q in raw}
+    c = {pub(q): q for q in data["quotes"] if q.get("sessions")}
+    k = {pub(q): q for q in data["first"]}
+    t = {q["date"]: q for q in data["first"]}
+    merged = data["merged"]
+    assert len({r["date"] for r in merged}) == len(merged)
+    groups = [
+        (paper, [q for q in raw if news[q["id"]][2] == paper])
+        for paper in ("매일신보", "조선신문", "경성일보")
+    ] + [("통합", merged)]
+    write(
+        "coverage",
+        "source n full partial point volume",
+        [[name, *stats(rs)] for name, rs in groups],
+    )
+    years = []
+    for year, items in groupby(merged, key=lambda q: q["date"][:4]):
+        rows = list(items)
+        years.append(
+            [
+                year,
+                *stats(rows),
+                sum(q["axis"] == "publication" for q in rows),
+                sum(bool(q.get("added")) for q in rows),
+            ]
+        )
+    write("years", "year n full partial point volume publication supplemented", years)
+    pairs = [(c[d], k[d]) for d in sorted(c.keys() & k.keys())]
+    all_days = c.keys() & k.keys() & t.keys()
+    common = sorted(d for d in all_days if first(c[d]) and first(k[d]) and first(t[d]))
+    write(
+        "joins",
+        "link n comparable same",
+        [
+            ["display", *counts([(c[d], t[d]) for d in c.keys() & t.keys()], first)],
+            ["issue", *counts(pairs, first)],
+            ["common_display", *counts([(c[d], t[d]) for d in common], first)],
+            ["common_issue", *counts([(c[d], k[d]) for d in common], first)],
+            ["volume", *counts(pairs, lambda r: r["volume"])],
+        ],
+    )
+    cross = Counter(
+        (first(c[d]) == first(t[d]), first(c[d]) == first(k[d])) for d in common
+    )
+    lag = Counter(
+        (date.fromisoformat(pub(b)) - date.fromisoformat(b["date"])).days
+        for a, b in pairs
+    )
+    print("common(display,issue)", cross, "lag", lag)
+    comp = []
+    for a, b in pairs:
+        jointly = [(x, y) for x, y in zip(a["sections"], b["sections"]) if x and y]
+        diff = sum(x != y for x, y in jointly)
+        comp.append(
+            [
+                pub(a),
+                a["id"],
+                b["id"],
+                b["date"],
+                first(a),
+                first(b),
+                len(jointly),
+                diff,
+                a["volume"],
+                b["volume"],
+            ]
+        )
+    write(
+        "pairs",
+        "pub chosen keijo trade c_first k_first common_sections differences c_volume k_volume",
+        comp,
+    )
+    print("common sections", sum(r[6] for r in comp), sum(r[7] for r in comp))
+    print(
+        "volume where 10 identical",
+        counts(
+            [
+                (a, b)
+                for a, b in pairs
+                if a["sections"] == b["sections"] and None not in a["sections"]
+            ],
+            lambda r: r["volume"],
+        ),
+    )
+    print(
+        "matching",
+        Counter(r.get("match") for r in merged),
+        Counter(r.get("turnover") for r in merged),
+    )
+    print(
+        "added, withheld",
+        sum(len(q.get("added", [])) for q in merged),
+        sum(len(q.get("disputed", [])) for q in merged),
+    )
+    for label, rows in [
+        ("all", merged),
+        ("multiple", [q for q in merged if q.get("match") == "aligned"]),
+        ("one", [q for q in merged if q.get("match") == "opening"]),
+    ]:
+        print(label, stats(rows), Counter((kind(by[q["id"]]), kind(q)) for q in rows))
+    print(
+        "held price/volume",
+        Counter(
+            q.get("match")
+            for q in merged
+            if q.get("peer")
+            and by[q["id"]]["volume"]
+            and by[q["peer"]]["volume"]
+            and by[q["peer"]]["volume"] != by[q["id"]]["volume"]
+        ),
+    )
+    counterfactual = [by[q["id"]] if q.get("match") == "opening" else q for q in merged]
+    print("reverted", stats(counterfactual))
+    write(
+        "sensitivity",
+        "rule n full partial point volume",
+        [
+            [name, *stats(values)]
+            for name, values in [
+                ("released", merged),
+                ("revert_opening", counterfactual),
+                ("exclude_opening", [q for q in merged if q.get("match") != "opening"]),
+            ]
+        ],
+    )
+    gains = []
+    for year in range(1926, 1936):
+        linked = [
+            q
+            for q in merged
+            if q["date"][:4] == str(year) and q.get("match") in ("opening", "aligned")
+        ]
+        changes = [
+            q for q in linked if kind(q) != "point" and kind(by[q["id"]]) == "point"
+        ]
+        gains.append(
+            [
+                year,
+                len(linked),
+                len(changes),
+                sum(q["match"] == "aligned" for q in changes),
+                sum(q["match"] == "opening" for q in changes),
+            ]
+        )
+    write("gains", "year linked new multiple opening", gains)
+    write(
+        "volume_comparison",
+        "pub chosen_id keijo_id chosen_volume keijo_volume date match turnover adopted",
+        [
+            [
+                pub(b),
+                a["id"],
+                b["id"],
+                a["volume"],
+                b["volume"],
+                r["date"],
+                r["match"],
+                r.get("turnover"),
+                r["volume"],
+            ]
+            for a, b in pairs
+            if a["volume"] and b["volume"] and a["volume"] != b["volume"]
+            for r in [next(z for z in merged if z["id"] == b["id"])]
+        ],
+    )
+    # Draw date clusters, then mask the source pairs by a separate article-ID ordering.
+    sample = sorted(c.keys() & k.keys(), key=rank)[:86]
+    masked = sorted(
+        [q for day in sample for q in (c[day], k[day])], key=lambda q: rank(q["id"])
+    )
+    with (HERE / "reread.csv").open() as f:
+        readings = list(csv.DictReader(f))
+    audit = []
+    for i, (q, r) in enumerate(zip(masked, readings, strict=True), 1):
+        assert int(r["blind_id"]) == i and r["id"] == q["id"]
+        trial = int(r["first_jeon"]) if r["first_jeon"] else None
+        assert first(q) and first(q) % 10 == 0
+        ref = first(q) // 10
+        status = (
+            "unread" if trial is None else ("same" if trial == ref else "different")
+        )
+        audit.append(
+            [
+                i,
+                q["id"],
+                pub(q),
+                news[q["id"]][2],
+                ref,
+                trial,
+                status,
+                BASE + q["id"],
+                q["image"],
+                q["imageSha"],
+            ]
+        )
+    write(
+        "audit",
+        "blind_id id pub paper release_jeon reread_jeon status url crop sha256",
+        audit,
+    )
+    print("blind", Counter((r[3], r[6]) for r in audit))
+    print(
+        "disagreement >=10 won",
+        sum(r[5] is not None and abs(r[4] - r[5]) >= 1000 for r in audit),
+    )
+    print(
+        "paired blind",
+        Counter(tuple(sorted(r[6] for r in audit if r[2] == d)) for d in sample),
+    )
+    print("sample sources", counts([(c[d], k[d]) for d in sample], first))
+    # Preserve pairing when resampling masked readings (one cluster per issue).
+    import random
+
+    rng = random.Random(19391002)
+    clusters = [
+        (
+            sum(r[6] == "same" for r in audit if r[2] == d),
+            sum(r[6] != "unread" for r in audit if r[2] == d),
+        )
+        for d in sample
+    ]
+    ratios = []
+    for _ in range(20000):
+        drawn = rng.choices(clusters, k=len(clusters))
+        ratios.append(sum(r[0] for r in drawn) / sum(r[1] for r in drawn))
+    ratios.sort()
+    print("date bootstrap, order 500 and 19500", ratios[499], ratios[19499])
+    print(
+        "absolute differences",
+        Counter(abs(r[4] - r[5]) for r in audit if r[6] == "different"),
+    )
+    print(
+        "coverage excluding opening",
+        stats([q for q in merged if q.get("match") != "opening"]),
+    )
+    write(
+        "date_control",
+        "date chosen_issue_id keijo_by_trade_id keijo_by_issue_id chosen_first k_trade_first k_issue_first",
+        [
+            [
+                dt,
+                c[dt]["id"],
+                t[dt]["id"],
+                k[dt]["id"],
+                first(c[dt]),
+                first(t[dt]),
+                first(k[dt]),
+            ]
+            for dt in common
+        ],
+    )
+    families = []
+    for q in raw:
+        if q.get("reported"):
+            nums = q["reported"]
+        elif q.get("sessions"):
+            nums = [v for series in q["sessions"] for v in series]
+        elif q.get("basis") in ("first", "average"):
+            nums = q["sections"]
+        else:
+            nums = q["sections"] + q["ticks"]
+        families.append((news[q["id"]][2], sum(v is not None for v in nums)))
+    print(
+        "price fields",
+        {p: sum(n for paper, n in families if paper == p) for p, _ in groups[:-1]},
+    )
+    for r in audit:
+        crop = SOURCE / r[8]
+        if not crop.exists():
+            crop = SOURCE.parent / r[8]
+        if SNAP.exists() or crop.is_file():
+            assert digest(crop.read_bytes()) == r[9]
+    print("start end", merged[0]["date"], merged[-1]["date"])
+    print("sources", len(news), len(raw), len(merged), len({r["date"] for r in raw}))
+    print(
+        "timeline",
+        sum(r["timeline"] for r in data["ban"]),
+        len({r["date"] for r in data["ban"] if r["timeline"]}),
+        len(data["independence"]),
+    )
+    months = []
+    for month, items in groupby(
+        (q for q in data["first"] if "1929" <= q["date"] < "1931"),
+        lambda q: q["date"][:7],
+    ):
+        qs = list(items)
+        values = [first(q) for q in qs]
+        check = [first(q) for q in qs if pub(q) in c and first(c[pub(q)]) == first(q)]
+        months.append(
+            [
+                month,
+                len(qs),
+                min(values) / 1000,
+                median(values) / 1000,
+                max(values) / 1000,
+                len(check),
+                median(check) / 1000 if check else None,
+            ]
+        )
+    write("months", "month n min median max matched_n matched_median", months)
+    out = []
+    for q in merged:
+        day = q["date"]
+        if not any(
+            a <= day <= b
+            for a, b in [
+                ("1919-02-25", "1919-06-02"),
+                ("1922-09-01", "1922-09-30"),
+                ("1929-10-01", "1930-10-31"),
+                ("1928-05-31", "1928-05-31"),
+            ]
+        ):
+            continue
+        vs = [x for x in q.get("reported", q["sections"]) if x]
+        out.append(
+            [
+                day,
+                q["id"],
+                pub(q),
+                q.get("peer"),
+                q["axis"],
+                kind(q),
+                vs[0] / 1000,
+                max(vs) / 1000,
+                min(vs) / 1000,
+                vs[-1] / 1000,
+                q["volume"],
+                BASE + q["id"],
+            ]
+        )
+    write("cases", "date id pub peer axis type first high low last volume url", out)
+    print(
+        "contracts",
+        Counter(r["kind"] for r in data["contracts"]),
+        Counter(r["kind"] for r in data["estimates"]),
+    )
+    print(
+        "events",
+        Counter(r["category"] for r in data["events"]),
+        Counter(q["axis"] for q in merged),
+    )
+    # Compute percentage comparisons from the released observations.
+    px = {r[0]: r[9] for r in out}
+    monthly = {r[0]: r for r in months}
+    comparisons = []
+    for a, b in [
+        ("1919-03-05", "1919-03-17"),
+        ("1922-09-19", "1922-09-22"),
+        ("1922-09-22", "1922-09-25"),
+    ]:
+        comparisons.append(
+            ["daily_last", a, b, px[a], px[b], round(100 * (px[b] / px[a] - 1), 4)]
+        )
+    for j, desc in [(3, "first_median"), (6, "match_median")]:
+        a, b = "1929-10", "1930-10"
+        start, end = monthly[a][j], monthly[b][j]
+        comparisons.append([desc, a, b, start, end, round(100 * (end / start - 1), 4)])
+    write("changes", "series from to start_won end_won percent", comparisons)
+    print("case %", comparisons)
+    print(
+        "dates compared",
+        len(common),
+        100 * (cross[False, True] - cross[True, False]) / len(common),
+    )
+    print("audit denominator", len(masked), len([r for r in audit if r[6] != "unread"]))
+    print(
+        "audit brackets",
+        Counter(
+            "below1"
+            if diff < 100
+            else "1_to_under10"
+            if diff < 1000
+            else "10"
+            if diff == 1000
+            else "over10"
+            for row in audit
+            if row[6] == "different"
+            for diff in [abs(row[4] - row[5])]
+        ),
+    )
+    print("article basis", Counter(r["basis"] for r in data["events"]))
+    print(
+        "combined candles with volume",
+        sum(kind(q) != "point" and q["volume"] is not None for q in merged),
+    )
+    write(
+        "transition",
+        "before after count",
+        [
+            [
+                u,
+                v,
+                sum(
+                    kind(by[q["id"]]) == u
+                    and kind(q) == v
+                    and q.get("match") in ("aligned", "opening")
+                    for q in merged
+                ),
+            ]
+            for u in ("full", "partial", "point")
+            for v in ("full", "partial", "point")
+        ],
+    )
+    print("status", [r["date"] for r in merged if r.get("match") == "date"])
+    print("verified", VERSION)
+
+
+if __name__ == "__main__":
+    main()
