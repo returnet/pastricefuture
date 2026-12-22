@@ -6,7 +6,7 @@
 
 ### 초록
 
-『매일신보』·『조선신문』·『경성일보』의 시세표에서 1918년 9월 7일부터 1939년 10월 2일까지 인천 쌀 선물 가격 60,144개를 전사했다. 신문별 기록 6,755건을 5,022개 관측으로 정리하고 각 수치의 출처를 지면에 연결했다. 조선신문과 경성일보에서 선한(가장 먼 월물) 전장 열 절의 가격이 모두 같고 거래량도 읽을 수 있는 317쌍 가운데 95쌍은 거래량이 달랐다. 두 신문을 결합해 경성일보에서 비어 있던 3,819칸을 보완하고, 양쪽 값이 충돌하는 124칸은 비웠다. 표본 가림 재판독에서 불일치하거나 보류한 47칸을 원지면과 대조하고, 같은 발행일의 두 신문을 함께 학습에서 제외하는 방식으로 검사를 확대했다. 두 단계에서 가격 104칸과 거래량 45건을 정정했으며, 두 신문에서 같은 숫자로 잘못 읽은 사례도 확인했다. 웹 시세록에는 신문별 전사와 통합값을 함께 수록했다.
+『매일신보』·『조선신문』·『경성일보』의 시세표에서 1918년 9월 7일부터 1939년 10월 2일까지 인천 쌀 선물 가격 60,144개를 전사했다. 신문별 기록 6,755건을 5,022개 관측으로 정리하고 각 수치의 출처를 지면에 연결했다. 조선신문과 경성일보에서 선한(가장 먼 월물) 전장 열 절의 가격이 모두 같고 거래량도 읽을 수 있는 317쌍 가운데 95쌍은 거래량이 달랐다. 두 신문을 결합해 경성일보에서 비어 있던 3,819칸을 보완하고, 양쪽 값이 충돌하는 124칸은 비웠다. 표본 가림 재판독에서 불일치하거나 보류한 47칸을 원지면과 대조하고, 같은 발행일의 두 신문을 함께 학습에서 제외하는 방식으로 검사를 확대했다. 초판에서 가격 149칸과 거래량 45건을 정정했으며, 두 신문에서 같은 숫자로 잘못 읽은 사례도 확인했다. 웹 시세록에는 신문별 전사와 통합값을 함께 수록했다.
 
 **주제어**　인천미두취인소, 쌀 선물시장, 디지털 인문학, 시계열 시각화, 고신문 아카이브
 
@@ -532,7 +532,7 @@ Maeda(2026)는 일본의 쌀 현물·선물시장과 식민지산 쌀의 가격 
 
 **The Incheon Rice Futures Archive, 1918–1939**
 
-We transcribed 60,144 rice futures quotations for Incheon from three newspapers published between 1918 and 1939. The archive links 6,755 source records to 5,022 dated observations. Among 574 pairs with all ten morning quotations for the most distant delivery month available, 486 agreed on every price. Of the 317 such pairs reporting readable volumes in both papers, 95 differed in volume. Reconciliation supplied 3,819 missing quotations and withheld 124 conflicting readings. A masked rereading and an extended review of the scans identified shared transcription errors across newspapers. We revised 104 prices and 45 volumes. The archive retains source-specific readings alongside the combined series and links them to the corresponding newspaper images.
+We transcribed 60,144 rice futures quotations for Incheon from three newspapers published between 1918 and 1939. The archive links 6,755 source records to 5,022 dated observations. Among 574 pairs with all ten morning quotations for the most distant delivery month available, 486 agreed on every price. Of the 317 such pairs reporting readable volumes in both papers, 95 differed in volume. Reconciliation supplied 3,819 missing quotations and withheld 124 conflicting readings. A masked rereading and an extended review of the scans identified shared transcription errors across newspapers. We revised 149 prices and 45 volumes. The archive retains source-specific readings alongside the combined series and links them to the corresponding newspaper images.
 
 **Keywords**　Incheon Rice Exchange, rice futures, digital humanities, historical newspapers, record linkage
 
@@ -645,7 +645,11 @@ Afirework. 『인천 미두 시세록』. 정정판. [웹 아카이브](https://
 
 조선신문과 경성일보의 절별 가격 중 숫자 영상을 확보한 54,565칸을 검사했다. 발행일의 달력 일련번호를 3으로 나눈 나머지로 세 집단을 정했다. 두 집단에서 숫자 모양을 학습한 뒤 나머지 집단을 읽는 과정을 세 번 반복했다. 같은 날 발행된 두 신문은 항상 같은 집단에 두었다.
 
-기존 전사와 다른 후보가 나온 810칸 중 분류 점수가 높은 사례, 한두 획의 차이로 숫자가 달라지는 사례, 두 지면에서 같은 오독이 의심되는 사례를 우선 대조했다. 원지면에서 가격 101칸을 추가로 정정했다. 두 신문이 같은 값으로 틀린 네 쌍도 여기에 포함된다. 나머지 709칸은 기존 값을 유지했으며 모두 검증을 마친 것은 아니다.
+기존 전사와 다른 후보가 나온 810칸 중 분류 점수가 높은 사례, 한두 획의 차이로 숫자가 달라지는 사례, 두 지면에서 같은 오독이 의심되는 사례를 우선 대조했다. 원지면에서 가격 101칸을 추가로 정정했다. 두 신문이 같은 값으로 틀린 네 쌍도 여기에 포함된다.
+
+남은 709칸에 두 판독값이 일치한 100칸을 섞어 기존 금액을 가리고 검토했다. 다른 발행일의 지면에서 비슷한 활자를 찾아 원과 전을 따로 비교한 뒤 정정 후보를 원표에서 다시 확인했다. 후보 36칸을 정정했다. 비교 표본에서는 정정한 값이 없었다.
+
+[1929년 9월 3일자](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120609001)와 [7일자 경성일보](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120610012)에서 선한 제1절의 二一을 二二로 잘못 읽어 뒤의 약식 가격에도 같은 오류가 이어졌다. 이에 원 단위가 생략된 9칸도 전 단위는 유지한 채 22원에서 21원으로 고쳤다.
 
 별도로 두 신문의 거래량이 달랐던 344쌍을 대조해 44건을 추가 정정했다. 특히 수량의 첫 글자가 一인 경우와 누계 열이 거래량 바로 옆에 놓인 경우에는 열의 처음과 끝을 함께 확인했다.
 
@@ -653,7 +657,7 @@ Afirework. 『인천 미두 시세록』. 정정판. [웹 아카이브](https://
 
 판독 후보 생성과 지면 재판독, 수치 집계, 문헌 검색과 원고 초안에 생성형 인공지능을 사용했다. 재대조는 독립된 판독자의 검수를 거치지 않았다. 기존 전사를 학습에 이용했고 재검토 대상도 선택했으므로, 정정 건수를 전체 관측 수로 나누어 오독률을 추정하지 않았다.
 
-부속 자료는 신문별 전사, 통합 시세, 표본 지면 172건, 정정 대장과 집계 절차를 포함한다. 이를 이용해 표본과 본문의 집계를 다시 계산할 수 있다. 원지면 전체의 신규 수집과 판독 모형 재학습은 재현 범위에서 제외했다.
+부속 자료는 신문별 전사, 통합 시세, 표본 지면과 정정 대장, 집계 절차를 포함한다. 이를 이용해 표본과 본문의 집계를 다시 계산할 수 있다. 원지면 전체의 신규 수집과 판독 모형 재학습은 재현 범위에서 제외했다.
 
 ---
 

@@ -1,4 +1,5 @@
 screened disagreements 810 Counter({'price': 101, 'volume': 44})
+follow-up 709 100 Counter({'direct': 36, 'abbreviated': 9})
 common sections 11140 162
 volume where 10 identical [486, 317, 222]
 matching Counter({None: 3314, 'aligned': 1391, 'opening': 289, 'price': 23, 'date': 5}) Counter({None: 3409, 'both': 728, 'chosen': 468, 'conflict': 282, 'keijo': 126, 'reread': 9})
@@ -29,4 +30,4 @@ audit brackets Counter({'below1': 16, '10': 16, '1_to_under10': 10, 'over10': 2}
 article basis Counter({'headline': 382, 'article': 10})
 combined candles with volume 2432
 status ['1926-07-16', '1927-02-13', '1935-02-08', '1935-06-20', '1935-07-22']
-verified 49ba537859762e04
+verified 28fc518e98f0582d

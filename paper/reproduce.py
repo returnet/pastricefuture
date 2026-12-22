@@ -13,7 +13,7 @@ SNAP = HERE / "snapshot"
 SOURCE = SNAP if SNAP.exists() else HERE.parent / "public/data"
 OUT = HERE / "results"
 OUT.mkdir(exist_ok=True)
-VERSION = "49ba537859762e04"
+VERSION = "28fc518e98f0582d"
 BASE = "https://www.nl.go.kr/newspaper/detail.do?content_id="
 
 
@@ -111,6 +111,37 @@ def main():
             )
             assert col[int(r["step"]) - 1] == int(r["after"]) * 10
     assert by["CNTS-00109398542"]["volume"] == by["CNTS-00128722152"]["volume"] == 54500
+    with (ledger / "price-screen.csv").open() as f:
+        screened = list(csv.DictReader(f))
+    with (ledger / "price-recheck.csv").open() as f:
+        recheck = list(csv.DictReader(f))
+
+    def cell(r):
+        return r["id"], r["contract"], r["step"]
+
+    old = {cell(r) for r in changes if r["field"] == "price"}
+    marked = {r[:3] for r in flags}
+    targets = {cell(r) for r in screened if r["cohort"] == "flag"}
+    controls = {cell(r) for r in screened if r["cohort"] == "control"}
+    assert targets == marked - old and not controls & marked
+    assert len(controls) == 100 and len(screened) == len(targets) + len(controls)
+    revisions = {cell(r): r for r in recheck}
+    assert len(revisions) == len(recheck)
+    for r in recheck:
+        key, k, j = cell(r)
+        q = by[key]
+        assert q["hash"] == r["hash"] and pub(q) == r["pub"]
+        col = q["sessions"][int(k)] if q.get("sessions") else q["sections"]
+        assert col[int(j) - 1] == int(r["after"]) * 10
+        if r["basis"] == "abbreviated":
+            assert int(j) in q["abbreviated"]
+            assert int(r["before"]) % 100 == int(r["after"]) % 100
+            assert int(r["after"]) // 100 == int(revisions[key, k, "1"]["after"]) // 100
+        else:
+            assert r["basis"] == "direct" and cell(r) in targets
+    print(
+        "follow-up", len(targets), len(controls), Counter(r["basis"] for r in recheck)
+    )
     c = {pub(q): q for q in data["quotes"] if q.get("sessions")}
     k = {pub(q): q for q in data["first"]}
     merged = data["merged"]

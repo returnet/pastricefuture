@@ -34,7 +34,12 @@ for name in (
     "word.py",
 ):
     inputs[name] = p / name
-for name in ("print-corrections.csv", "price-flags-69b6301cb735fb8a.csv"):
+for name in (
+    "price-screen.csv",
+    "price-recheck.csv",
+    "print-corrections.csv",
+    "price-flags-69b6301cb735fb8a.csv",
+):
     inputs[name] = root / "records" / name
 for folder in ("figures", "demo", "results"):
     for f in (p / folder).iterdir():
@@ -54,6 +59,7 @@ for name in (
     "catalog",
     "market_check",
     "stroke_review",
+    "price_recheck",
 ):
     inputs["methods/" + name + ".py"] = root / "pipeline" / (name + ".py")
 for name in ["merge-volume.csv", "contract-exclusions.csv"]:
