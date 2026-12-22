@@ -1,0 +1,62 @@
+{
+  "CNTS-00094068520": {
+    "hash": "4e7775f6586feab4f63df261f0e75e3f571fa69509809e38779ce683ccdff60f",
+    "rect": [
+      1763,
+      163,
+      4486,
+      1843
+    ],
+    "imageSha": "aae0cf642709e7da647ec088809833402d5239eee3a55f911bfd390cead00656"
+  },
+  "CNTS-00094086481": {
+    "hash": "24ff261eeba264d4c063cf038e0468313cfd4256b655de8957cdf40d96e5375d",
+    "rect": [
+      364,
+      3684,
+      4602,
+      4713
+    ],
+    "imageSha": "ef7cfc15b45edb060937c5d7228c6253b84e4c38e3b9a1041b2279dd410336a6"
+  },
+  "CNTS-00094090551": {
+    "hash": "46c64b3e64a62828e59020b70795457947d30499e43cfbe21d7c35c82d6cb353",
+    "rect": [
+      181,
+      2189,
+      2746,
+      3210
+    ],
+    "imageSha": "ff6967a1268ed21ff7d7ebedae21bcf65c2a678111c3d58e66c75576b045ccf7"
+  },
+  "CNTS-00094104446": {
+    "hash": "849d2fc03f35e48a2031d8da470dc5236ef6456d62d792595998fc1fa897bb87",
+    "rect": [
+      1196,
+      3204,
+      2076,
+      3705
+    ],
+    "imageSha": "bedfbcc480598261c6e6c6a0b9174e9a50fed069ea7ae9cbbb5ca9980b4cdf1e"
+  },
+  "CNTS-00094989140": {
+    "hash": "7175439426b97286e021ac7963d6f4872b9e8da6610c473883f3e838258dd57e",
+    "rect": [
+      1812,
+      1497,
+      2838,
+      2744
+    ],
+    "imageSha": "16180b05bbf19db191ccdd4a180a6d7a14ea58a7d46ac78f40511d4895588015"
+  },
+  "CNTS-00094993562": {
+    "hash": "b01541b632e84b2e405737afec6f1908b9fafb2e5958a6fbf12e9278a2087bf6",
+    "rect": [
+      1060,
+      1518,
+      1395,
+      2138
+    ],
+    "imageSha": "61755d028c3df50f33743e20032a35e9264bc983469f95494387ddced7ba058d"
+  }
+}

@@ -19,6 +19,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   ChartLine,
+  BookMarked,
   Newspaper,
 } from "lucide-react";
 import { Plot } from "./Plot";
@@ -39,6 +40,8 @@ import {
   type Dataset,
 } from "./data";
 import "./style.css";
+import { Reader } from "./Reader";
+import { stories, storyFor } from "./stories";
 
 function CandleRow({ q }: { q: Dataset["quotes"][number] }) {
   const bar = candle(q),
@@ -92,6 +95,21 @@ function App({ data }: { data: Dataset }) {
   const initial = rows.findIndex((r) => r.date === initialDate);
   const [i, select] = useState(initial < 0 ? total - 1 : initial);
   const [candles, setCandles] = useState(location.hash.endsWith("-bars"));
+  const [reading, read] = useState(() => {
+    const slug = location.hash.slice(6);
+    return location.hash.startsWith("#read-") &&
+      (slug === "words" || stories.some((s) => s.slug === slug))
+      ? slug
+      : "";
+  });
+  function openReading(slug: string) {
+    setModal("");
+    setPlay(false);
+    setReplay(false);
+    switchTab(false);
+    read(slug);
+    window.scrollTo(0, 0);
+  }
   const [archive, switchTab] = useState(location.hash === "#news");
   const [shown, show] = useState([true, true, true]),
     [points, dots] = useState(false),
@@ -155,8 +173,8 @@ function App({ data }: { data: Dataset }) {
         : [],
     [eventsOn, periodEvents, period, rows, total],
   );
-  function changePeriod(p: string, d?: string) {
-    const list = all.filter((q) => inPeriod(q.date, p));
+  function changePeriod(p: string, d?: string, series = all) {
+    const list = series.filter((q) => inPeriod(q.date, p));
     const n = list.findIndex(
       (q) => q.date === (p === haltPeriod ? "1919-06-02" : d),
     );
@@ -201,14 +219,16 @@ function App({ data }: { data: Dataset }) {
     history.replaceState(
       null,
       "",
-      archive
-        ? "#news"
-        : (period === haltPeriod ? "#1919-halt-" : "#") +
+      reading
+        ? "#read-" + reading
+        : archive
+          ? "#news"
+          : (period === haltPeriod ? "#1919-halt-" : "#") +
             row.date +
             (first ? "-keijo" : "") +
             (candles ? "-bars" : ""),
     );
-  }, [row, archive, candles, first, period]);
+  }, [row, archive, reading, candles, first, period]);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
     else dialog.current?.close();
@@ -227,6 +247,7 @@ function App({ data }: { data: Dataset }) {
       if (
         modal ||
         archive ||
+        reading ||
         e.altKey ||
         e.metaKey ||
         e.ctrlKey ||
@@ -247,7 +268,7 @@ function App({ data }: { data: Dataset }) {
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [i, archive, modal, total]);
+  }, [i, archive, reading, modal, total]);
   function download() {
     if (first) {
       csv("경성일보_선한_제1절", [
@@ -407,6 +428,7 @@ function App({ data }: { data: Dataset }) {
   }
   function charts(n: number) {
     nav(n);
+    read("");
     switchTab(false);
     window.scrollTo(0, 0);
   }
@@ -442,13 +464,17 @@ function App({ data }: { data: Dataset }) {
           인천 미두 시세록
         </div>
         <nav>
-          <button className={!archive ? "on" : ""} onClick={() => charts(i)}>
+          <button
+            className={!archive && !reading ? "on" : ""}
+            onClick={() => charts(i)}
+          >
             <ChartLine />
             시세 차트
           </button>
           <button
             className={archive ? "on" : ""}
             onClick={() => {
+              read("");
               switchTab(true);
               setPlay(false);
               setReplay(false);
@@ -460,6 +486,15 @@ function App({ data }: { data: Dataset }) {
           <button onClick={() => eventModal("")}>
             <BookOpenText />
             신문 이벤트
+          </button>
+          <button
+            className={reading ? "on" : ""}
+            onClick={() =>
+              openReading(reading || storyFor(row.id)?.slug || stories[0].slug)
+            }
+          >
+            <BookMarked />
+            미두 읽기
           </button>
         </nav>
         <div className="actions">
@@ -473,7 +508,7 @@ function App({ data }: { data: Dataset }) {
             <Info />
             <span>자료 안내</span>
           </button>
-          {!archive && (
+          {!archive && !reading && (
             <button
               className="dark"
               onClick={download}
@@ -485,7 +520,24 @@ function App({ data }: { data: Dataset }) {
           )}
         </div>
       </header>
-      {archive ? (
+      {reading ? (
+        <Reader
+          data={data}
+          slug={reading}
+          choose={openReading}
+          chart={(q) => {
+            const useFirst = q.basis === "first";
+            switchSeries(useFirst, q.date);
+            if (q.kind === "reopen")
+              changePeriod(haltPeriod, q.date, data.quotes);
+            setCandles(!useFirst && q.kind !== "issue");
+            dots(false);
+            toggle(true);
+            read("");
+            window.scrollTo(0, 0);
+          }}
+        />
+      ) : archive ? (
         <Archive
           data={data}
           open={(n) => {
@@ -1042,6 +1094,14 @@ function App({ data }: { data: Dataset }) {
                 >
                   신문아카이브 원문 열기 <ExternalLink />
                 </a>
+                {!replay && storyFor(row.id) && (
+                  <button
+                    className="read-here"
+                    onClick={() => openReading(storyFor(row.id)!.slug)}
+                  >
+                    <BookMarked /> {storyFor(row.id)!.short} 읽기
+                  </button>
+                )}
                 {notes.length > 0 && (
                   <div className="notes">
                     <strong>같은 지면의 시황 · {pretty(notes[0].date)}</strong>
@@ -1139,9 +1199,11 @@ function App({ data }: { data: Dataset }) {
         {modal === "events" ? (
           <EventList
             events={periodEvents}
+            readStory={replay ? undefined : openReading}
             rows={replay ? visible : all}
             day={newsDay}
             go={(d) => {
+              read("");
               changePeriod(
                 d >= "1919-03-20" && d <= "1919-06-04"
                   ? haltPeriod

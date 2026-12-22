@@ -1,3 +1,4 @@
+import { storyFor } from "./stories";
 import { useState } from "react";
 import { ExternalLink, ChartLine, Search } from "lucide-react";
 import { pretty, type NewsEvent, type Quote } from "./data";
@@ -10,11 +11,13 @@ export function EventList({
   events,
   rows,
   go,
+  readStory,
   day,
 }: {
   events: NewsEvent[];
   rows: Quote[];
   go: (date: string) => void;
+  readStory?: (slug: string) => void;
   day: string;
 }) {
   const [q, query] = useState(""),
@@ -93,6 +96,11 @@ export function EventList({
             <a href={e.url} target="_blank" rel="noreferrer">
               원문 열기 <ExternalLink />
             </a>
+            {readStory && storyFor(e.id) && (
+              <button onClick={() => readStory(storyFor(e.id)!.slug)}>
+                관련 글 읽기
+              </button>
+            )}
             {showHalt && e.date >= "1919-03-20" && e.date <= "1919-06-04" ? (
               <button onClick={() => go(e.date)}>
                 <ChartLine />

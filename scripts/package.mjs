@@ -33,6 +33,12 @@ for (const [key, { path, sha256 }] of Object.entries(manifest.files)) {
     for (const q of JSON.parse(data))
       if (hash(read(q.image)) !== q.imageSha) throw Error(q.id);
 }
+for (const [id, source] of Object.entries(
+  JSON.parse(read("clippings/sources.json")),
+)) {
+  if (hash(read("clippings/" + id + ".webp")) !== source.imageSha)
+    throw Error("Newspaper clipping mismatch " + id);
+}
 for (const f of files) {
   const ext = f.split(".").at(-1);
   if (enc[ext])
