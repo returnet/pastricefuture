@@ -1,3 +1,4 @@
+import { SourceCredit } from "./SourceCredit";
 import { PlateImage } from "./PlateImage";
 import { useState } from "react";
 import { ChartLine, ExternalLink } from "lucide-react";
@@ -194,7 +195,7 @@ export function ContractDates({
             )}
           </details>
         ))}
-        <small>원지면 제공 · 국립중앙도서관 대한민국 신문아카이브</small>
+        <SourceCredit kind="image" />
       </div>
     </>
   );

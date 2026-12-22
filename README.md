@@ -83,4 +83,10 @@ Node 26과 Chrome에서 시험했다. 패키징 후 `npm run test:e2e`로 브라
 
 [수집 결과와 재현 절차](docs/collection-results.md)와 [기사 선별 기록](docs/events.md)을 참고한다. 원본 지면은 크기가 커서 로컬에 보존하고, 배포판에는 가격 근거가 되는 부분만 넣는다. 위키의 초기 목록에서 출발한 [수집 계획](MIDU_COLLECTION_PLAN.md), [파이프라인](docs/pipeline.md), [차트](docs/chart.md), [규격](docs/data-contract.md), [첫 시제품 검증](docs/verification.md)은 초기 설계와 개발 이력이다.
 
-이미지 출처: 국립중앙도서관. [대한민국 신문아카이브 데이터셋](https://www.nl.go.kr/newspaper/dataset.do) · [이용 안내](https://www.nl.go.kr/newspaper/introduce.do)
+## 원자료 출처 및 라이선스
+
+**데이터 활용은 각 원출처의 이용 정책을 따릅니다.**
+
+- [국립중앙도서관 대한민국 신문아카이브 기사 메타데이터](https://www.nl.go.kr/newspaper/dataset.do)는 [공공누리 제1유형(출처 표시)](https://www.kogl.or.kr/info/license.do)이 적용됩니다.
+- 고신문 지면은 [도서관의 이용 안내](https://www.nl.go.kr/newspaper/introduce.do)에 따라 **이미지 출처: 국립중앙도서관**으로 표시해 주세요.
+- 외부 문헌과 기록물은 각 제공처의 이용 조건을 따릅니다. [시세록 이용약관](https://www.afire.work/terms/)은 원자료의 라이선스를 대체하지 않습니다.

@@ -113,4 +113,10 @@ npm run package
 npm run test:e2e
 ```
 
-이미지 출처: 국립중앙도서관. [대한민국 신문아카이브](https://www.nl.go.kr/newspaper/introduce.do) · [공공누리 제1유형 메타데이터](https://www.nl.go.kr/newspaper/dataset.do)
+## 원자료 출처 및 라이선스
+
+**데이터 활용은 각 원출처의 이용 정책을 따릅니다.**
+
+- [국립중앙도서관 대한민국 신문아카이브 기사 메타데이터](https://www.nl.go.kr/newspaper/dataset.do)는 [공공누리 제1유형(출처 표시)](https://www.kogl.or.kr/info/license.do)이 적용됩니다.
+- 고신문 지면은 [도서관의 이용 안내](https://www.nl.go.kr/newspaper/introduce.do)에 따라 **이미지 출처: 국립중앙도서관**으로 표시해 주세요.
+- 외부 문헌과 기록물은 각 제공처의 이용 조건을 따릅니다. [시세록 이용약관](https://www.afire.work/terms/)은 원자료의 라이선스를 대체하지 않습니다.

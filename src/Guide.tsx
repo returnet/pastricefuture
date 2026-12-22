@@ -1,3 +1,4 @@
+import { SourceCredit } from "./SourceCredit";
 import { PlateImage } from "./PlateImage";
 import { useState, type ReactNode } from "react";
 import { ChartLine, ExternalLink } from "lucide-react";
@@ -182,7 +183,7 @@ function Contracts({ example, visit, cutoff }: Example) {
                 </figcaption>
               </figure>
             )}
-            <small>지면 제공 · 국립중앙도서관 대한민국 신문아카이브</small>
+            <SourceCredit kind="image" />
           </details>
           {example && visit && (
             <button className="guide-jump" onClick={() => visit(example.date)}>
@@ -376,13 +377,7 @@ function ChartGuide() {
         값, ……는 원문 점선입니다. 같은 지면의 시황 기사와 표는 거래일이 다를 수
         있습니다. 기사 색인은 시세 관련 후보입니다.
       </p>
-      <a
-        href="https://www.nl.go.kr/newspaper/dataset.do"
-        target="_blank"
-        rel="noreferrer"
-      >
-        국립중앙도서관 대한민국 신문아카이브 · 공공누리 제1유형
-      </a>
+      <SourceCredit />
     </>
   );
 }

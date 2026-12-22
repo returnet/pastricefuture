@@ -172,7 +172,10 @@ test("예상일 구분과 원문 확인일 보존, 리플레이 차단", async (
   await expect(panel).toContainText("개장 후보일");
   await expect(panel).toContainText("29일 뒤");
   await expect(panel).toContainText("납회는 미확인");
-  await expect(panel.locator("a")).toHaveAttribute("href", /CNTS-00099100168$/);
+  await expect(panel.locator("figure a")).toHaveAttribute(
+    "href",
+    /CNTS-00099100168$/,
+  );
   await button(page, "전체 기록").click();
   await page.getByLabel("예상일 포함").uncheck();
   await expect(button(page, "선택한 표식")).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { SourceCredit } from "./SourceCredit";
 import { PlateImage } from "./PlateImage";
 import {
   aggregate,
@@ -1179,7 +1180,7 @@ function App({ data }: { data: Dataset }) {
                     <Expand size={17} />
                   </span>
                 </button>
-                <small className="credit">이미지 출처: 국립중앙도서관</small>
+                <SourceCredit />
                 <div className="reading">
                   <div className="date">
                     <strong>
@@ -1525,7 +1526,7 @@ function App({ data }: { data: Dataset }) {
         ) : modal === "image" ? (
           <div className="full">
             <PlateImage key={row.id} path={row.image} alt="가격표 원문 확대" />
-            <small>이미지 출처: 국립중앙도서관</small>
+            <SourceCredit kind="image" />
           </div>
         ) : null}
       </dialog>

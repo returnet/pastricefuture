@@ -34,6 +34,7 @@ export function discovery(html) {
     url: "https://www.afire.work/",
   };
   const source = "https://www.nl.go.kr/newspaper/dataset.do";
+  const scans = "https://www.nl.go.kr/newspaper/introduce.do";
   const image = new URL("midu-chart.jpg", canonical).href;
   const jsonld = {
     "@context": "https://schema.org",
@@ -65,7 +66,7 @@ export function discovery(html) {
         inLanguage: "ko",
         image,
         isAccessibleForFree: true,
-        license: "https://www.afire.work/terms/",
+        license: new URL("NOTICE.txt", canonical).href,
         temporalCoverage: days[0] + "/" + days.at(-1),
         spatialCoverage: { "@type": "Place", name: "인천" },
         keywords: [
@@ -79,11 +80,21 @@ export function discovery(html) {
         variableMeasured: ["쌀 선물 가격(당시 원)", "거래량(석)"],
         measurementTechnique:
           "신문 원지면의 가격표와 시황을 OCR 및 지면 대조로 판독",
-        isBasedOn: {
-          "@type": "Dataset",
-          name: "국립중앙도서관 대한민국 신문아카이브",
-          url: source,
-        },
+        isBasedOn: [
+          {
+            "@type": "Dataset",
+            name: "국립중앙도서관 대한민국 신문아카이브 기사 메타데이터",
+            url: source,
+            license: source,
+            description: "공공누리 제1유형(출처 표시)",
+          },
+          {
+            "@type": "CreativeWork",
+            name: "대한민국 신문아카이브 고신문 지면",
+            creditText: "이미지 출처: 국립중앙도서관",
+            usageInfo: scans,
+          },
+        ],
         distribution: downloads,
       },
     ],
@@ -104,7 +115,11 @@ export function discovery(html) {
     "- 초벌 판독 자료입니다. 빈값을 0으로 처리하지 마세요. 예상 만기와 월물 전환은 확인 기록과 구분합니다.",
     "- 독립운동과 같은 날의 신문 보도는 당시 생활을 비교하기 위한 자료입니다. 인과관계를 뜻하지 않습니다.",
     "- 원자료는 국립중앙도서관 대한민국 신문아카이브입니다. 인용 시 신문명, 발행일, 지면과 거래일을 함께 명시하세요.",
-    "- [원자료 및 메타데이터 이용 조건](" + source + ")",
+    "- 데이터 활용은 각 원출처의 이용 정책을 따릅니다. Afirework 이용약관은 원자료의 라이선스를 대체하지 않습니다.",
+    "- [기사 메타데이터 · 공공누리 제1유형(출처 표시)](" + source + ")",
+    "- 고신문 이미지 재사용 시 ‘이미지 출처: 국립중앙도서관’으로 표시하세요. [이용 안내](" +
+      scans +
+      ")",
     "- [결과물 이용약관](https://www.afire.work/terms/)",
     "",
     "## 시세 JSON",

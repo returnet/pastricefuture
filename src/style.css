@@ -576,12 +576,32 @@ aside {
   padding: 7px;
   display: flex;
 }
-.credit {
+.source-credit {
   display: block;
-  margin: 7px 0 13px;
-  font-size: 11px;
-  color: var(--sub);
-  text-align: right;
+  margin: 10px 0 15px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--red);
+  background: #aa824610;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.65;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.source-credit a,
+.source-credit strong {
+  display: block;
+}
+.source-credit a {
+  color: var(--red);
+  text-decoration: underline;
+  text-decoration-color: #a832255e;
+}
+.source-credit a:hover {
+  text-decoration-color: currentColor;
+}
+.source-credit strong {
+  margin-top: 2px;
 }
 .reading > div {
   gap: 8px;
@@ -1599,4 +1619,18 @@ dialog::backdrop {
 }
 .research-note a {
   color: var(--red);
+}
+
+.research-note .source-policy {
+  border-left: 3px solid var(--red);
+  background: var(--wash);
+  padding: 10px 14px;
+  margin-block: 12px;
+}
+.source-policy strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+.source-policy a {
+  text-decoration: underline;
 }

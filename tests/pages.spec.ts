@@ -232,3 +232,25 @@ test("스크립트를 끈 첫 응답에도 설명·인용 정보·배포 데이�
     await page.close();
   }
 });
+
+test("원자료별 이용 조건과 원출처 링크를 펼치지 않아도 확인할 수 있다", async ({
+  page,
+}) => {
+  await page.goto(site);
+  const credit = page.locator(".proof .source-credit");
+  await expect(credit).toBeVisible();
+  await expect(
+    credit.getByRole("link", { name: "이미지 출처: 국립중앙도서관" }),
+  ).toHaveAttribute("href", "https://www.nl.go.kr/newspaper/introduce.do");
+  await expect(
+    credit.getByRole("link", { name: /기사 메타데이터.*공공누리 제1유형/ }),
+  ).toHaveAttribute("href", "https://www.nl.go.kr/newspaper/dataset.do");
+  const text = "데이터 활용은 각 원출처의 이용 정책을 따릅니다.";
+  await expect(credit).toContainText(text);
+  await expect(page.locator(".source-policy")).toBeVisible();
+  await expect(page.locator(".source-policy")).toContainText(text);
+  await btn(page, "기사 색인").click();
+  await expect(page.locator(".archive .source-credit")).toContainText(
+    "공공누리 제1유형",
+  );
+});

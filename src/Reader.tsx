@@ -1,3 +1,4 @@
+import { SourceCredit } from "./SourceCredit";
 import { PlateImage } from "./PlateImage";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -358,7 +359,7 @@ function Detail({
               {imageRef[2]} {pretty(imageRef[1])} · {imageRef[3]}{" "}
               <ExternalLink />
             </a>
-            <small>이미지 출처: 국립중앙도서관</small>
+            <SourceCredit kind="image" />
           </figcaption>
         </figure>
       </div>
@@ -442,7 +443,7 @@ function Detail({
         >
           <PlateImage onLoad={align} path={image} alt={imageRef[4]} />
         </div>
-        <small>이미지 출처: 국립중앙도서관</small>
+        <SourceCredit kind="image" />
       </dialog>
     </article>
   );

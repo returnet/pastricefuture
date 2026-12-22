@@ -1,3 +1,4 @@
+import { SourceCredit } from "./SourceCredit";
 import { useState, useMemo } from "react";
 import {
   Search,
@@ -48,6 +49,7 @@ export function Archive({
         다른 시장과 비시세 기사도 있습니다. 발행일과 실제 거래일은 다를 수
         있습니다.
       </p>
+      <SourceCredit kind="metadata" />
       <div className="kind">
         {Object.entries({
           main: "주요 후보",

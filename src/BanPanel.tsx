@@ -1,3 +1,4 @@
+import { SourceCredit } from "./SourceCredit";
 import { useState } from "react";
 import { ChartLine, ChevronDown, ExternalLink, Search } from "lucide-react";
 import { asset, pretty, type BanSource } from "./data";
@@ -125,6 +126,7 @@ function Source({
               src={clipping(s.key)}
               alt={s.title + " 원지면 발췌"}
             />
+            <SourceCredit kind="image" />
           </details>
         )}
         <small>
