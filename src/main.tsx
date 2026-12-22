@@ -1040,20 +1040,34 @@ function App({ data }: { data: Dataset }) {
             </div>
             <div className="footnote flexnote">
               <small className="eventkey">
-                <span>미</span> 미두·쌀 <span>경</span> 경제 <span>사</span>{" "}
-                사회·생활
-                {historyMarkers.length > 0 && (
-                  <>
-                    <Taegeuk />
-                    독립운동
-                  </>
-                )}
-                {banMarkers.length > 0 && (
-                  <>
-                    <BanFace />
-                    미두왕
-                  </>
-                )}
+                <span className="key-group">
+                  <b className="market label" aria-hidden="true">
+                    미
+                  </b>{" "}
+                  미두·쌀
+                  <b className="economy" aria-hidden="true">
+                    경
+                  </b>{" "}
+                  경제
+                  {banMarkers.length > 0 && (
+                    <>
+                      <BanFace />
+                      미두왕
+                    </>
+                  )}
+                </span>
+                <span className="key-group">
+                  {historyMarkers.length > 0 && (
+                    <>
+                      <Taegeuk />
+                      독립운동
+                    </>
+                  )}
+                  <b className="society" aria-hidden="true">
+                    사
+                  </b>{" "}
+                  사회·생활
+                </span>
               </small>
               <div>
                 <span>관측 {visible.length}일</span>
@@ -1194,7 +1208,10 @@ function App({ data }: { data: Dataset }) {
                   {report
                     ? report.map((v, j) =>
                         v === null ? null : (
-                          <div key={j}>
+                          <div
+                            key={j}
+                            aria-current={daily && j === (singlePrint ? 0 : 3)}
+                          >
                             {["시가", "고가", "저가", "종가"][j]}
                             <span>
                               {singlePrint
@@ -1209,7 +1226,10 @@ function App({ data }: { data: Dataset }) {
                       )
                     : candles || closingOnly || average || first
                       ? row.sections.map((v, k) => (
-                          <div key={k}>
+                          <div
+                            key={k}
+                            aria-current={daily && k + 1 === last?.step}
+                          >
                             제{k + 1}절
                             <span title={row.readings?.[k + 3] ?? undefined}>
                               {v === null
@@ -1228,7 +1248,12 @@ function App({ data }: { data: Dataset }) {
                           </div>
                         ))
                       : [0, 1, 2].map((k) => (
-                          <div key={k}>
+                          <div
+                            key={k}
+                            aria-current={
+                              daily && k === kActive && row.ticks[k] !== null
+                            }
+                          >
                             <i style={{ background: colors[k] }} />
                             {names[k]}
                             <span title={row.readings?.[k] ?? undefined}>

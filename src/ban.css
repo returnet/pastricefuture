@@ -12,14 +12,6 @@
   background-color: #ecddbd;
   pointer-events: none;
 }
-.eventkey:has(.ban-face) {
-  flex-wrap: wrap;
-}
-.eventkey .ban-face {
-  width: 18px;
-  height: 18px;
-  margin-left: 5px;
-}
 .feeds .ban-open {
   margin-left: auto;
   color: #59544b;
@@ -34,9 +26,6 @@
 .ban-row button {
   bottom: 0;
   border: 0;
-}
-.plot:has(.ban-row:not(:empty)) .volLabel {
-  bottom: calc(19% + 6px);
 }
 .ban-dialog[open] {
   display: flex;

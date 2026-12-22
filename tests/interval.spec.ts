@@ -184,3 +184,42 @@ test("두 신문 계열의 모든 주·월·연봉 CSV를 원자료와 대조", 
     }
   }
 });
+
+test("차트 범례를 두 묶음으로 유지하고 현재 가격 행과 거래량을 읽을 수 있다", async ({
+  page,
+}) => {
+  await page.goto(site + "#1919-12-26");
+  const current = page.locator('.reading [aria-current="true"]');
+  await expect(current).toContainText("선한");
+  await expect(current).toContainText("47.95원");
+  await click(page, "캔들 차트");
+  await expect(current).toContainText("제5절");
+  await expect(current).toContainText("48.10원");
+  await page.setViewportSize({ width: 320, height: 795 });
+  const volume = page.locator(".volLabel");
+  await expect(volume).toBeVisible();
+  const volumeTop = (await volume.boundingBox())!.y;
+  const lastMarker = await page
+    .locator(".marks button:visible")
+    .evaluateAll((buttons) =>
+      Math.max(...buttons.map((b) => b.getBoundingClientRect().bottom)),
+    );
+  expect(lastMarker).toBeLessThan(volumeTop);
+  await click(page, "Y · 연봉");
+  const keys = page.locator(".eventkey .key-group");
+  await expect(keys).toHaveCount(2);
+  await expect(keys.first()).toHaveText(/미두·쌀.*경제.*미두왕/);
+  await expect(keys.last()).toHaveText(/독립운동.*사회·생활/);
+  for (const width of [320, 390, 820, 1280]) {
+    await page.setViewportSize({ width, height: 845 });
+    const layout = await keys.evaluateAll((groups) =>
+      groups.map((group) => {
+        const box = group.getBoundingClientRect();
+        return { height: box.height, right: box.right, top: box.top };
+      }),
+    );
+    expect(layout.every((g) => g.height <= 21 && g.right <= width)).toBe(true);
+    if (width === 320) expect(layout[1].top).toBeGreaterThan(layout[0].top);
+    if (width === 1280) expect(layout[1].top).toBe(layout[0].top);
+  }
+});

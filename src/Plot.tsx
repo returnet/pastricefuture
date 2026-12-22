@@ -31,6 +31,9 @@ const zoomButtons: [LucideIcon, string, number][] = [
   [Plus, "확대", 0.67],
   [RotateCcw, "전체 보기", 0],
 ];
+const markerPitch = 24;
+const dateLabelWidth = 38;
+const volumeFraction = 0.16;
 function prettyDay(date: string, items: NewsEvent[], unit: Interval) {
   if (unit !== "D")
     return (
@@ -125,7 +128,8 @@ export function Plot({
   const historyRow = useRef<HTMLDivElement>(null);
   const banRow = useRef<HTMLDivElement>(null);
   const byDay = useMemo(() => groupByPeriod(events, unit), [events, unit]);
-  const markerStyle = { bottom: volume ? "calc(19% + 33px)" : "78px" };
+  const volumeTop = volumeFraction * 100 + "%";
+  const markerStyle = { bottom: volume ? `calc(${volumeTop} + 49px)` : "78px" };
   const halt = useMemo(
     () =>
       unit === "Y"
@@ -186,7 +190,7 @@ export function Plot({
       el.hidden = width <= 0;
       el.dataset.size = width >= 195 ? "long" : width >= 53 ? "short" : "tiny";
     }
-    let occupied = 1;
+    let occupied = 0;
     const lanes = [-100, -100, -100, -100];
     marks.current?.querySelectorAll("button").forEach((button) => {
       const coord = axis.timeToCoordinate(button.dataset.day!);
@@ -199,7 +203,7 @@ export function Plot({
         button.style.left = center + "px";
         occupied = Math.max(occupied, lane + 1);
         lanes[lane] = center + 22;
-        button.style.bottom = lane * 24 + "px";
+        button.style.bottom = lane * markerPitch + "px";
       }
     });
     const width = axis.width();
@@ -235,16 +239,36 @@ export function Plot({
       items: T[],
     ) {
       row.style.width = width + "px";
-      row.style.transform = "translateY(-" + (occupied * 24 + 2) + "px)";
+      row.style.transform =
+        "translateY(-" + (occupied * markerPitch + 2) + "px)";
       occupied++;
       return cluster(items, 13, 25);
     }
     if (banRow.current) setClusters(placeRow(banRow.current, ban));
     if (historyRow.current)
       setHistoryPins(placeRow(historyRow.current, independence));
+    // Fixed-size markers need more clearance on narrow charts where they stack.
+    const height = api.panes()[0].getHeight();
+    if (height > 0) {
+      const scale = api.priceScale("right");
+      const margins = scale.options().scaleMargins;
+      const clearance = volume ? height * volumeFraction + 48 : 66;
+      const bottom = Math.min(
+        0.64,
+        (clearance + occupied * markerPitch) / height,
+      );
+      if (Math.abs(margins.bottom - bottom) > 0.001)
+        scale.applyOptions({ scaleMargins: { ...margins, bottom } });
+    }
     pin.current.style.display =
       x != null && x >= 0 && x < axis.width() ? "block" : "none";
-    if (x != null) pin.current.style.left = x + "px";
+    if (x != null) {
+      pin.current.style.left = x + "px";
+      pin.current.style.setProperty(
+        "--label-offset",
+        clamp(x, dateLabelWidth / 2) - x + "px",
+      );
+    }
   }
   useEffect(() => {
     const scale = chart.current?.timeScale();
@@ -264,29 +288,19 @@ export function Plot({
       autoSize: true,
       layout: {
         background: { color: "transparent" },
-        textColor: "#696359",
+        textColor: "#5f584c",
         fontFamily: "Arial, sans-serif",
         fontSize: 12,
       },
       grid: {
-        vertLines: { color: "#81725321" },
-        horzLines: { color: "#81725329" },
+        vertLines: { color: "#8172531c" },
+        horzLines: { color: "#8172532b" },
       },
       rightPriceScale: {
         borderColor: "#dcd3bf",
         scaleMargins: {
           top: contracts.length ? 0.16 : 0.09,
-          bottom: independence.length
-            ? volume
-              ? 0.48
-              : 0.38
-            : ban.length
-              ? volume
-                ? 0.43
-                : 0.34
-              : volume
-                ? 0.31
-                : 0.13,
+          bottom: volume ? 0.34 : 0.2,
         },
         minimumWidth: 55,
       },
@@ -297,7 +311,12 @@ export function Plot({
         fixLeftEdge: true,
         fixRightEdge: true,
       },
-      localization: { timeFormatter: (t: Time) => dayLabel(t, unit, period) },
+      localization: {
+        timeFormatter: (t: Time) => dayLabel(t, unit, period),
+        // The reserved volume and event area can extend the axis below zero.
+        tickmarksPriceFormatter: (values: number[]) =>
+          values.map((v) => (v < 0 ? "" : v.toFixed(2))),
+      },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: { color: "#908572", style: LineStyle.Dashed },
@@ -327,7 +346,7 @@ export function Plot({
     });
     baseline
       .priceScale()
-      .applyOptions({ scaleMargins: { top: 0.81, bottom: 0 } });
+      .applyOptions({ scaleMargins: { top: 1 - volumeFraction, bottom: 0 } });
     const at = new Map(rows.map((q, i) => [q.date, i]));
     baseline.setData(
       dates.map((time) => {
@@ -653,10 +672,15 @@ export function Plot({
         ))}
       </div>
       <div className="pin" ref={pin}>
-        <span>{dayLabel(rows[chosen].date, unit, period)}</span>
+        <span style={{ width: dateLabelWidth }}>
+          {dayLabel(rows[chosen].date, unit, period)}
+        </span>
       </div>
       {volume && (
-        <div className="volLabel">
+        <div
+          className="volLabel"
+          style={{ bottom: `calc(${volumeTop} + 25px)` }}
+        >
           {unit === "D" ? "거래량" : "확인 거래량 합계"}{" "}
           <b>{rows[chosen].volume?.toLocaleString() ?? "—"}</b> 석
         </div>

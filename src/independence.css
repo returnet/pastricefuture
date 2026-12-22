@@ -53,17 +53,6 @@
   font-size: 9px;
   line-height: 11px;
 }
-.plot:has(.ind-row) .volLabel {
-  bottom: calc(19% + 6px);
-}
-.eventkey:has(.taegeuk) {
-  flex-wrap: wrap;
-}
-.eventkey .taegeuk {
-  margin-left: 4px;
-  width: 18px;
-  height: 18px;
-}
 .ind-dialog[open] {
   display: flex;
   flex-direction: column;
