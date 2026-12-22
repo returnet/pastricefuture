@@ -457,7 +457,10 @@ test("거래량 지면을 요청할 때만 받고 거래일과 발행일을 분�
   await page.goto(site + "#1928-06-01-keijo-bars");
   await page.reload();
   await btn(page, "경성일보 · 전장").click();
-  await expect(page.locator(".volLabel")).toContainText("17,400 석");
+  // 6월 2일자 경성일보의 6월 1일 거래량은 一七와 二七 판독이 갈렸다.
+  await expect(page.locator(".volLabel")).toContainText("거래량 미확인");
+  await page.locator(".volume-proof summary").click();
+  await expect(page.locator(".volume-proof")).toContainText("거래량 판독 보류");
   const saved = page.waitForEvent("download");
   await btn(page, "시세 CSV 저장").click();
   const [head, ...rows] = readFileSync(await (await saved).path(), "utf8")
@@ -466,7 +469,10 @@ test("거래량 지면을 요청할 때만 받고 거래일과 발행일을 분�
     .map((r) => r.slice(1, -1).split('","'));
   expect(
     rows.find((r) => r[0] === "1928-06-01")![head.indexOf("거래량(석)")],
-  ).toBe("17400");
+  ).toBe("");
+  expect(
+    rows.find((r) => r[0] === "1928-06-02")![head.indexOf("거래량(석)")],
+  ).toBe("30300");
   await btn(page, "M · 월봉").click();
   const days = first.filter((q) => q.date.startsWith("1928-06"));
   const volumes = days.flatMap((q) => (q.volume == null ? [] : [q.volume]));

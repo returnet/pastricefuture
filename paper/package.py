@@ -77,6 +77,7 @@ for name in (
 ):
     inputs[name] = p / name
 for name in (
+    "volume-validation.csv",
     "panel-readings.csv",
     "panel-corrections.csv",
     "price-screen.csv",

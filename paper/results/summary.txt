@@ -1,15 +1,26 @@
+volume edits Counter({'keep': 559, 'correct': 54, 'hold': 21})
+volume validation before 72 634 11.36%
+volume validation after 31 634 4.89%
+volume outcomes Counter({'same': 603, 'held': 21, 'different': 9, 'unread': 1})
+조선신문 Counter({'same': 311, 'held': 3, 'different': 3})
+경성일보 Counter({'same': 292, 'held': 18, 'different': 6, 'unread': 1})
+extended readings 96 85
+post-validation revisions 3
 screened disagreements 810 Counter({'price': 101, 'volume': 44})
 follow-up 709 100 Counter({'direct': 36, 'abbreviated': 9})
 panel 4137 Counter({'abbreviated': 81, 'volume': 59, 'direct': 52, 'average': 1, 'withheld': 1})
+volume revisions and distinct entries 161 159
+fixed pairs Counter({'same': 222, 'different': 75, 'held': 20})
+shared volume corrections 14
 common sections 11140 162
-volume where 10 identical [486, 317, 230]
-matching Counter({None: 3314, 'aligned': 1391, 'opening': 289, 'price': 23, 'date': 5}) Counter({None: 3409, 'both': 751, 'chosen': 468, 'conflict': 267, 'keijo': 126, 'reread': 1})
+volume where 10 identical [486, 297, 222]
+matching Counter({None: 3314, 'aligned': 1391, 'opening': 289, 'price': 23, 'date': 5}) Counter({None: 3409, 'both': 743, 'chosen': 486, 'conflict': 255, 'keijo': 128, 'reread': 1})
 added, withheld 3819 124
-all [5022, 2432, 1240, 1350, 3447] Counter({('full', 'full'): 1868, ('point', 'point'): 1350, ('partial', 'partial'): 1005, ('partial', 'full'): 341, ('point', 'full'): 223, ('point', 'partial'): 131, ('full', 'partial'): 104})
-multiple [1391, 980, 390, 21, 1125] Counter({('full', 'full'): 550, ('partial', 'full'): 341, ('partial', 'partial'): 232, ('full', 'partial'): 104, ('point', 'full'): 89, ('point', 'partial'): 54, ('point', 'point'): 21})
+all [5022, 2432, 1240, 1350, 3459] Counter({('full', 'full'): 1868, ('point', 'point'): 1350, ('partial', 'partial'): 1005, ('partial', 'full'): 341, ('point', 'full'): 223, ('point', 'partial'): 131, ('full', 'partial'): 104})
+multiple [1391, 980, 390, 21, 1137] Counter({('full', 'full'): 550, ('partial', 'full'): 341, ('partial', 'partial'): 232, ('full', 'partial'): 104, ('point', 'full'): 89, ('point', 'partial'): 54, ('point', 'point'): 21})
 one [289, 137, 80, 72, 221] Counter({('point', 'full'): 134, ('point', 'partial'): 77, ('point', 'point'): 72, ('partial', 'partial'): 3, ('full', 'full'): 3})
-held price/volume Counter({'aligned': 211, 'opening': 57, 'price': 4, 'date': 1})
-reverted [5022, 2298, 1163, 1561, 3447]
+held price/volume Counter({'aligned': 199, 'opening': 57, 'price': 4, 'date': 1})
+reverted [5022, 2298, 1163, 1561, 3459]
 adjudication Counter({'reread_error': 41, 'unread_retained': 3, 'original_error': 2, 'both_error': 1}) Counter({'direct': 41, 'assisted': 6})
 blind Counter({('조선신문', 'same'): 67, ('경성일보', 'same'): 58, ('경성일보', 'different'): 26, ('조선신문', 'different'): 18, ('경성일보', 'unread'): 2, ('조선신문', 'unread'): 1})
 disagreement >=10 won 18
@@ -18,7 +29,7 @@ sample sources (original) 82
 sample sources (current) [86, 86, 83]
 date bootstrap, order 500 and 19500 0.6607142857142857 0.8165680473372781
 absolute differences Counter({1000: 16, 10: 5, 1: 4, 100: 3, 900: 2, 20: 2, 300: 2, 2: 1, 1001: 1, 980: 1, 200: 1, 42: 1, 990: 1, 40: 1, 21: 1, 3: 1, 1300: 1})
-coverage excluding opening [4733, 2295, 1160, 1278, 3226]
+coverage excluding opening [4733, 2295, 1160, 1278, 3238]
 price fields {'매일신보': 5491, '조선신문': 35828, '경성일보': 18824}
 start end 1918-09-07 1939-10-02
 sources 26858 6755 5022 5422
@@ -29,6 +40,6 @@ case % [['daily_last', '1919-03-05', '1919-03-17', 35.78, 31.76, -11.2353], ['da
 audit denominator 172 169
 audit brackets Counter({'below1': 16, '10': 16, '1_to_under10': 10, 'over10': 2})
 article basis Counter({'headline': 382, 'article': 10})
-combined candles with volume 2444
+combined candles with volume 2456
 status ['1926-07-16', '1927-02-13', '1935-02-08', '1935-06-20', '1935-07-22']
-verified 71723f8f3d13acb2
+verified 75b1e30b0bca8518

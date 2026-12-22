@@ -13,7 +13,7 @@ SNAP = HERE / "snapshot"
 SOURCE = SNAP if SNAP.exists() else HERE.parent / "public/data"
 OUT = HERE / "results"
 OUT.mkdir(exist_ok=True)
-VERSION = "71723f8f3d13acb2"
+VERSION = "75b1e30b0bca8518"
 BASE = "https://www.nl.go.kr/newspaper/detail.do?content_id="
 
 
@@ -80,6 +80,76 @@ def counts(pairs, field):
     return [len(pairs), len(both), sum(x == y for x, y in both)]
 
 
+def volume_audit(ledger, by, news):
+    """Keep the 317 original issue pairs, including every abstention."""
+    with (ledger / "volume-validation.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    checks = {r["id"]: r for r in rows}
+    assert len(rows) == len(checks) == 634
+    for column, count in (
+        ("screen_no", 634),
+        ("validation_no", 634),
+        ("context_no", 96),
+    ):
+        assert sorted(int(r[column]) for r in rows if r[column]) == list(
+            range(1, count + 1)
+        )
+    out = []
+    for r in rows:
+        key = r["id"]
+        q = by[key]
+        assert news[key][1:3] == [r["pub"], r["paper"]]
+        assert (q["hash"], q["volumeRect"]) == (
+            r["hash"],
+            list(map(int, r["rect"].split())),
+        )
+        assert r["released"] == str(q["volume"] or "") and r["before"].isdigit()
+        status = (
+            "hold"
+            if not r["after"]
+            else "keep"
+            if r["after"] == r["before"]
+            else "correct"
+        )
+        assert r["status"] == status and (status == "keep" or r["note"])
+        assert (q["volumeMethod"] == "pending") == (not r["released"])
+        if r["released"] != r["after"]:
+            assert r["followup"] and r["context_no"]
+            assert r["released"] == r["context_a"] == r["context_b"]
+        else:
+            assert not r["followup"]
+        if not r["after"]:
+            outcome = "held"
+        elif not r["validation"].isdigit():
+            outcome = "unread"
+        elif r["validation"] == r["after"]:
+            outcome = "same"
+        else:
+            outcome = "different"
+        if outcome != "same":
+            assert r["context_no"]
+        assert bool(r["context_no"]) == bool(r["context_a"]) == bool(r["context_b"])
+        out.append([key, r["pub"], r["paper"], status, outcome, BASE + key])
+    write("volume_audit", "id pub paper status outcome url", out)
+    print("volume edits", Counter(r["status"] for r in rows))
+    for col in ("before", "after"):
+        failed = sum(not r[col] or r[col] != r["validation"] for r in rows)
+        print("volume validation", col, failed, len(rows), f"{failed / len(rows):.2%}")
+    print("volume outcomes", Counter(r[4] for r in out))
+    for paper in ("조선신문", "경성일보"):
+        print(paper, Counter(r[4] for r in out if r[2] == paper))
+    focus = [r for r in rows if r["context_no"]]
+    print(
+        "extended readings",
+        len(focus),
+        sum(
+            r["context_a"].isdigit() and r["context_a"] == r["context_b"] for r in focus
+        ),
+    )
+    print("post-validation revisions", sum(r["released"] != r["after"] for r in rows))
+    return checks
+
+
 def main():
     data = read()
     news = {r[0]: r for r in data["news"]}
@@ -90,6 +160,12 @@ def main():
     raw = data["quotes"] + data["first"]
     by = {q["id"]: q for q in raw}
     ledger = HERE if SNAP.exists() else HERE.parent / "records"
+    validation = volume_audit(ledger, by, news)
+
+    def prior_volume(row):
+        item = validation.get(row["id"])
+        return int(item["before"]) if item else row["volume"]
+
     with (ledger / "print-corrections.csv").open() as f:
         changes = list(csv.DictReader(f))
     with (ledger / "price-flags-69b6301cb735fb8a.csv").open() as f:
@@ -101,7 +177,7 @@ def main():
         q = by[r["id"]]
         assert pub(q) == r["pub"] and q["hash"] == r["hash"]
         if r["field"] == "volume":
-            assert q["volume"] == int(r["after"])
+            assert prior_volume(q) == int(r["after"])
         else:
             assert (r["id"], r["contract"], r["step"], r["before"]) in flags
             col = (
@@ -160,7 +236,7 @@ def main():
         row = by[key]
         assert row["hash"] == r["hash"] and pub(row) == r["pub"]
         if r["field"] == "volume":
-            return row["volume"]
+            return prior_volume(row)
         col = (
             row["sessions"][int(k)]
             if "sessions" in row
@@ -206,6 +282,20 @@ def main():
     }
     assert len(cohorts["F"]) == 418 and len({c[0] for c in cohorts["F"]}) == 120
     print("panel", len(reads), Counter(r["field"] for r in panel))
+    # Count unique source cells separately from the number of editorial actions.
+    previous_ids = [r["id"] for r in changes + panel if r["field"] == "volume"]
+    revised_ids = (
+        previous_ids
+        + ["CNTS-00109398542"]
+        + [
+            k
+            for k, r in validation.items()
+            if r["released"] and r["released"] != r["before"]
+        ]
+    )
+    print(
+        "volume revisions and distinct entries", len(revised_ids), len(set(revised_ids))
+    )
     c = {pub(q): q for q in data["quotes"] if q.get("sessions")}
     k = {pub(q): q for q in data["first"]}
     merged = data["merged"]
@@ -239,6 +329,38 @@ def main():
             ["first_section", *counts(pairs, first)],
             ["volume", *counts(pairs, lambda r: r["volume"])],
         ],
+    )
+    frozen = [
+        (a, b)
+        for a, b in pairs
+        if len(a["sections"]) == 10
+        and a["sections"] == b["sections"]
+        and None not in a["sections"]
+        and prior_volume(a)
+        and prior_volume(b)
+    ]
+    assert len(frozen) == 317 and {r["id"] for pair in frozen for r in pair} == set(
+        validation
+    )
+    assert sum(prior_volume(a) != prior_volume(b) for a, b in frozen) == 87
+    print(
+        "fixed pairs",
+        Counter(
+            "held"
+            if not a["volume"] or not b["volume"]
+            else "same"
+            if a["volume"] == b["volume"]
+            else "different"
+            for a, b in frozen
+        ),
+    )
+    print(
+        "shared volume corrections",
+        sum(
+            prior_volume(a) == prior_volume(b)
+            and all(validation[r["id"]]["status"] == "correct" for r in (a, b))
+            for a, b in frozen
+        ),
     )
     comp = []
     for a, b in pairs:

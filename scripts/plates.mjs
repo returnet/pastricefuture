@@ -45,7 +45,9 @@ export function plates() {
       !Number.isInteger(cell) ||
       cell < 0 ||
       cell >= 600 ||
-      row.volume == null
+      (row.volumeMethod === "pending"
+        ? row.volume !== null
+        : !Number.isSafeInteger(row.volume) || row.volume <= 0)
     )
       throw Error("Invalid volume proof " + row.id);
     sheets.add(sheet);

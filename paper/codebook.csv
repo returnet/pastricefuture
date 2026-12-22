@@ -9,7 +9,7 @@ sessions,배열,조선신문 당한·중한·선한 순. 각 행은 절 순서
 sections,배열,선택한 가격열의 절별 수치. 첫 원소가 제1절
 reported,배열,신문에 인쇄된 시가·고가·저가·종가 순서. 1921.09.01 고가는 저가와 모순되어 결측 처리
 ticks,배열,매일신보 장입가격 또는 조선신문 월물별 마지막 판독가 등. 원계열마다 의미가 다름
-volume,정수,"출처 표의 거래량, 석. 통합 행에서는 채택량"
+volume,정수,"출처 표의 거래량, 석. 통합 행에서는 채택량. volumeMethod가 pending이면 원지면 판독 보류로 결측"
 match,코드,"aligned 복수 절, opening 제1절만 일치. date·price는 각각 날짜·가격 대조 보류"
 added / disputed,정수 배열,조선신문에서 보완한 절 / 두 값이 달라 보류한 절. 1부터 시작
 turnover,코드,"both 일치, chosen 조선신문, keijo 경성일보, reread 재판독, conflict 충돌"
