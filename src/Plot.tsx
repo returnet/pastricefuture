@@ -526,13 +526,16 @@ export function Plot({
       scale.setVisibleLogicalRange(lastRange.current.range);
     else scale.fitContent();
     scale.subscribeVisibleLogicalRangeChange(position);
+    let frame = requestAnimationFrame(position);
     let prevWidth = scale.width();
     scale.subscribeSizeChange((width) => {
       if (width !== prevWidth) {
         prevWidth = width;
         scale.fitContent();
       }
-      position();
+      // fitContent changes coordinates on the chart's next paint.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(position);
     });
     api.subscribeClick((p) => {
       if (p.logical == null) return;
@@ -563,7 +566,6 @@ export function Plot({
         }
       }
     });
-    const frame = requestAnimationFrame(position);
     return () => {
       cancelAnimationFrame(frame);
       const range = scale.getVisibleLogicalRange();

@@ -128,8 +128,8 @@ footer,
 header {
   background: var(--grain), #faf6ea;
   border-bottom: 3px double var(--rule);
-  min-height: 64px;
-  padding: 0 3.5%;
+  min-height: 54px;
+  padding: 0 20px;
   gap: 50px;
 }
 h1,
@@ -156,7 +156,7 @@ h1,
 }
 nav,
 .sidetabs {
-  height: 64px;
+  height: 52px;
   gap: 24px;
 }
 nav button,
@@ -194,8 +194,7 @@ nav button:hover,
 .dark:hover:not(:disabled) {
   background: #524b40;
 }
-main,
-footer {
+main:not(.desk) {
   width: 93%;
   max-width: 1620px;
   margin: 0 auto;
@@ -221,10 +220,9 @@ dialog {
 .desk {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(326px, 27vw, 412px);
-  margin-top: 22px;
-  border: 1px solid var(--edge);
-  border-radius: 7px;
-  overflow: hidden;
+  flex: 1 0 auto;
+  width: 100%;
+  box-shadow: none;
 }
 .market {
   display: flex;
@@ -342,8 +340,6 @@ h1 {
 .tools {
   padding: 8px 24px;
   gap: 9px;
-  border-block: 1px solid var(--line);
-  background: var(--wash);
   font-size: 13px;
 }
 .tools > button {
@@ -404,11 +400,14 @@ i {
   box-shadow: inset 0 0 0 1px var(--edge);
 }
 .plot {
-  min-height: 345px;
-  height: clamp(350px, 46vh, 690px);
+  min-height: 340px;
+  min-width: min(320px, 100%);
   flex: 1 0 auto;
   position: relative;
-  margin: 0 12px 0 18px;
+  margin: 0;
+  /* Keep the previous canvas and marker coordinates inside the new
+     viewport until the chart's resize observer finishes its frame. */
+  overflow: clip;
   isolation: isolate;
 }
 .canvas {
@@ -694,7 +693,8 @@ aside {
   margin: 12px 8px;
 }
 footer {
-  padding: 15px 0 21px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
   color: var(--sub);
   font-size: 11px;
   gap: 8px;
@@ -814,8 +814,7 @@ dialog::backdrop {
   margin: 20vh 20px;
 }
 @media (max-width: 1020px) {
-  main,
-  footer {
+  main:not(.desk) {
     width: 96%;
   }
   header {
@@ -824,7 +823,6 @@ dialog::backdrop {
   }
   .desk {
     grid-template-columns: minmax(0, 1fr) 308px;
-    margin-top: 14px;
   }
   .proof {
     padding: 15px;
@@ -892,16 +890,16 @@ dialog::backdrop {
   .desk {
     display: block;
   }
-  .market {
-    border-bottom: 6px solid var(--line);
+  .desk > .market {
+    min-height: calc(100dvh - 84px);
+    border-bottom: 3px double var(--rule);
   }
   aside {
     border: 0;
   }
   .plot {
     min-height: 280px;
-    height: 39vh;
-    margin-inline: 8px;
+    flex-basis: 39vh;
   }
   .proof,
   .sidehead {
@@ -914,7 +912,7 @@ dialog::backdrop {
   header {
     flex-wrap: wrap;
     gap: 0;
-    padding: 12px 4% 0;
+    padding: 6px 4% 0;
   }
   .brand {
     font-size: 20px;
@@ -933,7 +931,7 @@ dialog::backdrop {
     padding: 8px 12px;
   }
   nav {
-    height: 46px;
+    height: 40px;
     order: 3;
     width: 100%;
     gap: 22px;
@@ -941,13 +939,8 @@ dialog::backdrop {
   nav button {
     font-size: 13px;
   }
-  .desk,
   .archive {
     margin-top: 10px;
-  }
-  footer {
-    padding: 14px 6px;
-    line-height: 1.5;
   }
   .archive {
     padding: 18px;
@@ -997,7 +990,7 @@ dialog::backdrop {
   .heading {
     position: relative;
     display: block;
-    padding: 15px 14px 11px;
+    padding: 9px 14px 6px;
   }
   .rightDate {
     position: absolute;
@@ -1012,7 +1005,7 @@ dialog::backdrop {
     gap: 5px;
   }
   .title {
-    margin: 10px 0 1px;
+    margin: 7px 0 1px;
     gap: 4px;
   }
   .title h1 {
@@ -1041,7 +1034,7 @@ dialog::backdrop {
     width: 18px;
   }
   .tools {
-    padding: 8px 9px;
+    padding: 3px 9px;
     gap: 3px;
   }
   .tools > button {
@@ -1068,7 +1061,7 @@ dialog::backdrop {
     font-size: 10px;
   }
   .timebar {
-    padding: 14px 12px;
+    padding: 7px 12px;
     gap: 6px;
   }
   .footnote {
@@ -1079,7 +1072,7 @@ dialog::backdrop {
     right: 56px;
   }
   .plot {
-    height: max(312px, 36vh);
+    flex-basis: max(312px, 36vh);
   }
   .sidehead {
     padding-top: 17px;
@@ -1131,7 +1124,7 @@ dialog::backdrop {
   .legend.bars {
     gap: 7px;
     font-size: 11px;
-    padding: 12px;
+    padding: 7px 12px;
   }
   .legend.bars small {
     font-size: 10px;
@@ -1174,7 +1167,6 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 4px;
-  border-top: 1px solid var(--line);
   padding: 6px 24px;
   color: #504b43;
   font-size: 13px;
@@ -1324,13 +1316,9 @@ dialog::backdrop {
 .kind [aria-pressed="true"] {
   background: var(--pressed);
 }
-.gridtable {
-  max-height: 740px;
-  overflow: auto;
-}
 @media (max-width: 800px) {
   .range {
-    padding: 6px 9px;
+    padding: 3px 9px;
   }
   .event-list {
     padding: 0 16px 16px;
@@ -1437,7 +1425,7 @@ dialog::backdrop {
 }
 @media (max-width: 600px) {
   .feeds {
-    padding: 0 12px 11px;
+    padding: 0 12px 5px;
   }
   .feeds button {
     font-size: 12px;
@@ -1548,7 +1536,7 @@ dialog::backdrop {
     width: 0;
   }
   .bucket-info {
-    padding: 10px 12px 0;
+    padding: 6px 12px 0;
   }
 }
 @media (min-width: 801px) and (max-width: 930px) {
@@ -1574,24 +1562,33 @@ dialog::backdrop {
   }
 }
 
-/* Keep space for price bars when several event rows share a narrow plot. */
-.plot:has(.volLabel) {
-  min-height: 340px;
+/* On phones stacked event markers need extra room above volume. */
+@media (max-width: 800px) {
+  .plot:has(.volLabel) {
+    min-height: 340px;
+  }
+  .plot:has(.volLabel):is(:has(.ban-row), :has(.ind-row)) {
+    min-height: 352px;
+  }
+  .plot:has(.volLabel):has(.ban-row):has(.ind-row) {
+    min-height: 364px;
+  }
 }
-.plot:has(.volLabel):is(:has(.ban-row), :has(.ind-row)) {
-  min-height: 388px;
+.license-body {
+  padding: 20px clamp(14px, 4vw, 26px) 22px;
+  line-height: 1.65;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
-.plot:has(.volLabel):has(.ban-row):has(.ind-row) {
-  min-height: 436px;
+.license-dialog .modalhead {
+  z-index: 1;
 }
-
+.license-body footer a {
+  text-decoration: underline;
+}
 .research-note {
-  width: 93%;
-  max-width: 1620px;
-  margin: 0 auto 30px;
-  padding: 18px 0;
-  border-top: 3px double var(--rule);
-  font-size: 13px;
+  margin-bottom: 18px;
+  font-size: 14px;
   line-height: 1.75;
   color: var(--sub);
   word-break: keep-all;
@@ -1625,7 +1622,10 @@ dialog::backdrop {
   border-left: 3px solid var(--red);
   background: var(--wash);
   padding: 10px 14px;
-  margin-block: 12px;
+  margin-bottom: 18px;
+}
+.source-policy p + p {
+  margin-top: 7px;
 }
 .source-policy strong {
   color: var(--ink);
@@ -1707,4 +1707,268 @@ dialog::backdrop {
   content: "◇";
   color: #995d16;
   margin-right: 2px;
+}
+
+/* The chart sets the page height. Long evidence and price lists scroll independently. */
+#root:has(> .desk) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.desk > aside {
+  display: flex;
+  flex-direction: column;
+}
+.side-scroll {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+.side-scroll:focus-visible,
+.tools:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.gridtable > div {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--grain), #faf6ea;
+}
+.chart-controls {
+  min-width: 0;
+  border-block: 1px solid var(--line);
+  background: var(--wash);
+}
+.chart-controls .tools {
+  border-top: 1px solid var(--line);
+}
+.tools {
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  overscroll-behavior-x: contain;
+}
+.tools > * {
+  flex: none;
+}
+.tools button:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (min-width: 801px) {
+  .desk {
+    --gutter: clamp(12px, 1.4vw, 24px);
+  }
+  .desk > aside {
+    contain: size;
+    min-height: 0;
+  }
+  .desk > aside > :not(.side-scroll) {
+    flex: none;
+  }
+  .side-scroll {
+    flex: 1 1 0;
+    overscroll-behavior-y: contain;
+  }
+  .sidehead {
+    padding: 15px var(--gutter) 5px;
+  }
+  .sidetabs {
+    padding-inline: var(--gutter);
+    height: 38px;
+  }
+  .proof {
+    padding: 12px var(--gutter) 18px;
+  }
+  .paper {
+    margin-bottom: 8px;
+  }
+  .heading {
+    padding: 10px var(--gutter) 8px;
+  }
+  .title {
+    margin: 4px 0 0;
+  }
+  .quote strong {
+    font-size: clamp(31px, 2.7vw, 40px);
+  }
+  .feeds {
+    flex-wrap: wrap;
+    padding: 0 var(--gutter) 8px;
+  }
+  .range,
+  .tools {
+    padding: 4px var(--gutter);
+  }
+  .legend.primary,
+  .legend.bars,
+  .legend {
+    padding: 5px var(--gutter);
+    min-height: 38px;
+  }
+  .bucket-info {
+    padding: 5px var(--gutter) 0;
+  }
+  .timebar {
+    padding: 8px var(--gutter);
+  }
+  .footnote {
+    padding: 6px var(--gutter);
+    line-height: 1.5;
+  }
+  .eventkey {
+    margin-bottom: 4px;
+  }
+  .footnote > div {
+    max-height: 3em;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .tools {
+    padding-inline: 10px;
+  }
+  .tools > button {
+    padding-inline: 7px;
+  }
+  .legend {
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 960px) {
+  .heading h1 {
+    white-space: nowrap;
+  }
+  .heading .title span {
+    word-break: keep-all;
+  }
+  .heading > div:first-child {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0 clamp(12px, 1.4vw, 24px);
+  }
+  .heading .quote {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+@media (min-width: 960px), (min-width: 801px) and (max-height: 760px) {
+  .chart-controls {
+    display: flex;
+    align-items: center;
+  }
+  .chart-controls select {
+    width: clamp(120px, 10vw, 180px);
+    text-overflow: ellipsis;
+  }
+  .chart-controls .range {
+    flex: 1 0 auto;
+  }
+  .chart-controls .tools {
+    min-width: 0;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+@media (min-width: 960px) and (max-width: 1110px) {
+  .heading .title {
+    gap: 5px;
+  }
+  .heading .title span {
+    font-size: 12px;
+  }
+  .heading .quote span {
+    font-size: 12px;
+    margin-left: 3px;
+  }
+  .heading .step strong {
+    min-width: 80px;
+  }
+}
+@media (min-width: 801px) and (max-height: 800px) {
+  header {
+    min-height: 48px;
+  }
+  header nav {
+    height: 46px;
+  }
+  .heading {
+    padding-block: 6px;
+  }
+  .feeds {
+    padding-bottom: 5px;
+  }
+  .chart-controls > div {
+    padding-block: 2px;
+  }
+  .timebar {
+    padding-block: 5px;
+  }
+  .footnote {
+    padding-block: 4px;
+  }
+}
+@media (min-width: 801px) and (max-width: 959px) {
+  .chart-controls .range {
+    flex: 1 0 74%;
+    min-width: 370px;
+    flex-wrap: nowrap;
+    gap: 2px;
+    padding-inline: 6px;
+  }
+  .chart-controls select {
+    min-width: 0;
+    width: 0;
+    flex: 1;
+  }
+  .chart-controls .range button {
+    white-space: nowrap;
+  }
+  .chart-controls .range .intervals {
+    margin-right: 0;
+  }
+  .chart-controls .range .intervals button {
+    width: 23px;
+  }
+  .heading .title {
+    margin-block: 1px;
+  }
+  .heading .quote strong {
+    font-size: 27px;
+  }
+  .feeds button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .legend.bars {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .legend.bars small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 800px) {
+  .side-scroll {
+    max-height: 80dvh;
+  }
+  nav {
+    justify-content: space-between;
+    gap: 4px;
+  }
+}
+@media (max-width: 410px) {
+  nav button svg {
+    display: none;
+  }
+  .tools > button {
+    padding-inline: 8px;
+  }
+  .tools button {
+    min-height: 34px;
+  }
 }

@@ -29,6 +29,7 @@ import {
   ChartNoAxesColumn,
   ChartScatter,
   BookOpenText,
+  ScrollText,
   Info,
   X,
   Play,
@@ -156,7 +157,7 @@ type Panel =
   | { kind: "contracts"; items: ContractDate[] }
   | { kind: "ban"; keys: string[] }
   | { kind: "events"; day: string }
-  | { kind: "image" | "about" }
+  | { kind: "image" | "about" | "license" }
   | null;
 
 const panelInfo = {
@@ -164,6 +165,7 @@ const panelInfo = {
   contracts: ["contract-dialog", "만기와 월물 전환"],
   ban: ["ban-dialog", "미두왕 반복창"],
   about: ["guide-dialog", "자료 안내"],
+  license: ["license-dialog", "출처 및 라이선스"],
   events: [],
   image: [],
 } as const;
@@ -263,6 +265,20 @@ function App({ data }: { data: Dataset }) {
     setPanel(next);
   }
   const [tab, detail] = useState("근거 지면");
+  const sideScroll = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const pane = sideScroll.current;
+    if (!pane || tab !== "가격표") return;
+    const selected = pane.querySelector<HTMLElement>(
+      '.gridtable [aria-pressed="true"]',
+    );
+    if (!selected) return;
+    const box = pane.getBoundingClientRect();
+    const row = selected.getBoundingClientRect();
+    if (row.bottom > box.bottom || row.top < box.top + row.height)
+      pane.scrollTop +=
+        row.top - box.top - (pane.clientHeight - row.height) / 2;
+  }, [tab, group, archive, reading]);
   const byId = useMemo(() => new Map(news.map((a) => [a[0], a])), [news]);
   const row = group.source,
     article = byId.get(row.id)!;
@@ -548,6 +564,7 @@ function App({ data }: { data: Dataset }) {
         e.altKey ||
         e.metaKey ||
         e.ctrlKey ||
+        (e.target instanceof Element && e.target.matches(".tools")) ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLSelectElement
       )
@@ -647,13 +664,11 @@ function App({ data }: { data: Dataset }) {
             신문 이벤트
           </button>
           <button
-            className={reading ? "on" : ""}
-            onClick={() =>
-              openReading(reading || storyFor(row.id)?.slug || stories[0].slug)
-            }
+            aria-haspopup="dialog"
+            onClick={() => openPanel({ kind: "license" })}
           >
-            <BookMarked />
-            미두 읽기
+            <ScrollText />
+            라이선스
           </button>
         </nav>
         <div className="actions">
@@ -811,145 +826,153 @@ function App({ data }: { data: Dataset }) {
                 </div>
               </div>
             )}
-            <div className="range">
-              <div className="intervals" role="group" aria-label="차트 주기">
-                {(Object.keys(intervals) as Interval[]).map((k) => (
-                  <button
-                    key={k}
-                    aria-pressed={unit === k}
-                    title={intervals[k]}
-                    aria-label={k + " · " + intervals[k]}
-                    onClick={() => changeUnit(k)}
-                  >
-                    {k}
-                  </button>
-                ))}
+            <div className="chart-controls">
+              <div className="range">
+                <div className="intervals" role="group" aria-label="차트 주기">
+                  {(Object.keys(intervals) as Interval[]).map((k) => (
+                    <button
+                      key={k}
+                      aria-pressed={unit === k}
+                      title={intervals[k]}
+                      aria-label={k + " · " + intervals[k]}
+                      onClick={() => changeUnit(k)}
+                    >
+                      {k}
+                    </button>
+                  ))}
+                </div>
+                {unit === "Y" ? (
+                  <span className="year-range">전체 기간</span>
+                ) : (
+                  <>
+                    <button
+                      aria-label={daily ? "이전 월" : "이전 연도"}
+                      disabled={periods.indexOf(period) <= 0}
+                      onClick={() =>
+                        changePeriod(periods[periods.indexOf(period) - 1])
+                      }
+                    >
+                      <ChevronLeft />
+                    </button>
+                    <select
+                      aria-label="차트 조회 기간"
+                      value={period}
+                      onChange={(e) => changePeriod(e.target.value)}
+                    >
+                      {!daily
+                        ? periods.map((p) => (
+                            <option value={p} key={p}>
+                              {p}년{unit === "W" ? " · 주별" : " · 월별"}
+                            </option>
+                          ))
+                        : [false, true].map((b) => (
+                            <optgroup
+                              key={String(b)}
+                              label={
+                                b
+                                  ? "조선신문 · 발행일"
+                                  : first
+                                    ? "경성일보 · 거래일"
+                                    : "매일신보 · 거래일"
+                              }
+                            >
+                              {periods
+                                .filter((p) => publicationMonths.has(p) === b)
+                                .map((p) => (
+                                  <option key={p} value={p}>
+                                    {p === haltPeriod
+                                      ? "1919년 3~6월 · 거래소 휴회"
+                                      : p.replace("-", "년 ") + "월"}
+                                  </option>
+                                ))}
+                            </optgroup>
+                          ))}
+                      <option value="">전체 기간</option>
+                    </select>
+                    <button
+                      aria-label={daily ? "다음 월" : "다음 연도"}
+                      disabled={!period || period === periods.at(-1)}
+                      onClick={() =>
+                        changePeriod(periods[periods.indexOf(period) + 1])
+                      }
+                    >
+                      <ChevronRight />
+                    </button>
+                  </>
+                )}
+                <button
+                  className="event-switch"
+                  aria-pressed={eventsOn}
+                  onClick={() => toggle(!eventsOn)}
+                >
+                  <i />
+                  이벤트 {eventsOn ? markers.length : "끔"}
+                </button>
+                <button className="all-events" onClick={() => eventModal("")}>
+                  목록
+                </button>
               </div>
-              {unit === "Y" ? (
-                <span className="year-range">전체 기간</span>
-              ) : (
-                <>
-                  <button
-                    aria-label={daily ? "이전 월" : "이전 연도"}
-                    disabled={periods.indexOf(period) <= 0}
-                    onClick={() =>
-                      changePeriod(periods[periods.indexOf(period) - 1])
-                    }
-                  >
-                    <ChevronLeft />
-                  </button>
-                  <select
-                    aria-label="차트 조회 기간"
-                    value={period}
-                    onChange={(e) => changePeriod(e.target.value)}
-                  >
-                    {!daily
-                      ? periods.map((p) => (
-                          <option value={p} key={p}>
-                            {p}년{unit === "W" ? " · 주별" : " · 월별"}
-                          </option>
-                        ))
-                      : [false, true].map((b) => (
-                          <optgroup
-                            key={String(b)}
-                            label={
-                              b
-                                ? "조선신문 · 발행일"
-                                : first
-                                  ? "경성일보 · 거래일"
-                                  : "매일신보 · 거래일"
-                            }
-                          >
-                            {periods
-                              .filter((p) => publicationMonths.has(p) === b)
-                              .map((p) => (
-                                <option key={p} value={p}>
-                                  {p === haltPeriod
-                                    ? "1919년 3~6월 · 거래소 휴회"
-                                    : p.replace("-", "년 ") + "월"}
-                                </option>
-                              ))}
-                          </optgroup>
-                        ))}
-                    <option value="">전체 기간</option>
-                  </select>
-                  <button
-                    aria-label={daily ? "다음 월" : "다음 연도"}
-                    disabled={!period || period === periods.at(-1)}
-                    onClick={() =>
-                      changePeriod(periods[periods.indexOf(period) + 1])
-                    }
-                  >
-                    <ChevronRight />
-                  </button>
-                </>
-              )}
-              <button
-                className="event-switch"
-                aria-pressed={eventsOn}
-                onClick={() => toggle(!eventsOn)}
+              <div
+                ref={scrollIndicators}
+                className="tools"
+                role="region"
+                aria-label="차트 지표"
+                tabIndex={0}
               >
-                <i />
-                이벤트 {eventsOn ? markers.length : "끔"}
-              </button>
-              <button className="all-events" onClick={() => eventModal("")}>
-                목록
-              </button>
-            </div>
-            <div className="tools">
-              <div className="segment">
-                {chartModes.map(([key, name, Icon]) => (
-                  <button
-                    key={key}
-                    title={
-                      key === "bars"
-                        ? daily
-                          ? "전장 절별 가격 캔들"
-                          : intervals[unit] + " 관측 가격 캔들"
-                        : name
-                    }
-                    aria-label={name}
-                    aria-pressed={mode === key}
-                    onClick={() => {
-                      setMode(key);
-                      if (key === "bars") setCompareMonths(false);
-                    }}
-                  >
-                    <Icon />
-                  </button>
-                ))}
+                <div className="segment">
+                  {chartModes.map(([key, name, Icon]) => (
+                    <button
+                      key={key}
+                      title={
+                        key === "bars"
+                          ? daily
+                            ? "전장 절별 가격 캔들"
+                            : intervals[unit] + " 관측 가격 캔들"
+                          : name
+                      }
+                      aria-label={name}
+                      aria-pressed={mode === key}
+                      onClick={() => {
+                        setMode(key);
+                        if (key === "bars") setCompareMonths(false);
+                      }}
+                    >
+                      <Icon />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  aria-pressed={ma}
+                  disabled={!single && !shown[2]}
+                  onClick={() => avg(!ma)}
+                  title={
+                    !daily
+                      ? "연속된 " + intervals[unit] + " 3개의 이동평균"
+                      : single
+                        ? "마지막 관측가 3개의 이동평균"
+                        : "선한 시세 3개의 이동평균"
+                  }
+                >
+                  <ChartSpline />
+                  이동평균
+                </button>
+                <button
+                  aria-pressed={useVolume}
+                  disabled={!hasVolume}
+                  onClick={() => vol(!volume)}
+                >
+                  <ChartNoAxesColumn />
+                  거래량
+                </button>
+                <button
+                  className="replay"
+                  aria-pressed={replay}
+                  onClick={timeline}
+                >
+                  <Play size={15} />
+                  {replay ? "재생 종료" : "리플레이"}
+                </button>
               </div>
-              <button
-                aria-pressed={ma}
-                disabled={!single && !shown[2]}
-                onClick={() => avg(!ma)}
-                title={
-                  !daily
-                    ? "연속된 " + intervals[unit] + " 3개의 이동평균"
-                    : single
-                      ? "마지막 관측가 3개의 이동평균"
-                      : "선한 시세 3개의 이동평균"
-                }
-              >
-                <ChartSpline />
-                이동평균
-              </button>
-              <button
-                aria-pressed={useVolume}
-                disabled={!hasVolume}
-                onClick={() => vol(!volume)}
-              >
-                <ChartNoAxesColumn />
-                거래량
-              </button>
-              <button
-                className="replay"
-                aria-pressed={replay}
-                onClick={timeline}
-              >
-                <Play size={15} />
-                {replay ? "재생 종료" : "리플레이"}
-              </button>
             </div>
             {!daily && (
               <div className="bucket-info">
@@ -1222,295 +1245,299 @@ function App({ data }: { data: Dataset }) {
                 </button>
               ))}
             </div>
-            {!daily && (
-              <details key={group.date} className="bucket-sources">
-                <summary>
-                  일별 근거 {group.members.length}건 · {pretty(row.date)} 기준
-                </summary>
-                <div>
-                  {group.members.map((q) => (
-                    <button
-                      key={q.id}
-                      onClick={() => switchSeries(first, q.date)}
-                    >
-                      {pretty(q.date)} · 일봉 보기
-                    </button>
-                  ))}
-                </div>
-              </details>
-            )}
-            {tab === "근거 지면" ? (
-              <div className="proof">
-                <div className="paper">
-                  <strong>{article[2]}</strong>
-                  <span>
-                    {pretty(article[1])} 발행 · {article[3].split(" ")[0]}
-                  </span>
-                </div>
-                <button
-                  className="scan"
-                  aria-label="지면 확대"
-                  onClick={() => {
-                    openPanel({ kind: "image" });
-                  }}
-                >
-                  <PlateImage
-                    alt={row.date + " 가격표 원문"}
-                    key={row.id}
-                    path={row.image}
-                  />
-                  <span>
-                    <Expand size={17} />
-                  </span>
-                </button>
-                <SourceCredit />
-                <div className="reading">
-                  <div className="date">
-                    <strong>
-                      {pretty(row.date)} {bulletin ? "발행" : "전장"}
-                    </strong>
-                    <span>
-                      {report
-                        ? singlePrint
-                          ? "先限 · 寄"
-                          : "初付 · 高價 · 低價 · 止價"
-                        : first
-                          ? "先限"
-                          : average
-                            ? "平均價格"
-                            : bulletin
-                              ? single
-                                ? "先限"
-                                : "월물별"
-                              : single
-                                ? "公定價格"
-                                : "帳入價格"}
-                    </span>
-                  </div>
-                  {report
-                    ? report.map((v, j) =>
-                        v === null ? null : (
-                          <div
-                            key={j}
-                            aria-current={daily && j === (singlePrint ? 0 : 3)}
-                          >
-                            {["시가", "고가", "저가", "종가"][j]}
-                            <span>
-                              {singlePrint
-                                ? "선한 제1절"
-                                : row.kind === "reopen"
-                                  ? "시황 기사"
-                                  : "전장 표"}
-                            </span>
-                            <b>{price(v)}원</b>
-                          </div>
-                        ),
-                      )
-                    : single
-                      ? row.sections.map((v, k) => (
-                          <div
-                            key={k}
-                            aria-current={daily && k + 1 === last?.step}
-                          >
-                            제{k + 1}절
-                            <span title={row.readings?.[k + 3] ?? undefined}>
-                              {v === null
-                                ? "판독 보류"
-                                : !bar && k + 1 === last?.step
-                                  ? "● 차트 표시"
-                                  : row.recovered?.["2"]?.includes(k + 1)
-                                    ? "재판독"
-                                    : ""}
-                              {row.abbreviated?.includes(k + 1) &&
-                                " 원 단위 생략"}
-                              {row.status?.[k + 3] === "unit_context"
-                                ? " 단위 복원 *"
-                                : ""}
-                            </span>
-                            <b>
-                              {price(v)}
-                              {v == null ? "" : "원"}
-                            </b>
-                          </div>
-                        ))
-                      : [0, 1, 2].map((k) => (
-                          <div
-                            key={k}
-                            aria-current={
-                              daily && k === kActive && row.ticks[k] !== null
-                            }
-                          >
-                            <i style={{ background: colors[k] }} />
-                            {names[k]}
-                            <span title={row.readings?.[k] ?? undefined}>
-                              {row.raw[k] || "미기재"}
-                              {row.status?.[k] === "unit_context" ? " *" : ""}
-                            </span>
-                            <b>
-                              {price(row.ticks[k])}
-                              {row.ticks[k] != null ? "원" : ""}
-                            </b>
-                          </div>
-                        ))}
+            <div
+              className="side-scroll"
+              ref={sideScroll}
+              key={tab}
+              role="region"
+              aria-label={tab + " 내용"}
+              tabIndex={0}
+            >
+              {!daily && (
+                <details key={group.date} className="bucket-sources">
+                  <summary>
+                    일별 근거 {group.members.length}건 · {pretty(row.date)} 기준
+                  </summary>
                   <div>
-                    <span>거래량</span>
-                    <b>{row.volume?.toLocaleString() ?? "—"} 석</b>
-                  </div>
-                </div>
-                {row.sessions && (
-                  <details className="extra-series">
-                    <summary>월물별 절 가격 전체 보기</summary>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>절</th>
-                          {names.map((n) => (
-                            <th key={n}>{n}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {row.sections.map((_, j) => (
-                          <tr key={j}>
-                            <td>{j + 1}</td>
-                            {row.sessions!.map((s, k) => (
-                              <td key={k}>{price(s[j])}</td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </details>
-                )}
-                {row.other && (
-                  <a
-                    className="source"
-                    href={original(row.other)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {pretty(row.trade!)} 경성일보 대조 <ExternalLink />
-                  </a>
-                )}
-                <p className="unitnote">
-                  당시 1원(圓) = 100전(錢)
-                  {priceOnSheet !== null
-                    ? " · " +
-                      Math.floor(priceOnSheet / 1000) +
-                      "원 " +
-                      Math.round((priceOnSheet % 1000) / 10) +
-                      "전"
-                    : ""}
-                </p>
-                {row.status?.includes("unit_context") && (
-                  <p className="unitnote">
-                    * 일부 단위를 같은 표와 전후 시세로 복원했습니다.
-                  </p>
-                )}
-                <a
-                  className="source"
-                  target="_blank"
-                  rel="noreferrer"
-                  href={original(row.id)}
-                >
-                  신문아카이브 원문 열기 <ExternalLink />
-                </a>
-                {!replay && storyFor(row.id) && (
-                  <button
-                    className="read-here"
-                    onClick={() => openReading(storyFor(row.id)!.slug)}
-                  >
-                    <BookMarked /> {storyFor(row.id)!.short} 읽기
-                  </button>
-                )}
-                {notes.length > 0 && (
-                  <div className="notes">
-                    <strong>같은 지면의 시황 · {pretty(notes[0].date)}</strong>
-                    {notes.map((n) => (
-                      <p key={n.section + n.contract}>
-                        {n.section} {n.contract} ·{" "}
-                        {n.ticks === null
-                          ? "거래 불성립"
-                          : price(n.ticks) + "원"}{" "}
-                        <small>{n.raw}</small>
-                      </p>
+                    {group.members.map((q) => (
+                      <button
+                        key={q.id}
+                        onClick={() => switchSeries(first, q.date)}
+                      >
+                        {pretty(q.date)} · 일봉 보기
+                      </button>
                     ))}
                   </div>
-                )}
-              </div>
-            ) : !daily ? (
-              <PeriodTable
-                groups={visibleGroups}
-                unit={unit}
-                candles={candles}
-                single={single}
-                selected={i}
-                select={nav}
-              />
-            ) : (
-              <div
-                className={
-                  !candles && single
-                    ? "gridtable compact"
-                    : candles
-                      ? "gridtable ohlc"
-                      : "gridtable"
-                }
-              >
-                <div>
-                  <span>{bulletin ? "발행일" : "거래일"}</span>
-                  {(!candles && single
-                    ? ["가격(원)"]
-                    : candles
-                      ? ["첫", "고", "저", "끝"]
-                      : names
-                  ).map((n) => (
-                    <span key={n}>{n}</span>
-                  ))}
-                </div>
-                {visible.map((q, j) => (
+                </details>
+              )}
+              {tab === "근거 지면" ? (
+                <div className="proof">
+                  <div className="paper">
+                    <strong>{article[2]}</strong>
+                    <span>
+                      {pretty(article[1])} 발행 · {article[3].split(" ")[0]}
+                    </span>
+                  </div>
                   <button
-                    aria-pressed={i === j}
-                    key={q.date}
-                    data-partial={
-                      candles && visibleGroups[j].bar && partialReading(q)
-                        ? "true"
-                        : undefined
-                    }
-                    onClick={() => nav(j)}
+                    className="scan"
+                    aria-label="지면 확대"
+                    onClick={() => {
+                      openPanel({ kind: "image" });
+                    }}
                   >
-                    <span>{pretty(q.date).slice(period ? 5 : 2)}</span>
-                    {!candles && single ? (
-                      <span className="dot">
-                        {price(lastSection(q)?.value ?? null)}
-                      </span>
-                    ) : candles ? (
-                      <CandleRow q={q} />
-                    ) : (
-                      q.ticks.map((v, k) => <span key={k}>{price(v)}</span>)
-                    )}
+                    <PlateImage
+                      alt={row.date + " 가격표 원문"}
+                      key={row.id}
+                      path={row.image}
+                    />
+                    <span>
+                      <Expand size={17} />
+                    </span>
                   </button>
-                ))}
-                <small>
-                  단위 원 ·{" "}
-                  {candles
-                    ? "◇ 부분 판독 · ● 관측 부족"
-                    : "미기재와 판독 보류는 빈 값으로 표시"}
-                </small>
-              </div>
-            )}
+                  <SourceCredit />
+                  <div className="reading">
+                    <div className="date">
+                      <strong>
+                        {pretty(row.date)} {bulletin ? "발행" : "전장"}
+                      </strong>
+                      <span>
+                        {report
+                          ? singlePrint
+                            ? "先限 · 寄"
+                            : "初付 · 高價 · 低價 · 止價"
+                          : first
+                            ? "先限"
+                            : average
+                              ? "平均價格"
+                              : bulletin
+                                ? single
+                                  ? "先限"
+                                  : "월물별"
+                                : single
+                                  ? "公定價格"
+                                  : "帳入價格"}
+                      </span>
+                    </div>
+                    {report
+                      ? report.map((v, j) =>
+                          v === null ? null : (
+                            <div
+                              key={j}
+                              aria-current={
+                                daily && j === (singlePrint ? 0 : 3)
+                              }
+                            >
+                              {["시가", "고가", "저가", "종가"][j]}
+                              <span>
+                                {singlePrint
+                                  ? "선한 제1절"
+                                  : row.kind === "reopen"
+                                    ? "시황 기사"
+                                    : "전장 표"}
+                              </span>
+                              <b>{price(v)}원</b>
+                            </div>
+                          ),
+                        )
+                      : single
+                        ? row.sections.map((v, k) => (
+                            <div
+                              key={k}
+                              aria-current={daily && k + 1 === last?.step}
+                            >
+                              제{k + 1}절
+                              <span title={row.readings?.[k + 3] ?? undefined}>
+                                {v === null
+                                  ? "판독 보류"
+                                  : !bar && k + 1 === last?.step
+                                    ? "● 차트 표시"
+                                    : row.recovered?.["2"]?.includes(k + 1)
+                                      ? "재판독"
+                                      : ""}
+                                {row.abbreviated?.includes(k + 1) &&
+                                  " 원 단위 생략"}
+                                {row.status?.[k + 3] === "unit_context"
+                                  ? " 단위 복원 *"
+                                  : ""}
+                              </span>
+                              <b>
+                                {price(v)}
+                                {v == null ? "" : "원"}
+                              </b>
+                            </div>
+                          ))
+                        : [0, 1, 2].map((k) => (
+                            <div
+                              key={k}
+                              aria-current={
+                                daily && k === kActive && row.ticks[k] !== null
+                              }
+                            >
+                              <i style={{ background: colors[k] }} />
+                              {names[k]}
+                              <span title={row.readings?.[k] ?? undefined}>
+                                {row.raw[k] || "미기재"}
+                                {row.status?.[k] === "unit_context" ? " *" : ""}
+                              </span>
+                              <b>
+                                {price(row.ticks[k])}
+                                {row.ticks[k] != null ? "원" : ""}
+                              </b>
+                            </div>
+                          ))}
+                    <div>
+                      <span>거래량</span>
+                      <b>{row.volume?.toLocaleString() ?? "—"} 석</b>
+                    </div>
+                  </div>
+                  {row.sessions && (
+                    <details className="extra-series">
+                      <summary>월물별 절 가격 전체 보기</summary>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>절</th>
+                            {names.map((n) => (
+                              <th key={n}>{n}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {row.sections.map((_, j) => (
+                            <tr key={j}>
+                              <td>{j + 1}</td>
+                              {row.sessions!.map((s, k) => (
+                                <td key={k}>{price(s[j])}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </details>
+                  )}
+                  {row.other && (
+                    <a
+                      className="source"
+                      href={original(row.other)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {pretty(row.trade!)} 경성일보 대조 <ExternalLink />
+                    </a>
+                  )}
+                  <p className="unitnote">
+                    당시 1원(圓) = 100전(錢)
+                    {priceOnSheet !== null
+                      ? " · " +
+                        Math.floor(priceOnSheet / 1000) +
+                        "원 " +
+                        Math.round((priceOnSheet % 1000) / 10) +
+                        "전"
+                      : ""}
+                  </p>
+                  {row.status?.includes("unit_context") && (
+                    <p className="unitnote">
+                      * 일부 단위를 같은 표와 전후 시세로 복원했습니다.
+                    </p>
+                  )}
+                  <a
+                    className="source"
+                    target="_blank"
+                    rel="noreferrer"
+                    href={original(row.id)}
+                  >
+                    신문아카이브 원문 열기 <ExternalLink />
+                  </a>
+                  {!replay && storyFor(row.id) && (
+                    <button
+                      className="read-here"
+                      onClick={() => openReading(storyFor(row.id)!.slug)}
+                    >
+                      <BookMarked /> {storyFor(row.id)!.short} 읽기
+                    </button>
+                  )}
+                  {notes.length > 0 && (
+                    <div className="notes">
+                      <strong>
+                        같은 지면의 시황 · {pretty(notes[0].date)}
+                      </strong>
+                      {notes.map((n) => (
+                        <p key={n.section + n.contract}>
+                          {n.section} {n.contract} ·{" "}
+                          {n.ticks === null
+                            ? "거래 불성립"
+                            : price(n.ticks) + "원"}{" "}
+                          <small>{n.raw}</small>
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : !daily ? (
+                <PeriodTable
+                  groups={visibleGroups}
+                  unit={unit}
+                  candles={candles}
+                  single={single}
+                  selected={i}
+                  select={nav}
+                />
+              ) : (
+                <div
+                  className={
+                    !candles && single
+                      ? "gridtable compact"
+                      : candles
+                        ? "gridtable ohlc"
+                        : "gridtable"
+                  }
+                >
+                  <div>
+                    <span>{bulletin ? "발행일" : "거래일"}</span>
+                    {(!candles && single
+                      ? ["가격(원)"]
+                      : candles
+                        ? ["첫", "고", "저", "끝"]
+                        : names
+                    ).map((n) => (
+                      <span key={n}>{n}</span>
+                    ))}
+                  </div>
+                  {visible.map((q, j) => (
+                    <button
+                      aria-pressed={i === j}
+                      key={q.date}
+                      data-partial={
+                        candles && visibleGroups[j].bar && partialReading(q)
+                          ? "true"
+                          : undefined
+                      }
+                      onClick={() => nav(j)}
+                    >
+                      <span>{pretty(q.date).slice(period ? 5 : 2)}</span>
+                      {!candles && single ? (
+                        <span className="dot">
+                          {price(lastSection(q)?.value ?? null)}
+                        </span>
+                      ) : candles ? (
+                        <CandleRow q={q} />
+                      ) : (
+                        q.ticks.map((v, k) => <span key={k}>{price(v)}</span>)
+                      )}
+                    </button>
+                  ))}
+                  <small>
+                    단위 원 ·{" "}
+                    {candles
+                      ? "◇ 부분 판독 · ● 관측 부족"
+                      : "미기재와 판독 보류는 빈 값으로 표시"}
+                  </small>
+                </div>
+              )}
+            </div>
           </aside>
         </main>
       )}
-      <footer>
-        <span>
-          국립중앙도서관 대한민국 신문아카이브 · 데이터{" "}
-          {data.release.slice(0, 8)}
-        </span>
-        <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">
-          TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.
-        </a>
-      </footer>
       <dialog
         className={dialogClass}
         aria-label={dialogName}
@@ -1598,6 +1625,24 @@ function App({ data }: { data: Dataset }) {
               detail("근거 지면");
             }}
           />
+        ) : modal === "license" ? (
+          <div className="license-body">
+            <div ref={attachResearchNote} />
+            <footer>
+              <span>
+                국립중앙도서관 대한민국 신문아카이브 · 데이터{" "}
+                {data.release.slice(0, 8)}
+              </span>
+              <a
+                href="https://www.tradingview.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                TradingView Lightweight Charts™ Copyright (с) 2025 TradingView,
+                Inc.
+              </a>
+            </footer>
+          </div>
         ) : modal === "about" ? (
           <Guide
             cutoff={cutoff}
@@ -1624,10 +1669,30 @@ function App({ data }: { data: Dataset }) {
     </>
   );
 }
+// Preserve one copy of the static, no-script source and citation information.
+const researchNote = document.querySelector<HTMLElement>(".research-note")!;
+function attachResearchNote(node: HTMLDivElement | null) {
+  if (node) node.append(researchNote);
+}
+function scrollIndicators(node: HTMLDivElement | null) {
+  if (!node) return;
+  const wheel = (event: WheelEvent) => {
+    if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY)
+      return;
+    const before = node.scrollLeft;
+    node.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+    if (node.scrollLeft !== before) event.preventDefault();
+  };
+  node.addEventListener("wheel", wheel, { passive: false });
+  return () => node.removeEventListener("wheel", wheel);
+}
 const root = createRoot(document.getElementById("root")!);
 root.render(<p className="loading">시세 자료를 불러오는 중입니다.</p>);
 load()
-  .then((data) => root.render(<App data={data} />))
+  .then((data) => {
+    researchNote.remove();
+    root.render(<App data={data} />);
+  })
   .catch((err) =>
     root.render(
       <div className="loading">

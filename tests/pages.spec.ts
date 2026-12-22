@@ -233,7 +233,7 @@ test("스크립트를 끈 첫 응답에도 설명·인용 정보·배포 데이�
   }
 });
 
-test("원자료별 이용 조건과 원출처 링크를 펼치지 않아도 확인할 수 있다", async ({
+test("근거 지면의 출처 요약과 라이선스 팝업이 같은 이용 조건을 안내한다", async ({
   page,
 }) => {
   await page.goto(site);
@@ -247,8 +247,23 @@ test("원자료별 이용 조건과 원출처 링크를 펼치지 않아도 확�
   ).toHaveAttribute("href", "https://www.nl.go.kr/newspaper/dataset.do");
   const text = "데이터 활용은 각 원출처의 이용 정책을 따릅니다.";
   await expect(credit).toContainText(text);
-  await expect(page.locator(".source-policy")).toBeVisible();
+  await expect(btn(page, "미두 읽기")).toHaveCount(0);
+  await expect(page.locator(".source-policy")).not.toBeVisible();
+  const before = page.url();
+  await btn(page, "라이선스").click();
+  const dialog = page.getByRole("dialog", { name: "출처 및 라이선스" });
+  await expect(dialog.locator(".source-policy")).toBeVisible();
+  await expect(dialog.locator(".source-policy a")).toHaveCount(4);
+  await expect(dialog.locator("footer")).toContainText(
+    "TradingView Lightweight Charts",
+  );
   await expect(page.locator(".source-policy")).toContainText(text);
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(page).toHaveURL(before);
+  await btn(page, "라이선스").click();
+  await expect(dialog).toContainText(text);
+  await btn(page, "닫기").click();
   await btn(page, "기사 색인").click();
   await expect(page.locator(".archive .source-credit")).toContainText(
     "공공누리 제1유형",
@@ -326,4 +341,78 @@ test("조선신문 발행일과 경성일보 비교점의 거래일·가격을 �
   expect(csv).toContain(
     '"1927-05-31","1927-06-01","34.79","34.75","34.70","34.64"',
   );
+});
+
+test("창에 맞춰 차트가 커지고 지표와 사료는 따로 스크롤된다", async ({
+  page,
+}) => {
+  await page.goto(site + "#1919-12-26-Y-bars");
+  const plot = page.locator(".plot");
+  await expect(plot).toBeVisible();
+  for (const [width, height] of [
+    [1920, 1080],
+    [1440, 900],
+    [1366, 768],
+    [1280, 720],
+    [1024, 768],
+    [810, 720],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const layout = await page.evaluate(() => {
+      const rect = (s: string) =>
+        document.querySelector(s)!.getBoundingClientRect();
+      return {
+        size: [
+          document.documentElement.scrollWidth,
+          document.documentElement.scrollHeight,
+        ],
+        left: rect(".plot").left,
+        right: rect(".desk").right,
+        bottom: rect(".desk").bottom,
+        plot: rect(".plot").height,
+      };
+    });
+    expect(layout.size, JSON.stringify(layout)).toEqual([width, height]);
+    expect(layout.left).toBe(0);
+    expect(layout.right).toBe(width);
+    expect(layout.bottom).toBeCloseTo(height, 0);
+    expect(layout.plot).toBeGreaterThanOrEqual(340);
+    if (width === 1920) expect(layout.plot).toBeGreaterThan(690);
+  }
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const tools = page.getByRole("region", { name: "차트 지표" });
+  const paper = page.getByRole("region", { name: "근거 지면 내용" });
+  const before = await plot.boundingBox();
+  await tools.hover();
+  await page.mouse.wheel(0, 220);
+  await expect
+    .poll(() => tools.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(0);
+  await paper.hover();
+  await page.mouse.wheel(0, 350);
+  await expect
+    .poll(() => paper.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  await expect.poll(() => plot.boundingBox()).toEqual(before);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await btn(page, "가격표").click();
+  await expect(page.getByRole("region", { name: "가격표 내용" })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 520 });
+  expect((await plot.boundingBox())!.height).toBeGreaterThanOrEqual(340);
+});
+
+test("작은 화면에서 라이선스 열기와 닫기가 차트 날짜를 유지한다", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(site + "#1926-02-18-keijo-bars");
+  await btn(page, "라이선스").click();
+  const panel = page.getByRole("dialog", { name: "출처 및 라이선스" });
+  await expect(panel).toContainText("이미지 출처: 국립중앙도서관");
+  expect(
+    await panel.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBeTruthy();
+  await btn(page, "닫기").click();
+  await expect(page.locator(".step")).toContainText("1926.02.18");
+  await expect(page.locator(".legend")).toContainText("부분 5/10절");
 });

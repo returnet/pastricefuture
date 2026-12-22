@@ -80,3 +80,22 @@ test("좁은 화면과 오프라인 자료 안내의 지면 세 건, 비교표, 
   await expect(guide.locator("img")).toHaveCount(0);
   await expect(guide).not.toContainText("26.11원");
 });
+
+test("오프라인에서도 라이선스와 인용 안내를 연다", async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true);
+  await page.goto(
+    pathToFileURL("artifacts/midu.html").href + "#1919-12-26-bars",
+  );
+  await button(page, "라이선스").click();
+  const notice = page.getByRole("dialog", { name: "출처 및 라이선스" });
+  await expect(notice).toContainText(
+    "데이터 활용은 각 원출처의 이용 정책을 따릅니다.",
+  );
+  await expect(notice).toContainText("시세는 독립 검수 전");
+  await expect(
+    notice.getByRole("link", { name: /TradingView Lightweight Charts/ }),
+  ).toHaveAttribute("href", "https://www.tradingview.com/");
+});

@@ -411,9 +411,6 @@
   display: block;
 }
 @media (max-width: 1110px) {
-  header {
-    gap: 22px;
-  }
   header nav {
     gap: 14px;
   }
