@@ -1,6 +1,8 @@
 # 인천 미두 시세 복원
 
-[English · Incheon rice futures, 1918–1939](README.en.md) · [웹 차트](https://www.afire.work/research/pastricefuture/) · [논문 PDF](output/pdf/incheon-midu.pdf) · [재현 절차](paper/README.md) · [검증 참여](CONTRIBUTING.md)
+**[인천 미두 시세록 바로가기 ↗](https://www.afire.work/research/pastricefuture/)**
+
+[English · Incheon rice futures, 1918–1939](README.en.md) · [논문 PDF](output/pdf/incheon-midu.pdf) · [재현 절차](paper/README.md) · [검증 참여](CONTRIBUTING.md)
 
 매일신보·조선신문·경성일보에 실린 시세표를 바탕으로 1918~1939년 인천 미두시장의 전장(오전장) 시세를 복원했다. 차트에서 날짜를 고르면 그날의 쌀 선물 가격과 신문 지면을 나란히 볼 수 있다.
 
