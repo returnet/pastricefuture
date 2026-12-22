@@ -279,10 +279,14 @@ export function Plot({
     baseline.setData(
       dates.map((time) => {
         const idx = at.get(time);
-        const value = idx === undefined ? null : rows[idx].volume;
-        return volume && value != null
-          ? { time, value, color: "#d6dfe4" }
-          : { time };
+        if (!volume || idx === undefined) return { time };
+        const { bar, volume: value } = rows[idx];
+        if (value == null) return { time };
+        // Match Lightweight Charts' up candle on a flat close, with softer ink.
+        const color = bar
+          ? (bar.close >= bar.open ? colors[2] : colors[1]) + "88"
+          : "#b6b1a5";
+        return { time, value, color };
       }),
     );
     // A separate series for each run prevents interpolation across unreadable cells.
