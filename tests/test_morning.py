@@ -52,9 +52,13 @@ def test_all_new_observations_are_backed_by_the_ledger():
         q = released[r["id"]]
         assert r["hash"] == q["hash"] and r["pub"] == pubs[r["id"]]
         assert [int(v) for v in r["rect"].split()] == q["rect"]
-        assert [None if v == "-" else int(v) * 10 for v in r["sections"].split()] == q[
-            "sections"
-        ]
+        for j, (v, observed) in enumerate(
+            zip(r["sections"].split(), q["sections"], strict=True), 1
+        ):
+            if v == "-" and j in q.get("recovered", {}).get("2", []):
+                assert observed is not None
+            else:
+                assert (None if v == "-" else int(v) * 10) == observed
         if q["basis"] == "first":
             assert q["date"] <= r["pub"] and q["sections"][0] == q["ticks"][2]
             assert q["abbreviated"] == list(map(int, r["abbreviated"].split()))

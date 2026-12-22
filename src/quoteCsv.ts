@@ -1,5 +1,8 @@
 import {
   candle,
+  partialReading,
+  readSteps,
+  type Quote,
   csv,
   lastSection,
   names,
@@ -16,6 +19,14 @@ const ohlc = (bar: Bucket["bar"]) =>
     ? [bar.open, bar.high, bar.low, bar.close].map(price)
     : [null, null, null, null];
 
+const coverageLabels = ["차트 표시", "판독 절 번호"];
+function coverage(q: Quote) {
+  return [
+    candle(q) ? (partialReading(q) ? "부분 캔들" : "전체 캔들") : "점",
+    readSteps(q).join(" "),
+  ];
+}
+
 export function downloadQuotes(
   unit: Interval,
   visibleGroups: Bucket[],
@@ -30,9 +41,9 @@ export function downloadQuotes(
         "첫 관측일",
         "마지막 관측일",
         "관측일 수",
-        "시",
-        "고",
-        "저",
+        "첫 관측가",
+        "관측 최고",
+        "관측 최저",
         "끝(마지막 관측가)",
         "마지막 관측가",
         "당한 마지막 값",
@@ -66,13 +77,14 @@ export function downloadQuotes(
         "거래일",
         "발행일",
         ...Array.from({ length: 10 }, (_, i) => "선한 제" + (i + 1) + "절(원)"),
-        "시",
-        "고",
-        "저",
-        "종",
+        "첫 관측가",
+        "관측 최고",
+        "관측 최저",
+        "마지막 관측가",
         "원 단위 생략 절",
         "제1절 상태",
         "출처",
+        ...coverageLabels,
       ],
       ...visible.map((q) => [
         q.date,
@@ -82,6 +94,7 @@ export function downloadQuotes(
         q.abbreviated?.join(" ") ?? "",
         q.quality,
         original(q.id),
+        ...coverage(q),
       ]),
     ]);
     return;
@@ -104,6 +117,11 @@ export function downloadQuotes(
         "거래량(석)",
         "판독상태",
         "출처",
+        ...coverageLabels,
+        "차트 첫 관측가",
+        "차트 관측 최고",
+        "차트 관측 최저",
+        "차트 마지막 관측가",
       ],
       ...visible.flatMap((q) => {
         const ref = byId.get(q.id)!;
@@ -126,6 +144,11 @@ export function downloadQuotes(
           volume,
           states?.join(" ") || q.quality,
           original(q.id),
+          ...(q.reported ||
+          s === q.sections ||
+          (q.sessions && s === q.sessions[2])
+            ? [...coverage(q), ...ohlc(candle(q))]
+            : [null, null, null, null, null, null]),
         ];
         if (q.reported)
           return [
@@ -166,15 +189,16 @@ export function downloadQuotes(
         "4절",
         "5절",
         "6절",
-        "시",
-        "고",
-        "저",
-        "종",
+        "첫 관측가",
+        "관측 최고",
+        "관측 최저",
+        "마지막 관측가",
         "보조점 절",
         "보조점 가격",
         "판독 상태",
         "단위 문맥 복원",
         "지면 출처",
+        ...coverageLabels,
       ],
       ...visible.map((q) => {
         const b = candle(q),
@@ -194,6 +218,7 @@ export function downloadQuotes(
             .filter(Boolean)
             .join(" ") ?? "",
           original(q.id),
+          ...coverage(q),
         ];
       }),
     ]);

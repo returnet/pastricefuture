@@ -440,7 +440,9 @@ export function Plot({
         downColor: colors[1],
         wickUpColor: colors[2],
         wickDownColor: colors[1],
-        borderVisible: false,
+        borderVisible: true,
+        borderUpColor: colors[2],
+        borderDownColor: colors[1],
         priceLineVisible: false,
       });
       bars.setData(
@@ -449,6 +451,7 @@ export function Plot({
           return bar
             ? {
                 time: row.date,
+                ...(row.partial ? { color: "transparent" } : {}),
                 open: bar.open / 1000,
                 high: bar.high / 1000,
                 low: bar.low / 1000,
@@ -603,7 +606,7 @@ export function Plot({
         aria-label={
           unit === "D"
             ? candles
-              ? "전장 공정가격 캔들 차트"
+              ? "전장 관측가 캔들 차트"
               : single
                 ? points
                   ? "전장 관측가 점 차트"

@@ -113,7 +113,8 @@ test("기사 검색과 판독값 대조, 6절과 10절", async ({ page }) => {
   await page.getByRole("button", { name: "캔들 차트" }).click();
   await expect(page.locator(".reading")).toContainText("제6절");
   await page.getByRole("button", { name: "가격표", exact: true }).click();
-  await expect(page.locator(".dot").first()).toBeVisible();
+  await expect(page.locator('.gridtable [data-partial="true"]')).toHaveCount(5);
+  await expect(page.locator(".dot")).toHaveCount(0);
   await page.getByRole("button", { name: "근거 지면" }).click();
   await picker.selectOption("1925-09");
   await expect(page.locator(".eyebrow")).toContainText("발행일");
@@ -155,11 +156,17 @@ test("초기 평균가격, 선한 제1절, 발행일, 전체 기간 전환", asy
   await expect(page.locator(".reading")).toContainText("월물별");
 });
 
-test("원·전 복원 표시와 일부 절만 남은 차트의 점", async ({ page }) => {
+test("재판독한 제2절을 포함한 완전 캔들과 원·전 복원", async ({ page }) => {
   await page.goto("http://127.0.0.1:4173/#1920-04-27-bars");
   await page.reload();
   await expect(page.locator(".step")).toContainText("1920.04.27");
-  await expect(page.locator(".reading")).toContainText("차트 표시 단위 복원 *");
+  await expect(page.locator(".reading")).toContainText("제2절36.89원");
+  await expect(page.locator('.reading [aria-current="true"]')).toContainText(
+    "단위 복원 *",
+  );
+  await expect(page.locator(".legend")).toContainText(
+    "시 37.26고 37.26저 36.67종 36.83",
+  );
   await expect(page.locator(".proof")).toContainText("36원 83전");
   await expect(page.locator(".proof")).toContainText("같은 표와 전후 시세");
 });

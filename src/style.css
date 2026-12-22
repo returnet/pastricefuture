@@ -1683,3 +1683,28 @@ dialog::backdrop {
   vertical-align: middle;
   margin-right: 5px;
 }
+
+.legend .partial-key,
+.legend .point-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend .partial-key i {
+  width: 8px;
+  height: 12px;
+  background: transparent;
+  border: 1.5px solid currentColor;
+  border-radius: 1px;
+}
+.legend .point-key {
+  color: #995d16;
+}
+.point-key i {
+  background: currentColor;
+}
+.gridtable button[data-partial] span:first-child::before {
+  content: "◇";
+  color: #995d16;
+  margin-right: 2px;
+}

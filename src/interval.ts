@@ -1,4 +1,10 @@
-import { candle, lastSection, pretty, type Quote } from "./data";
+import {
+  candle,
+  lastSection,
+  partialReading,
+  pretty,
+  type Quote,
+} from "./data";
 import { inPeriod, suspension } from "./halt";
 
 export const intervals = { D: "일봉", W: "주봉", M: "월봉", Y: "연봉" };
@@ -78,6 +84,7 @@ function summarize(date: string, members: Quote[], unit: Interval) {
       ticks.fill(null);
       tickDates.length = 0;
     }
+    if (partialReading(q)) partial = true;
     if (!daily) {
       for (const v of q.reported ?? q.sections) {
         if (v === null) continue;
@@ -85,13 +92,6 @@ function summarize(date: string, members: Quote[], unit: Interval) {
         high = Math.max(high, v);
         low = Math.min(low, v);
       }
-      if (
-        q.reported
-          ? q.reported[3] === null
-          : q.sections.includes(null) ||
-            (q.basis === "first" && q.sections.length === 1)
-      )
-        partial = true;
     }
     // Keep a separate last reading for each displayed maturity, without
     // carrying any price over an interval or a change of quotation basis.

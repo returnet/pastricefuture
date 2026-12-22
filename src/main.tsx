@@ -15,7 +15,7 @@ import {
   type Bucket,
 } from "./interval";
 import { haltPeriod, suspension } from "./halt";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ChevronLeft,
@@ -46,6 +46,8 @@ import { Archive } from "./Archive";
 import {
   asset,
   candle,
+  partialReading,
+  readSteps,
   lastSection,
   colors,
   price,
@@ -107,9 +109,10 @@ function PeriodTable({
           <span key={n}>{n}</span>
         ))}
       </div>
-      {groups.map(({ date, bar, last, ticks }, j) => (
+      {groups.map(({ date, bar, last, ticks, partial }, j) => (
         <button
           key={date}
+          data-partial={candles && bar && partial ? "true" : undefined}
           aria-pressed={j === selected}
           onClick={() => select(j)}
         >
@@ -459,6 +462,18 @@ function App({ data }: { data: Dataset }) {
   }
   const bar = group.bar;
   const last = lastSection(row);
+  const steps = readSteps(row);
+  const portion = daily && bar && group.partial;
+  const coverage = portion
+    ? steps.length +
+      "/" +
+      row.sections.length +
+      "절 · 제" +
+      steps[0] +
+      "~" +
+      steps.at(-1) +
+      "절"
+    : "";
   const canCompare = !candles && !first && !closingOnly;
   const single = !canCompare || !compareMonths;
   const changes =
@@ -523,7 +538,8 @@ function App({ data }: { data: Dataset }) {
     const id = setTimeout(() => select(i + 1), 1350);
     return () => clearTimeout(id);
   }, [i, play, total]);
-  useEffect(() => {
+  // Register navigation before the first evidence image can be painted.
+  useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (
         modal ||
@@ -949,6 +965,9 @@ function App({ data }: { data: Dataset }) {
                 <span>
                   마지막 관측가 <b>{price(group.last)}원</b>
                 </span>
+                {portion && (
+                  <small className="partial-key">부분 {coverage}</small>
+                )}
                 {changes && <small className="change-key">기준 변경</small>}
                 {ma && <small>MA 3</small>}
                 {monthSwitch}
@@ -957,9 +976,14 @@ function App({ data }: { data: Dataset }) {
               <div className="legend bars">
                 {bar ? (
                   <>
-                    {["시", "고", "저", "종"].map((s, k) => (
+                    {(portion
+                      ? ["첫", "고", "저", "끝"]
+                      : ["시", "고", "저", "종"]
+                    ).map((s, k) => (
                       <span key={s}>
-                        {k === 3 && endsEarly(row) ? "마지막 관측가" : s}{" "}
+                        {k === 3 && endsEarly(row) && !portion
+                          ? "마지막 관측가"
+                          : s}{" "}
                         <b>
                           {price([bar.open, bar.high, bar.low, bar.close][k])}
                         </b>
@@ -970,7 +994,7 @@ function App({ data }: { data: Dataset }) {
                   <span>
                     {!daily
                       ? "마지막 관측가 " + price(group.last) + "원"
-                      : singlePrint || first
+                      : singlePrint || (first && row.sections.length === 1)
                         ? "선한 제1절 · 마지막 관측가 " +
                           price(group.last) +
                           "원"
@@ -983,8 +1007,19 @@ function App({ data }: { data: Dataset }) {
                           : "판독값 없음"}
                   </span>
                 )}
-                <small>
-                  <i /> {daily ? "일부 판독" : "단일·불완전 관측"}
+                <small
+                  className="partial-key"
+                  title="확인한 가격만으로 그린 빈 몸통 캔들"
+                >
+                  <i />{" "}
+                  {portion
+                    ? "부분 " + coverage
+                    : daily
+                      ? "부분 판독"
+                      : "일부 관측"}
+                </small>
+                <small className="point-key">
+                  <i /> 관측 부족
                 </small>
                 {ma && <small>MA 3</small>}
               </div>
@@ -1126,7 +1161,7 @@ function App({ data }: { data: Dataset }) {
                     {intervals[unit]} {visibleGroups.length}개 ·{" "}
                     {unit === "W" && "월요일 시작 · "}
                     {candles
-                      ? "확인된 값의 처음·최고·최저·마지막 가격입니다. 한 날의 불완전한 자료는 점으로 표시합니다."
+                      ? "확인된 값의 처음·최고·최저·마지막 가격입니다. 빈 몸통은 일부 판독 자료가 포함된 기간입니다."
                       : "기간 안에서 마지막으로 판독한 값을 표시합니다."}{" "}
                     거래량은 확인분만 합산합니다. 월물·기준이 바뀔 수 있어 연속
                     계약의 수익률과 다릅니다.
@@ -1143,14 +1178,18 @@ function App({ data }: { data: Dataset }) {
                   ) : (
                     "신문의 시가·고가·저가·종가를 직접 판독한 전장 시세입니다. 라인은 종가를 표시합니다."
                   )
+                ) : portion ? (
+                  "부분 캔들 · " +
+                  steps.join("·") +
+                  "절만 집계했습니다. 첫값과 끝값은 관측 구간의 양 끝이며 실제 전장 시세의 고점·저점은 다를 수 있습니다."
                 ) : first ? (
-                  "거래일 기준 선한 전장입니다. 제1절부터 제10절까지 모두 읽힌 날은 캔들로, 제1절만 확인한 날은 점으로 표시합니다."
+                  "거래일 기준 선한 전장입니다. 10절 중 5개 이상 읽으면 캔들로, 나머지는 마지막 관측가를 점으로 표시합니다."
                 ) : average ? (
                   "해당 월물의 전장 1~5절 평균가격입니다. 장입가격과 구분해 표시합니다."
                 ) : bulletin ? (
-                  "조선신문 발행일 기준입니다. 선한 전장의 마지막 관측가를 표시하며, 모든 절을 판독한 날에 캔들을 만듭니다."
+                  "조선신문 발행일 기준입니다. 선한 전장의 마지막 관측가를 표시하며, 절반 이상을 판독한 날에 캔들을 만듭니다."
                 ) : candles ? (
-                  "각 지면에 실린 전장 5절 또는 6절의 공정가격을 요약했습니다. 일부 절이 빠진 날은 마지막으로 읽힌 가격을 점으로 표시합니다."
+                  "각 지면에 실린 전장 5절 또는 6절의 공정가격을 요약했습니다. 3개 절 미만이면 마지막 관측가를 점으로 표시합니다."
                 ) : (
                   "전장 공정가격의 마지막 관측가입니다. 월물별 장입가격은 ‘월물 비교’에서 확인합니다."
                 )}
@@ -1279,7 +1318,9 @@ function App({ data }: { data: Dataset }) {
                                 ? "판독 보류"
                                 : !bar && k + 1 === last?.step
                                   ? "● 차트 표시"
-                                  : ""}
+                                  : row.recovered?.["2"]?.includes(k + 1)
+                                    ? "재판독"
+                                    : ""}
                               {row.abbreviated?.includes(k + 1) &&
                                 " 원 단위 생략"}
                               {row.status?.[k + 3] === "unit_context"
@@ -1421,7 +1462,7 @@ function App({ data }: { data: Dataset }) {
                   {(!candles && single
                     ? ["가격(원)"]
                     : candles
-                      ? ["시", "고", "저", "종"]
+                      ? ["첫", "고", "저", "끝"]
                       : names
                   ).map((n) => (
                     <span key={n}>{n}</span>
@@ -1431,6 +1472,11 @@ function App({ data }: { data: Dataset }) {
                   <button
                     aria-pressed={i === j}
                     key={q.date}
+                    data-partial={
+                      candles && visibleGroups[j].bar && partialReading(q)
+                        ? "true"
+                        : undefined
+                    }
                     onClick={() => nav(j)}
                   >
                     <span>{pretty(q.date).slice(period ? 5 : 2)}</span>
@@ -1445,7 +1491,12 @@ function App({ data }: { data: Dataset }) {
                     )}
                   </button>
                 ))}
-                <small>단위 원 · 미기재와 판독 보류는 빈 값으로 표시</small>
+                <small>
+                  단위 원 ·{" "}
+                  {candles
+                    ? "◇ 부분 판독 · ● 관측 부족"
+                    : "미기재와 판독 보류는 빈 값으로 표시"}
+                </small>
               </div>
             )}
           </aside>

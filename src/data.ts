@@ -22,6 +22,7 @@ export type Quote = {
   trade?: string;
   steps?: number[];
   abbreviated?: number[];
+  recovered?: Record<string, number[]>;
 
   status?: string[];
   readings?: (string | null)[];
@@ -214,7 +215,8 @@ export async function load(): Promise<Dataset> {
         r.basis !== "first" ||
         ![1, 10].includes(r.sections.length) ||
         !ids.has(r.id) ||
-        !r.sections.every((v: unknown) => v !== null && valid(v)) ||
+        !r.sections.every(valid) ||
+        r.sections[0] == null ||
         r.sections[0] !== r.ticks[2] ||
         (i > 0 && first[i - 1].date >= r.date),
     )
@@ -289,15 +291,23 @@ export function candle(row: Quote) {
     )
   )
     throw Error("절 수 오류");
-  if (values.every((v): v is number => v !== null)) {
-    return {
-      open: values[0],
-      high: metric(values, 2),
-      low: metric(values, 1),
-      close: values[values.length - 1],
-    };
-  }
-  return null;
+  const prices = values.filter((v): v is number => v !== null);
+  if (prices.length < 3 || prices.length * 2 < values.length) return null;
+  return {
+    open: prices[0],
+    high: metric(prices, 2),
+    low: metric(prices, 1),
+    close: prices[prices.length - 1],
+  };
+}
+
+export function partialReading(q: Quote) {
+  return q.reported
+    ? q.reported[3] === null
+    : q.sections.length === 1 || q.sections.includes(null);
+}
+export function readSteps(q: Quote) {
+  return q.sections.flatMap((v, i) => (v === null ? [] : [i + 1]));
 }
 export function lastSection(row: Quote) {
   if (row.reported)

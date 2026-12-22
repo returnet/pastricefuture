@@ -53,11 +53,12 @@ for (const [feed, rows] of feeds.entries()) {
     // A calendar month is the daily chart's unit of navigation. Sparse
     // contract evidence is grouped by year, never across a single event.
     const next = row.date.slice(0, row.proof ? 4 : 7);
-    // Carry a small month-end remainder forward only within the same year.
+    // Wider Keijo evidence uses full packs within each year. For the other
+    // series carry only small month-end remainders across months.
     // Keep the initial month isolated for repeat visits.
     const boundary =
       period !== next &&
-      (size >= packLimit / 3 ||
+      ((feed !== 1 && size >= packLimit / 3) ||
         period.slice(0, 4) !== next.slice(0, 4) ||
         period === "1919-12" ||
         next === "1919-12");

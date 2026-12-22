@@ -104,7 +104,7 @@ test("경성일보 단일값과 오프라인 월봉·연봉, 작은 화면", asy
   await click(page, "가격표");
   await page.locator(".period-table button").first().click();
   await expect(page.locator(".legend")).toContainText(
-    "시 33.58고 33.58저 33.36마지막 관측가 33.40",
+    "시 33.58고 33.58저 33.34마지막 관측가 33.34",
   );
   for (const name of ["W · 주봉", "Y · 연봉", "D · 일봉", "M · 월봉"]) {
     await click(page, name);
@@ -160,7 +160,8 @@ test("두 신문 계열의 모든 주·월·연봉 CSV를 원자료와 대조", 
         const dot =
           rows.length === 1 &&
           (values.length === 1 ||
-            values.length < (rows[0].reported ?? rows[0].sections).length);
+            values.length < 3 ||
+            2 * values.length < (rows[0].reported ?? rows[0].sections).length);
         const price = (v: number) => (v / 1000).toFixed(2);
         expected.push([
           start,
@@ -276,4 +277,56 @@ test("연도 기준이 바뀌는 선과 캔들은 같은 관측가로 끝난다"
   );
   await click(page, "캔들 차트");
   await expect(page.locator(".quote strong")).toHaveText("28.29");
+});
+
+test("경성일보 5/10절은 부분 캔들, 4/10절은 점으로 남기고 CSV에도 원래 빈칸을 지킨다", async ({
+  page,
+}) => {
+  await page.goto(site + "#1926-02-18-keijo-bars");
+  await expect(page.locator(".legend")).toContainText(
+    "첫 33.44고 33.54저 33.44끝 33.48",
+  );
+  await expect(page.locator(".partial-key")).toContainText(
+    "부분 5/10절 · 제1~8절",
+  );
+  await expect(page.locator(".footnote")).toContainText("1·2·6·7·8절");
+  const save = page.waitForEvent("download");
+  await click(page, "시세 CSV 저장");
+  const text = readFileSync(await (await save).path(), "utf8");
+  const row = text
+    .split("\r\n")
+    .find((line) => line.startsWith('"1926-02-18"'))!;
+  expect(row).toContain(
+    '"33.44","33.49","","","","33.54","33.49","33.48","","","33.44","33.54","33.44","33.48"',
+  );
+  expect(row).toContain('"부분 캔들","1 2 6 7 8"');
+  await click(page, "라인 차트");
+  await expect(page.locator(".quote strong")).toHaveText("33.48");
+  await click(page, "캔들 차트");
+  await page.getByLabel("차트 조회 기간").selectOption("1926-03");
+  await click(page, "가격표");
+  await page.getByRole("button", { name: /^03.01 / }).click();
+  await expect(page.locator(".legend")).toContainText("제10절 33.40원");
+  await expect(
+    page.locator('.gridtable [aria-pressed="true"] .dot'),
+  ).toBeVisible();
+});
+
+test("첫 절이 빠져도 확인한 3/5절의 양 끝과 범위만 그린다", async ({
+  page,
+}) => {
+  await page.goto(site + "#1918-12-02-bars");
+  await expect(page.locator(".legend")).toContainText(
+    "첫 29.01고 29.87저 29.01끝 29.86",
+  );
+  await expect(page.locator(".partial-key")).toContainText(
+    "부분 3/5절 · 제3~5절",
+  );
+  await expect(page.locator(".reading")).toContainText("제1절판독 보류");
+  await click(page, "가격표");
+  await expect(
+    page.locator('.gridtable [aria-pressed="true"]'),
+  ).toHaveAttribute("data-partial", "true");
+  await click(page, "라인 차트");
+  await expect(page.locator(".quote strong")).toHaveText("29.86");
 });

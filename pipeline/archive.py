@@ -31,7 +31,17 @@ def write(path, columns, rows):
 
 
 def complete(q):
-    return None not in (q.get("reported") or q["sections"])
+    if q.get("reported"):
+        return None not in q["reported"]
+    return len(q["sections"]) > 1 and None not in q["sections"]
+
+
+def partial_candle(q):
+    if q.get("reported"):
+        return False
+    size = len(q["sections"])
+    observed = size - q["sections"].count(None)
+    return 3 <= observed < size and 2 * observed >= size
 
 
 def raw_prices(q):
@@ -59,7 +69,13 @@ def raw_prices(q):
                     j + 1,
                     v,
                     None,
-                    q["quality"] if v else "unread",
+                    "unread"
+                    if v is None
+                    else "reviewed"
+                    if j + 1 in q.get("checked", {}).get(str(k), [])
+                    else "machine"
+                    if j + 1 in q.get("recovered", {}).get(str(k), [])
+                    else q["quality"],
                 )
     elif q.get("basis") == "first":
         for j, v in enumerate(q["sections"], 1):
@@ -70,7 +86,7 @@ def raw_prices(q):
                 j,
                 v,
                 q["raw"][2] if j == 1 else mark,
-                q["quality"] if j == 1 else "machine",
+                q["quality"] if j == 1 else "machine" if v is not None else "unread",
             )
     else:
         sts = q.get("status", ["draft"] * 9)
@@ -360,7 +376,11 @@ def export(db, public, out):
         "events": len(data["events"]),
         "chart_rows": len(data["quotes"]),
         "first_rows": len(data["first"]),
-        "keijo_candles": sum(len(q["sections"]) == 10 for q in data["first"]),
+        "keijo_candles": sum(
+            len(q["sections"]) == 10 and complete(q) for q in data["first"]
+        ),
+        "partial_candles": sum(partial_candle(q) for q in data["quotes"]),
+        "keijo_partial_candles": sum(partial_candle(q) for q in data["first"]),
         "partial": sum(not complete(q) for q in data["quotes"]),
     }
     (out / "summary.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2))
@@ -373,7 +393,8 @@ def export(db, public, out):
 고신문 이미지 재사용 시 위 문구로 출처를 표시해 주세요. https://www.nl.go.kr/newspaper/introduce.do
 금액은 당시 원(圓) 단위이며 1원은 100전(錢)이다. 숫자가 없는 칸은 결측 또는 보류다. 빈칸을 0으로 읽지 않는다.
 prices.csv의 한 행은 한 월물 가격, 전장의 시·고·저·종 중 한 값 또는 한 절의 관측이다. 다른 월물이나 다른 절의 값을 같은 가격으로 합산하지 않는다.
-조선신문 가격은 발행일 기준이다. 거래일을 확인한 경우에만 거래일을 별도로 남겼다. 경성일보는 표제 거래일의 선한 첫 절 또는 열 절이다. 약식 표기는 같은 줄의 원 단위를 적용한다.
+차트에서 절반 이상이면서 최소 세 절을 확인한 불완전한 표는 부분 캔들로 표시한다. 첫값·고점·저점·끝값은 확인한 관측 범위에 한정한다. 결측 칸은 추정하지 않는다.
+조선신문 가격은 발행일 기준이다. 거래일을 확인한 경우에만 거래일을 별도로 남겼다. 경성일보는 표제 거래일의 선한 전장 표에서 읽힌 절만 기록한다. 약식 표기는 같은 줄의 원 단위를 적용한다.
 unit-review.csv는 매일신보의 두 OCR 결과와 재검토를 나란히 기록했다. 판독 문자열에는 오류가 남아 있다. 차트에 사용한 값은 당시 원 열에서 확인할 수 있다.
 □는 손상되거나 읽지 못한 글자, ?는 보류, ·는 판독기 공백이다. 월물 표지 자체를 읽지 못한 경우 첫 두 OCR 열이 비어 있을 수 있다.
 cross_read는 1925년 9월 15일자 조선신문에서 경성일보와 대조한 두 월물의 전장 가격이다.

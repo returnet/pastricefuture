@@ -111,6 +111,82 @@ def add_delivery(record, item):
         set_column(item, k, col)
 
 
+def extend(q, r, source):
+    """Attach vetted extra cells without replacing data or changing the time axis."""
+    pub, paper, sha, _ = source
+    key = r["id"]
+    rect = list(map(int, r["rect"].split()))
+    if (q["id"], q["hash"], pub, sha) != (key, r["hash"], r["pub"], r["hash"]):
+        raise ValueError("wrong evidence " + key)
+    k = ("near", "middle", "far").index(r["contract"])
+    keijo = paper == "경성일보"
+    if keijo:
+        if (
+            k != 2
+            or q["basis"] != "first"
+            or len(q["sections"]) != 1
+            or q["date"] > pub
+            or rect[1:] != q["rect"][1:]
+            or not 0 <= rect[0] <= q["rect"][0]
+        ):
+            raise ValueError("invalid Keijo extension " + key)
+        values = [*q["sections"]] + [None] * 9
+    elif (
+        paper == "조선신문"
+        and q.get("sessions")
+        and q["date"] == pub
+        and rect == q["rect"]
+    ):
+        values = q["sessions"][k].copy()
+    else:
+        raise ValueError("invalid issue extension " + key)
+    added = set()
+    for i, (v, raw) in enumerate(zip(values, r["jeon"].split(), strict=True)):
+        if raw == "-":
+            continue
+        if v is not None or not 1000 <= int(raw) <= 9999:
+            raise ValueError("overwritten cell " + key)
+        values[i] = int(raw) * 10
+        added.add(i + 1)
+    short, review, paired = [
+        set(map(int, r[name].split())) for name in ("abbreviated", "review", "paired")
+    ]
+    if (
+        not added
+        or not (short | review | paired) <= added
+        or review & paired
+        or (short and not keijo)
+    ):
+        raise ValueError("invalid cell metadata " + key)
+    if keijo:
+        unit = values[0] // 1000
+        for i, value in enumerate(values, 1):
+            if value is None:
+                continue
+            if i in short and value // 1000 != unit:
+                raise ValueError("wrong repeated unit " + key)
+            unit = value // 1000
+        q.update(rect=rect, sections=values, abbreviated=sorted(short))
+    else:
+        set_column(q, k, values)
+    q.setdefault("recovered", {})[str(k)] = sorted(added)
+    if review:
+        q.setdefault("checked", {})[str(k)] = sorted(review)
+
+
+def apply_extensions(bulletins, first, sources):
+    seen = set()
+    with Path("records/section-recovery.csv").open() as f:
+        for row in csv.DictReader(f):
+            key = row["id"]
+            pair = (key, row["contract"])
+            if pair in seen:
+                raise ValueError("duplicate extension " + key)
+            seen.add(pair)
+            q = first[key] if key in first else bulletins[key]
+            extend(q, row, sources[key])
+
+
 def read(db):
     def load(name):
         return {
@@ -137,6 +213,7 @@ def read(db):
     with Path("records/delivery.csv").open() as f:
         for record in csv.DictReader(f):
             add_delivery(record, bulletins[record["id"]])
+    apply_extensions(bulletins, first, sources)
     # Compare source issue dates, never the two incompatible chart axes.
     prices = {sources[q["id"]][0]: q["sections"][0] for q in first.values()}
     for q in bulletins.values():

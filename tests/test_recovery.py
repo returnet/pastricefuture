@@ -104,7 +104,10 @@ def test_early_and_first_tracks():
     for v in first:
         assert v["basis"] == "first" and v["date"] <= dates[v["id"]]
         assert v["ticks"][:2] == [None, None] and v["sections"][0] == v["ticks"][2]
-        assert len(v["sections"]) in (1, 10) and all(v["sections"])
+        assert len(v["sections"]) in (1, 10)
+        assert all(p is None or p > 0 for p in v["sections"])
+        if len(v["sections"]) == 10:
+            assert any(v["sections"][1:])
         assert v["sections"][0] > 0
         assert (Path("public") / v["image"]).exists()
     early = [r for r in get("quotes") if r.get("basis") == "average"]
