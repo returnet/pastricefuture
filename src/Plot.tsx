@@ -12,7 +12,7 @@ import {
   type IChartApi,
   type LogicalRange,
 } from "lightweight-charts";
-import { colors, metric, partialInk } from "./data";
+import { colors, metric, partialInk, markerDate } from "./data";
 import {
   connected,
   lineEdge,
@@ -132,7 +132,10 @@ export function Plot({
   );
   const historyRow = useRef<HTMLDivElement>(null);
   const banRow = useRef<HTMLDivElement>(null);
-  const byDay = useMemo(() => groupByPeriod(events, unit), [events, unit]);
+  const byDay = useMemo(
+    () => groupByPeriod(events, unit, markerDate),
+    [events, unit],
+  );
   const volumeTop = volumeFraction * 100 + "%";
   const markerStyle = { bottom: volume ? `calc(${volumeTop} + 49px)` : "78px" };
   const halt = useMemo(

@@ -135,10 +135,11 @@ export type Bucket = ReturnType<typeof summarize>;
 export function groupByPeriod<T extends { date: string }>(
   rows: T[],
   unit: Interval,
+  dateOf: (item: T) => string = (q) => q.date,
 ) {
   const groups = new Map<string, T[]>();
   for (const q of rows) {
-    const key = start(q.date, unit);
+    const key = start(dateOf(q), unit);
     const group = groups.get(key);
     if (group) group.push(q);
     else groups.set(key, [q]);

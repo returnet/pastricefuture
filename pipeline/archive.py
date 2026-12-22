@@ -321,6 +321,7 @@ def export(db, public, out):
             "요약",
             "근거",
             "원문",
+            "차트 표시일",
         ],
         (
             [
@@ -338,6 +339,7 @@ def export(db, public, out):
                     "url",
                 ]
             ]
+            + [r.get("chartDate", r["date"])]
             for r in data["events"]
         ),
     )
@@ -470,7 +472,7 @@ machine, printed는 자동 판독, unit_context는 숫자를 유지한 단위 �
 anomaly, unread, hold, conflict, isolated, unit_review 등은 가격을 내보내지 않은 상태다.
 pending.csv에는 원본과 기사 위치를 연결하지 못한 건을 넣었다. 같은 호 목차에서 가져온 좌표 후보는 실물 대조 전이다.
 articles.csv는 후보 지면과 이벤트 서지다. 지면 해시는 로컬 .cache/pages/<해시>.jpg와 연결된다. 좌표는 원본 이미지 기준 픽셀 단위다.
-events.csv의 본문 확인 여부는 근거 열에 표시한다. 기사 날짜는 발행일이다. 연도별 자료와 판독 가능성에 차이가 있으므로 기사 수를 시장 활동 지표로 쓰지 않는다.
+events.csv의 본문 확인 여부는 근거 열에 표시한다. 기사 날짜는 발행일이다. 시장 전환 관련 두 기사는 마지막 시세일을 차트 표시일로 쓴다. 연도별 자료와 판독 가능성에 차이가 있으므로 기사 수를 시장 활동 지표로 쓰지 않는다.
 """)
     with zipfile.ZipFile(
         out.parent / "midu-data.zip", "w", compression=zipfile.ZIP_DEFLATED

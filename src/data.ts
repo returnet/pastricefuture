@@ -42,7 +42,11 @@ export type Note = {
   state: string;
   kind: string;
 };
+// Publication controls replay and citation. A retrospective can point to
+// an earlier quote without changing when its article was available.
+export const markerDate = (e: NewsEvent) => e.chartDate ?? e.date;
 export type NewsEvent = {
+  chartDate?: string;
   id: string;
   date: string;
   category: "market" | "economy" | "society";

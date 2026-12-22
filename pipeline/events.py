@@ -20,8 +20,15 @@ PUBLIC = Path("public/data/events.json")
 CATEGORIES = {"market", "economy", "society"}
 
 
-# The 1919 suspension and reopening dates come from the article text itself.
+# Pin the announcement and the subsequent closure report to the last surviving
+# price. Publication dates continue to govern search, citation and replay.
+TRANSITION = {"CNTS-00094981202", "CNTS-00094989140"}
+LAST_QUOTE = "1939-10-02"
+
 TEXT_CHECKED = {
+    *TRANSITION,
+    "CNTS-00094993562",
+    "CNTS-00095000737",
     "CNTS-00094068004",
     "CNTS-00094068520",
     "CNTS-00094068567",
@@ -49,6 +56,7 @@ def event(row):
     return {
         "id": id_,
         "date": pub.isoformat(),
+        **({"chartDate": LAST_QUOTE} if id_ in TRANSITION else {}),
         "category": row["category"],
         "paper": row["paper"],
         "position": row["position"],

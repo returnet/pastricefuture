@@ -97,7 +97,7 @@ def test_snapshot():
     assert sorted({q["date"] for q in files["quotes"]}) == [
         q["date"] for q in files["quotes"]
     ]
-    assert len(files["events"]) == 391
+    assert len(files["events"]) == 392
     for q in files["quotes"]:
         assert (
             q["quality"] in {"draft", "machine", "reviewed"}

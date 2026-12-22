@@ -2,7 +2,7 @@ import { start, type Interval } from "./interval";
 import { storyFor } from "./stories";
 import { useState } from "react";
 import { ExternalLink, ChartLine, Search } from "lucide-react";
-import { pretty, type NewsEvent, type Quote } from "./data";
+import { markerDate, pretty, type NewsEvent, type Quote } from "./data";
 export const categories = {
   market: "미두·쌀",
   economy: "경제",
@@ -34,7 +34,7 @@ export function EventList({
     (e) =>
       (!kind || kind === e.category) &&
       e.date.startsWith(year) &&
-      (!day || start(e.date, unit) === day) &&
+      (!day || start(markerDate(e), unit) === day) &&
       [e.title, e.original, e.summary, e.paper, e.date]
         .join(" ")
         .normalize("NFKC")
@@ -81,7 +81,14 @@ export function EventList({
         </>
       )}
       <p className="hint">
-        발행일 기준 {shown.length}건 · 본문을 확인한 기사는 따로 표시했습니다.
+        {day && shown.some((e) => e.chartDate) ? (
+          "시장 전환을 다룬 기사를 차트의 마지막 시세일에 연결했습니다. 각 기사에 적힌 날짜는 발행일입니다."
+        ) : (
+          <>
+            발행일 기준 {shown.length}건 · 본문을 확인한 기사는 따로
+            표시했습니다.
+          </>
+        )}
       </p>
       {shown.map((e) => (
         <article key={e.id}>
@@ -104,7 +111,12 @@ export function EventList({
                 관련 글 읽기
               </button>
             )}
-            {showHalt && e.date >= "1919-03-20" && e.date <= "1919-06-04" ? (
+            {e.chartDate && prices.has(e.chartDate) ? (
+              <button onClick={() => go(markerDate(e))}>
+                <ChartLine />
+                마지막 시세 보기
+              </button>
+            ) : showHalt && e.date >= "1919-03-20" && e.date <= "1919-06-04" ? (
               <button onClick={() => go(e.date)}>
                 <ChartLine />
                 휴회 구간 보기

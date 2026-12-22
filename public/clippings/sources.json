@@ -158,5 +158,15 @@
       6032
     ],
     "imageSha": "e863bf3475a741a1effa340d4f4bc948dbfd25549de9c3ff280e3ef905c8d4ac"
+  },
+  "CNTS-00094981202": {
+    "hash": "6a5cc097dcdef166c5237351d2036eefa9ae76675791e93a46ccb1c963f5f886",
+    "rect": [
+      2525,
+      177,
+      3446,
+      1825
+    ],
+    "imageSha": "094838c6a1507807d66431cb959c3bd5e4511739b3a02acf9f9909e852d7624b"
   }
 }

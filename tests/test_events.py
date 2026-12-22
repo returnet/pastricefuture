@@ -12,7 +12,7 @@ def test_curated_events():
     dates = [r["date"] for r in expected]
     assert json.loads(PUBLIC.read_text(encoding="utf-8")) == expected
     assert {r["category"] for r in expected} == CATEGORIES
-    assert Counter(r["basis"] for r in expected) == {"article": 6, "headline": 385}
+    assert Counter(r["basis"] for r in expected) == {"article": 10, "headline": 382}
     assert all(r["url"].endswith("content_id=" + r["id"]) for r in expected)
     assert len({day[:7] for day in dates}) == 282
     assert max(Counter(dates).values()) <= 3
@@ -55,3 +55,19 @@ def test_collision_and_day_limit():
         build([a, a])
     with pytest.raises(ValueError, match="three"):
         build([dict(a, id=f"CNTS-{i:011d}") for i in range(4)])
+
+
+def test_transition_is_anchored_only_to_the_last_quoted_session():
+    from pathlib import Path
+
+    from pipeline.catalog import read_release
+
+    _, data = read_release(Path("public/data"))
+    last = data["merged"][-1]["date"]
+    assert last == data["first"][-1]["date"] == "1939-10-02"
+    assert [
+        (e["id"], e["date"], e["chartDate"]) for e in data["events"] if "chartDate" in e
+    ] == [
+        ("CNTS-00094981202", "1939-09-22", last),
+        ("CNTS-00094989140", "1939-11-08", last),
+    ]

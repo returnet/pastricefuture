@@ -81,3 +81,42 @@ test("단일 HTML에서 네트워크 없이 기사를 읽는다", async ({ page,
   await page.locator(".chart-jump").click();
   await expect(page.locator(".step")).toContainText("1920.02.23");
 });
+
+test("마지막 시세일에 회사령과 폐장 보도를 연결하고 리플레이는 발행일을 지킨다", async ({
+  page,
+}) => {
+  await page.goto(site + "#1939-10-02-merged-bars");
+  const pin = page.locator('.marks button[data-day="1939-10-02"]');
+  await expect(pin).toHaveText("2");
+  await expect(pin).toHaveAttribute("title", /조선미곡시장주식회사/);
+  await pin.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("마지막 시세일");
+  await expect(dialog.locator("time")).toHaveText(["1939.09.22", "1939.11.08"]);
+  await expect(dialog).toContainText("11월 7일");
+  await expect(dialog.getByText("원문 열기").first()).toHaveAttribute(
+    "href",
+    /CNTS-00094981202$/,
+  );
+  await dialog.getByText("관련 글 읽기").first().click();
+  await page.getByRole("button", { name: "회사령 공포" }).click();
+  await expect(page.locator("figcaption")).toContainText("1939.09.22");
+  await expect(page.locator(".press img")).toHaveAttribute(
+    "src",
+    /CNTS-00094981202.webp$/,
+  );
+  await expect
+    .poll(() =>
+      page
+        .locator(".press img")
+        .evaluate((e: HTMLImageElement) => e.naturalWidth),
+    )
+    .toBe(921);
+  await page.locator(".chart-jump").click();
+  await expect(pin).toBeVisible();
+  await page.getByRole("button", { name: "리플레이", exact: true }).click();
+  await expect(pin).toHaveText("미");
+  await pin.click();
+  await expect(dialog.locator("time")).toHaveText(["1939.09.22"]);
+  await expect(dialog).not.toContainText("영구 폐장");
+});

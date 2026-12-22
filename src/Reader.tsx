@@ -291,13 +291,23 @@ function Detail({
     data.first.find((v) => v.id === story.chart))!;
   const clip = story.clipping ?? q.id;
   const ref = data.news.find((r) => r[0] === clip)!;
-  const [alternate, change] = useState(false);
-  const imageId = alternate ? "CNTS-00094993562" : clip;
-  const imageRef = alternate ? data.news.find((r) => r[0] === imageId)! : ref;
+  const [paper, change] = useState(1);
+  const closingPapers = [
+    [
+      "회사령 공포",
+      "CNTS-00094981202",
+      "매일신보가 인천 미두시장의 폐지와 조선미곡시장주식회사 설립 계획을 전했다.",
+    ],
+    ["폐장 보도", clip, story.caption],
+    [
+      "해산식 보도",
+      "CNTS-00094993562",
+      "해산식은 영업 종료 3주 뒤인 11월 28일 열렸다.",
+    ],
+  ];
+  const [, imageId, caption] = closingPapers[paper];
+  const imageRef = data.news.find((r) => r[0] === imageId)!;
   const image = story.clipping ? "clippings/" + imageId + ".webp" : q.image;
-  const caption = alternate
-    ? "해산식은 영업 종료 3주 뒤인 11월 28일 열렸다."
-    : story.caption;
   const dialog = useRef<HTMLDialogElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const [actual, enlarge] = useState(false);
@@ -331,11 +341,11 @@ function Detail({
         <figure className="press">
           {story.slug === "closing" && (
             <div className="paperswitch">
-              {["폐장 보도", "해산식 보도"].map((label, i) => (
+              {closingPapers.map(([label], i) => (
                 <button
                   key={label}
-                  aria-pressed={alternate === !!i}
-                  onClick={() => change(!!i)}
+                  aria-pressed={paper === i}
+                  onClick={() => change(i)}
                 >
                   {label}
                 </button>

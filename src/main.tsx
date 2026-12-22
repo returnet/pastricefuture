@@ -48,6 +48,7 @@ import { EventList } from "./Events";
 import { Archive } from "./Archive";
 import {
   asset,
+  markerDate,
   candle,
   partialReading,
   partialInk,
@@ -485,7 +486,11 @@ function App({ data }: { data: Dataset }) {
         return month >= from && month <= to;
       }
       return {
-        markers: eventsOn ? periodEvents.filter(inView) : [],
+        markers: eventsOn
+          ? periodEvents
+              .filter((e) => inView({ date: markerDate(e) }))
+              .sort((a, b) => markerDate(a).localeCompare(markerDate(b)))
+          : [],
         contractMarkers: contractsOn ? publishedContracts.filter(inView) : [],
         historyMarkers: historyOn ? movementTimeline.filter(inView) : [],
         banMarkers: banOn ? sources.filter((s) => s.timeline && inView(s)) : [],
@@ -1669,7 +1674,11 @@ function App({ data }: { data: Dataset }) {
               newsDay ? (
                 label(newsDay, unit) +
                 (daily ? "" : " " + intervals[unit]) +
-                " 발행 기사"
+                (markers.some(
+                  (e) => e.chartDate && start(e.chartDate, unit) === newsDay,
+                )
+                  ? " 관련 기사"
+                  : " 발행 기사")
               ) : (
                 "신문 이벤트"
               )
