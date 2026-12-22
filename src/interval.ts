@@ -1,0 +1,144 @@
+import { candle, lastSection, pretty, type Quote } from "./data";
+import { inPeriod } from "./halt";
+
+export const intervals = { D: "일봉", W: "주봉", M: "월봉", Y: "연봉" };
+export type Interval = keyof typeof intervals;
+export function readInterval(hash: string): Interval {
+  return (
+    (hash.match(
+      /^#\d{4}-\d{2}-\d{2}(?:-keijo)?-([WMY])(?:-|$)/,
+    )?.[1] as Interval) ?? "D"
+  );
+}
+function shift(day: string, days: number) {
+  const d = new Date(day + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+export function start(day: string, unit: Interval) {
+  switch (unit) {
+    case "D":
+      return day;
+    case "W":
+      return shift(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
+    case "M":
+      return day.slice(0, 7) + "-01";
+    case "Y":
+      return day.slice(0, 4) + "-01-01";
+  }
+}
+// A cross-year week belongs to the ISO year of its Thursday.
+export function rangeOf(day: string, unit: Interval) {
+  if (unit === "D") return day.slice(0, 7);
+  if (unit === "Y") return "";
+  return (unit === "W" ? shift(start(day, unit), 3) : day).slice(0, 4);
+}
+export function includesDate(day: string, range: string, unit: Interval) {
+  return (
+    !range ||
+    (unit === "D" ? inPeriod(day, range) : rangeOf(day, unit) === range)
+  );
+}
+export function label(date: string, unit: Interval) {
+  if (unit === "Y") return date.slice(0, 4);
+  if (unit === "M") return pretty(date.slice(0, 7));
+  return pretty(date);
+}
+function next(date: string, unit: Interval) {
+  if (unit === "W") return shift(date, 7);
+  if (unit === "M") return start(shift(date, 32), "M");
+  if (unit === "Y") return String(Number(date.slice(0, 4)) + 1) + "-01-01";
+  return shift(date, 1);
+}
+export function slots(from: string, to: string, unit: Interval) {
+  const dates: string[] = [];
+  for (let d = from; d <= to; d = next(d, unit)) dates.push(d);
+  return dates;
+}
+
+function summarize(date: string, members: Quote[], unit: Interval) {
+  const source = members.at(-1)!;
+  const last = lastSection(source)?.value ?? null;
+  const daily = unit === "D";
+  let bar = candle(source);
+  let volume: number | null = null;
+  let partial = false;
+  const ticks: (number | null)[] = [null, null, null];
+  const tickDates: string[] = [];
+  let open: number | undefined,
+    high = -Infinity,
+    low = Infinity;
+  let mixed = false;
+  let previousBasis = members[0].basis;
+  for (const q of members) {
+    if (q.volume !== null) volume = (volume ?? 0) + q.volume;
+    if (previousBasis !== q.basis) {
+      previousBasis = q.basis;
+      mixed = true;
+      ticks.fill(null);
+      tickDates.length = 0;
+    }
+    if (!daily) {
+      for (const v of q.reported ?? q.sections) {
+        if (v === null) continue;
+        open ??= v;
+        high = Math.max(high, v);
+        low = Math.min(low, v);
+      }
+      if (
+        q.reported
+          ? q.reported[3] === null
+          : q.sections.includes(null) || q.basis === "first"
+      )
+        partial = true;
+    }
+    // Keep a separate last reading for each displayed maturity, without
+    // carrying any price over an interval or a change of quotation basis.
+    for (const k of [0, 1, 2]) {
+      const value =
+        q.reported || q.basis === "average"
+          ? k === 2
+            ? lastSection(q)?.value
+            : null
+          : q.ticks[k];
+      if (value != null) {
+        ticks[k] = value;
+        tickDates[k] = q.date;
+      }
+    }
+  }
+  if (!daily && members.length > 1 && open !== undefined && last !== null)
+    bar = { open, high, low, close: last };
+  const basis = daily ? source.kind : source.basis;
+  return {
+    date,
+    members,
+    source,
+    last,
+    bar,
+    volume,
+    ticks,
+    tickDates,
+    partial,
+    mixed,
+    basis,
+  };
+}
+export type Bucket = ReturnType<typeof summarize>;
+export function aggregate(rows: Quote[], unit: Interval) {
+  const groups = new Map<string, Quote[]>();
+  for (const q of rows) {
+    const key = start(q.date, unit);
+    const group = groups.get(key);
+    if (group) group.push(q);
+    else groups.set(key, [q]);
+  }
+  return Array.from(groups, ([date, members]) =>
+    summarize(date, members, unit),
+  );
+}
+export function connected(a: Bucket, b: Bucket, unit: Interval) {
+  if (a.basis !== b.basis) return false;
+  if (unit === "D") return a.date.slice(0, 7) === b.date.slice(0, 7);
+  return !a.mixed && !b.mixed && next(a.date, unit) === b.date;
+}

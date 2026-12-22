@@ -1,3 +1,4 @@
+import { start, type Interval } from "./interval";
 import { storyFor } from "./stories";
 import { useState } from "react";
 import { ExternalLink, ChartLine, Search } from "lucide-react";
@@ -8,6 +9,7 @@ export const categories = {
   society: "사회·생활",
 };
 export function EventList({
+  unit,
   events,
   rows,
   go,
@@ -19,6 +21,7 @@ export function EventList({
   go: (date: string) => void;
   readStory?: (slug: string) => void;
   day: string;
+  unit: Interval;
 }) {
   const [q, query] = useState(""),
     [year, choose] = useState(""),
@@ -31,7 +34,7 @@ export function EventList({
     (e) =>
       (!kind || kind === e.category) &&
       e.date.startsWith(year) &&
-      (!day || e.date === day) &&
+      (!day || start(e.date, unit) === day) &&
       [e.title, e.original, e.summary, e.paper, e.date]
         .join(" ")
         .normalize("NFKC")

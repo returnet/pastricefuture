@@ -12,7 +12,16 @@ import {
   type IChartApi,
   type LogicalRange,
 } from "lightweight-charts";
-import { candle, lastSection, colors, metric, type Quote } from "./data";
+import { colors, metric } from "./data";
+import {
+  connected,
+  intervals,
+  label,
+  slots,
+  start,
+  type Bucket,
+  type Interval,
+} from "./interval";
 import { BanFace } from "./BanFace";
 import { Minus, Plus, RotateCcw, type LucideIcon } from "lucide-react";
 
@@ -21,10 +30,32 @@ const zoomButtons: [LucideIcon, string, number][] = [
   [Plus, "확대", 0.67],
   [RotateCcw, "전체 보기", 0],
 ];
-function prettyDay(date: string, items: NewsEvent[]) {
+function prettyDay(date: string, items: NewsEvent[], unit: Interval) {
+  if (unit !== "D")
+    return (
+      label(date, unit) + " " + intervals[unit] + " · " + items.length + "건"
+    );
   return date + " · " + items.map((e) => e.title).join(" / ");
 }
-const dayLabel = (t: Time) => {
+const dayLabel = (t: Time, unit: Interval, period: string) => {
+  if (unit !== "D") {
+    const date =
+      typeof t === "string"
+        ? t
+        : typeof t === "number"
+          ? new Date(t * 1000).toISOString().slice(0, 10)
+          : [
+              t.year,
+              String(t.month).padStart(2, "0"),
+              String(t.day).padStart(2, "0"),
+            ].join("-");
+    if (unit === "Y") return date.slice(0, 4);
+    if (unit === "M")
+      return period
+        ? Number(date.slice(5, 7)) + "월"
+        : date.slice(2, 7).replace("-", "/");
+    return date.slice(period ? 5 : 2).replaceAll("-", "/");
+  }
   if (typeof t === "string") return t.slice(5).replace("-", "/");
   if (typeof t === "number")
     return new Date(t * 1000).toISOString().slice(5, 10);
@@ -41,7 +72,8 @@ type Props = {
   events: NewsEvent[];
   openNews: (day: string) => void;
 
-  rows: Quote[];
+  rows: Bucket[];
+  unit: Interval;
   shown: boolean[];
   ma: boolean;
   points: boolean;
@@ -52,6 +84,7 @@ type Props = {
   chosen: number;
 };
 export function Plot({
+  unit,
   ban,
   openBan,
   period,
@@ -72,33 +105,36 @@ export function Plot({
   const banRow = useRef<HTMLDivElement>(null);
   const byDay = useMemo(
     () =>
-      events.reduce(
-        (m, e) => m.set(e.date, [...(m.get(e.date) ?? []), e]),
-        new Map<string, NewsEvent[]>(),
-      ),
-    [events],
+      events.reduce((m, e) => {
+        const key = start(e.date, unit);
+        return m.set(key, [...(m.get(key) ?? []), e]);
+      }, new Map<string, NewsEvent[]>()),
+    [events, unit],
   );
   const halt = useMemo(
     () =>
-      haltedDays(
-        period === "1919-06" ? "1919-06-01" : rows[0].date,
-        !replay && period === "1919-03" ? "1919-03-31" : rows.at(-1)!.date,
-      ),
-    [period, rows, replay],
+      unit === "Y"
+        ? []
+        : haltedDays(
+            period === "1919-06" ? "1919-06-01" : rows[0].date,
+            !replay && period === "1919-03" ? "1919-03-31" : rows.at(-1)!.date,
+          )
+            .map((d) => start(d, unit))
+            .filter((d) => unit === "D" || !rows.some((q) => q.date === d)),
+    [period, rows, replay, unit],
   );
   const shade = useRef<HTMLDivElement>(null);
-  const dates = useMemo(
-    () =>
-      [
-        ...new Set([
-          ...rows.map((q) => q.date),
-          ...byDay.keys(),
-          ...ban.map((s) => s.date),
-          ...halt,
-        ]),
-      ].sort(),
-    [rows, byDay, ban, halt],
-  );
+  const dates = useMemo(() => {
+    const observed = [
+      ...new Set([
+        ...rows.map((q) => q.date),
+        ...byDay.keys(),
+        ...ban.map((s) => start(s.date, unit)),
+        ...halt,
+      ]),
+    ].sort();
+    return unit === "D" ? observed : slots(observed[0], observed.at(-1)!, unit);
+  }, [rows, byDay, ban, halt, unit]);
   const count = dates.length;
   const selected = dates.indexOf(rows[chosen].date);
   const marks = useRef<HTMLDivElement>(null);
@@ -154,7 +190,7 @@ export function Plot({
       // Cluster crowded dates in one row. Every edition keeps its own publication date.
       const next: Cluster[] = [];
       for (const s of ban) {
-        const coord = axis.timeToCoordinate(s.date);
+        const coord = axis.timeToCoordinate(start(s.date, unit));
         if (coord === null || coord < 0 || coord >= axis.width()) continue;
         const center = Math.max(13, Math.min(axis.width() - 13, coord));
         const prev = next.at(-1);
@@ -206,12 +242,12 @@ export function Plot({
       },
       timeScale: {
         borderColor: "#dcd3bf",
-        tickMarkFormatter: dayLabel,
+        tickMarkFormatter: (t: Time) => dayLabel(t, unit, period),
         minBarSpacing: 0.1,
         fixLeftEdge: true,
         fixRightEdge: true,
       },
-      localization: { timeFormatter: dayLabel },
+      localization: { timeFormatter: (t: Time) => dayLabel(t, unit, period) },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: { color: "#908572", style: LineStyle.Dashed },
@@ -284,12 +320,7 @@ export function Plot({
         run = [];
       }
       values.forEach((v, i) => {
-        if (
-          i &&
-          (rows[i].kind !== rows[i - 1].kind ||
-            rows[i].date.slice(0, 7) !== rows[i - 1].date.slice(0, 7))
-        )
-          flush();
+        if (i && !connected(rows[i - 1], rows[i], unit)) flush();
         if (v == null) flush();
         else run.push({ time: rows[i].date, value: v / 1000 });
       });
@@ -306,7 +337,7 @@ export function Plot({
       });
       bars.setData(
         rows.map((row) => {
-          const bar = candle(row);
+          const bar = row.bar;
           return bar
             ? {
                 time: row.date,
@@ -328,26 +359,21 @@ export function Plot({
       });
       gaps.setData(
         rows.map((row) => {
-          const last = lastSection(row);
-          return !candle(row) && last?.value != null
-            ? { time: row.date, value: last.value / 1000 }
+          return !row.bar && row.last != null
+            ? { time: row.date, value: row.last / 1000 }
             : { time: row.date };
         }),
       );
     } else if (single) {
       draw(
-        rows.map((q) => lastSection(q)?.value ?? null),
+        rows.map((q) => q.last),
         2,
       );
     } else {
       for (const k of [0, 1, 2])
         if (shown[k])
           draw(
-            rows.map((q) =>
-              k === 2 && (q.basis === "average" || q.reported)
-                ? (lastSection(q)?.value ?? null)
-                : q.ticks[k],
-            ),
+            rows.map((q) => q.ticks[k]),
             k,
           );
     }
@@ -356,9 +382,8 @@ export function Plot({
         rows.map((_, i) => {
           if (
             i < 2 ||
-            rows[i - 1].kind !== rows[i].kind ||
-            rows[i - 2].kind !== rows[i].kind ||
-            rows[i - 2].date.slice(0, 7) !== rows[i].date.slice(0, 7)
+            !connected(rows[i - 2], rows[i - 1], unit) ||
+            !connected(rows[i - 1], rows[i], unit)
           )
             return null;
           const mean = metric(
@@ -366,11 +391,8 @@ export function Plot({
               .slice(i - 2, i + 1)
               .map(
                 (q) =>
-                  (single
-                    ? lastSection(q)?.value
-                    : candles
-                      ? candle(q)?.close
-                      : q.ticks[2]) ?? NaN,
+                  (single ? q.last : candles ? q.bar?.close : q.ticks[2]) ??
+                  NaN,
               ),
             0,
           );
@@ -398,7 +420,9 @@ export function Plot({
       if (idx !== undefined) selectRef.current(idx);
       else if (byDay.has(time)) handleEvent.current(time);
       else {
-        const keys = ban.filter((s) => s.date === time).map((s) => s.key);
+        const keys = ban
+          .filter((s) => start(s.date, unit) === time)
+          .map((s) => s.key);
         if (keys.length) openBan(keys);
       }
     });
@@ -432,7 +456,12 @@ export function Plot({
         className="canvas"
         ref={root}
         aria-label={
-          candles ? "전장 공정가격 캔들 차트" : "월물별 장입가격 차트"
+          unit === "D"
+            ? candles
+              ? "전장 공정가격 캔들 차트"
+              : "월물별 장입가격 차트"
+            : intervals[unit] +
+              (candles ? " 캔들 차트" : points ? " 점 차트" : " 라인 차트")
         }
       />
       {!!halt.length && (
@@ -487,8 +516,8 @@ export function Plot({
             key={date}
             data-day={date}
             className={items[0].category}
-            title={prettyDay(date, items)}
-            aria-label={prettyDay(date, items)}
+            title={prettyDay(date, items, unit)}
+            aria-label={prettyDay(date, items, unit)}
             onClick={() => openNews(date)}
           >
             {items.length > 1 ? items.length : categories[items[0].category][0]}
@@ -496,11 +525,12 @@ export function Plot({
         ))}
       </div>
       <div className="pin" ref={pin}>
-        <span>{dayLabel(rows[chosen].date)}</span>
+        <span>{dayLabel(rows[chosen].date, unit, period)}</span>
       </div>
       {volume && (
         <div className="volLabel">
-          거래량 <b>{rows[chosen].volume?.toLocaleString() ?? "—"}</b> 석
+          {unit === "D" ? "거래량" : "확인 거래량 합계"}{" "}
+          <b>{rows[chosen].volume?.toLocaleString() ?? "—"}</b> 석
         </div>
       )}
       <div className="zoom">

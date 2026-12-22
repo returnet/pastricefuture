@@ -1,0 +1,186 @@
+import { test, expect, type Page } from "@playwright/test";
+import { pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
+
+const site = "http://127.0.0.1:4173/";
+const click = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true }).click();
+test.use({ channel: "chrome" });
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (e) => {
+    throw e;
+  });
+});
+
+test("일·주·월·연 관측값, 거래량과 날짜 복귀", async ({ page }) => {
+  await page.goto(site + "#1919-12-26-bars");
+  const legend = page.locator(".legend");
+  await expect(legend).toContainText("시 48.28");
+  await click(page, "W · 주봉");
+  await expect(page.locator(".step")).toContainText("1919.12.22");
+  await expect(page.locator(".bucket-info")).toContainText("관측 2일");
+  await expect(legend).toContainText("시 47.54고 48.28저 47.43종 48.10");
+  await expect(page.locator(".volLabel")).toContainText("373,800");
+  await click(page, "M · 월봉");
+  await expect(page.locator(".step")).toContainText("1919.12");
+  await expect(legend).toContainText("시 50.61고 51.59저 46.23종 48.10");
+  await expect(page.locator(".volLabel")).toContainText("5,536,700");
+  await expect(page.locator(".halt-shade")).toBeVisible();
+  await click(page, "라인 차트");
+  await expect(legend).toContainText("선한 47.95");
+  await click(page, "점 차트");
+  await expect(page.getByLabel("월봉 점 차트")).toBeVisible();
+  await click(page, "캔들 차트");
+  await click(page, "Y · 연봉");
+  await expect(legend).toContainText("시 34.60고 51.59저 31.76종 48.10");
+  await expect(page.locator(".bucket-info")).toContainText("관측 182일");
+  await expect(page.locator(".halt-shade")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".intervals [aria-pressed=true]")).toHaveText("Y");
+  await click(page, "D · 일봉");
+  await expect(page.locator(".step")).toContainText("1919.12.26");
+});
+
+test("발행일별 기사를 기간 단위로 열고 날짜별 지면으로 이동", async ({
+  page,
+}) => {
+  await page.goto(site + "#1921-01-17-M-bars");
+  await click(page, "1921.02 월봉 · 2건");
+  await expect(page.locator(".modalhead")).toContainText(
+    "1921.02 월봉 발행 기사",
+  );
+  await expect(page.locator("dialog time")).toHaveText([
+    "1921.02.14",
+    "1921.02.28",
+  ]);
+  await click(page, "닫기");
+  await page.locator('.ban-row [data-day="1921-01-01"]').click();
+  await expect(page.locator(".ban-source[open]")).toHaveCount(3);
+  await click(page, "닫기");
+  await click(page, "Y · 연봉");
+  await click(page, "가격표");
+  await expect(
+    page.locator(".period-table button[aria-pressed=true]"),
+  ).toContainText("192122.9537.7019.1031.24");
+  await expect(page.locator(".period-table")).not.toContainText("1928");
+  await page.locator(".bucket-sources summary").click();
+  await click(page, "1921.01.15 · 일봉 보기");
+  await expect(page.locator(".step")).toContainText("1921.01.15");
+  await expect(page.locator(".intervals [aria-pressed=true]")).toHaveText("D");
+});
+
+test("주봉 리플레이는 공개한 기간만 표시하고 내보낸다", async ({ page }) => {
+  await page.goto(site + "#1920-12-11-W-bars");
+  await click(page, "리플레이");
+  await click(page, "일시 정지");
+  await click(page, "가격표");
+  await expect(page.locator(".period-table button")).toHaveCount(1);
+  await expect(page.locator(".ban-row button")).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await click(page, "시세 CSV 저장");
+  const csv = readFileSync(await (await download).path(), "utf8");
+  expect(csv.split("\r\n")).toHaveLength(2);
+  await click(page, "재생 종료");
+  await click(page, "M · 월봉");
+  await page.getByLabel("차트 조회 기간").selectOption("1923");
+  await expect(
+    page.locator(".period-table button[aria-pressed=true] .dot"),
+  ).toHaveText("● 28.29");
+});
+
+test("경성일보 단일값과 오프라인 월봉·연봉, 작은 화면", async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto(
+    pathToFileURL("artifacts/midu.html").href + "#1939-10-02-keijo-M-bars",
+  );
+  await expect(page.locator(".legend")).toContainText("마지막 판독가 35.90");
+  await page.getByLabel("차트 조회 기간").selectOption("1926");
+  await click(page, "가격표");
+  await page.locator(".period-table button").first().click();
+  await expect(page.locator(".legend")).toContainText(
+    "시 33.58고 33.58저 33.36종 33.40",
+  );
+  for (const name of ["W · 주봉", "Y · 연봉", "D · 일봉", "M · 월봉"]) {
+    await click(page, name);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await expect(page.locator(".pin")).toBeVisible();
+  }
+});
+
+test("두 신문 계열의 모든 주·월·연봉 CSV를 원자료와 대조", async ({ page }) => {
+  const files = JSON.parse(
+    readFileSync("public/data/manifest.json", "utf8"),
+  ).files;
+  await page.goto(site + "#1919-12-26-bars");
+  for (const source of ["quotes", "first"]) {
+    if (source === "first") await click(page, "경성일보 · 1절");
+    const raw: import("../src/data").Quote[] = JSON.parse(
+      readFileSync("public/data/" + files[source].path, "utf8"),
+    );
+    for (const unit of ["W · 주봉", "M · 월봉", "Y · 연봉"]) {
+      await click(page, unit);
+      if (!unit.startsWith("Y"))
+        await page.getByLabel("차트 조회 기간").selectOption("");
+      const download = page.waitForEvent("download");
+      await click(page, "시세 CSV 저장");
+      const csv = readFileSync(await (await download).path(), "utf8");
+      const records = csv
+        .split("\r\n")
+        .slice(1)
+        .map((row) => row.slice(1, -1).split('","'));
+      const expected: string[][] = [];
+      let i = 0;
+      while (i < raw.length) {
+        const from = raw[i].date;
+        const d = new Date(from);
+        if (unit.startsWith("W"))
+          d.setUTCDate(d.getUTCDate() - (d.getUTCDay() || 7) + 1);
+        else d.setUTCMonth(unit.startsWith("Y") ? 0 : d.getUTCMonth(), 1);
+        const start = d.toISOString().slice(0, 10);
+        if (unit.startsWith("W")) d.setUTCDate(d.getUTCDate() + 7);
+        else d.setUTCMonth(d.getUTCMonth() + (unit.startsWith("M") ? 1 : 12));
+        const end = d.toISOString().slice(0, 10);
+        const j = i;
+        while (i < raw.length && raw[i].date < end) i++;
+        const rows = raw.slice(j, i);
+        const values = rows
+          .flatMap((q) => q.reported ?? q.sections)
+          .filter((v): v is number => v !== null);
+        const volumes = rows.flatMap((q) =>
+          q.volume === null ? [] : [q.volume],
+        );
+        const dot =
+          rows.length === 1 &&
+          (values.length === 1 ||
+            values.length < (rows[0].reported ?? rows[0].sections).length);
+        const price = (v: number) => (v / 1000).toFixed(2);
+        expected.push([
+          start,
+          from,
+          rows.at(-1)!.date,
+          String(rows.length),
+          ...(dot
+            ? ["", "", "", ""]
+            : [
+                values[0],
+                Math.max(...values),
+                Math.min(...values),
+                values.at(-1)!,
+              ].map(price)),
+          price(values.at(-1)!),
+          volumes.length ? String(volumes.reduce((a, b) => a + b)) : "",
+        ]);
+      }
+      expect(
+        records.map((r) => [...r.slice(0, 9), r[12]]),
+        source + " " + unit,
+      ).toEqual(expected);
+    }
+  }
+});
