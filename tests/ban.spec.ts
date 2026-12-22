@@ -17,14 +17,20 @@ test.beforeEach(async ({ page }) => {
 
 test("같은 날짜에 정렬한 두 행과 각각의 표시 설정", async ({ page }) => {
   await page.goto(site + "#1921-01-15-bars");
-  const crown = page.locator('.ban-row [data-day="1921-01-16"]');
+  const face = page.locator('.ban-row [data-day="1921-01-16"]');
   const news = page.locator('.marks [data-day="1921-01-16"]');
-  await expect(crown).toHaveText("2");
-  const a = (await crown.boundingBox())!,
+  await expect(face).toHaveAccessibleName(/\(2건\)$/);
+  await expect(face.locator(".ban-face")).toHaveCSS(
+    "background-image",
+    /CNTS-00094117692.webp/,
+  );
+  await expect(face.locator(".ban-face")).toHaveCSS("border-radius", "50%");
+  const a = (await face.boundingBox())!,
     b = (await news.boundingBox())!;
+  expect([a.width, a.height]).toEqual([b.width, b.height]);
   expect(a.y + a.height).toBeLessThan(b.y);
   expect(Math.abs(a.x + a.width / 2 - b.x - b.width / 2)).toBeLessThan(1);
-  await crown.click();
+  await face.click();
   const dialog = page.getByRole("dialog", { name: "미두왕 반복창" });
   await expect(dialog.locator(".ban-source[open]")).toHaveCount(2);
   await expect(dialog.locator(".ban-modern").first()).toContainText(
@@ -36,7 +42,7 @@ test("같은 날짜에 정렬한 두 행과 각각의 표시 설정", async ({ p
   );
   await dialog.getByRole("checkbox").uncheck();
   await page.keyboard.press("Escape");
-  await expect(crown).toHaveCount(0);
+  await expect(face).toHaveCount(0);
   await news.click();
   await expect(page.locator(".event-list")).toContainText("26세 청년");
   await page.keyboard.press("Escape");
@@ -44,7 +50,7 @@ test("같은 날짜에 정렬한 두 행과 각각의 표시 설정", async ({ p
   await dialog.getByRole("checkbox").check();
   await page.keyboard.press("Escape");
   await page.locator(".event-switch").click();
-  await expect(crown).toBeVisible();
+  await expect(face).toBeVisible();
   await expect(news).toHaveCount(0);
   await expect(page.locator(".step")).toContainText("1921.01.15");
 });
@@ -111,14 +117,16 @@ test("작은 화면에서 28개 발행일 전체와 확대·축소 후의 묶음
   // Sparse December has enough space for three distinct dates, including
   // the three papers on the 14th. September has two crowded dates.
   await picker.selectOption("1923-12");
-  await expect(page.locator('.ban-row [data-day="1923-12-14"]')).toHaveText(
-    "3",
-  );
+  await expect(
+    page.locator('.ban-row [data-day="1923-12-14"]'),
+  ).toHaveAccessibleName(/\(3건\)$/);
   await expect(page.locator(".ban-row button")).toHaveCount(3);
   await picker.selectOption("1922-09");
   await page.getByRole("button", { name: "확대", exact: true }).click();
   await page.getByRole("button", { name: "전체 보기" }).click();
-  await expect(page.locator(".ban-row button").first()).toContainText("2");
+  await expect(page.locator(".ban-row button").first()).toHaveAccessibleName(
+    /\(2건\)$/,
+  );
   await page.locator(".ban-row button").first().click();
   await expect(page.locator(".ban-source[open]")).toHaveCount(2);
   await expect(page.locator(".ban-content")).toBeVisible();
@@ -130,6 +138,10 @@ test("오프라인 단일 파일의 세 신문과 원지면", async ({ page, con
   await context.setOffline(true);
   await page.goto(
     pathToFileURL("artifacts/midu.html").href + "#1923-05-26-bars",
+  );
+  await expect(page.locator(".ban-row .ban-face")).toHaveCSS(
+    "background-image",
+    /data:image\/webp/,
   );
   await page.locator('.ban-row [data-day="1923-05-26"]').click();
   await expect(page.locator(".ban-modern")).toHaveCount(3);

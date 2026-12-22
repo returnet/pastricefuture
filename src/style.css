@@ -1026,7 +1026,8 @@ dialog::backdrop {
   pointer-events: none;
   height: 22px;
 }
-.marks button {
+.marks button,
+.ban-row button {
   position: absolute;
   pointer-events: auto;
   font-weight: 700;
@@ -1042,7 +1043,8 @@ dialog::backdrop {
 .marks button[hidden] {
   display: none;
 }
-.marks button:hover {
+.marks button:hover,
+.ban-row button:hover {
   transform: translateX(-50%) scale(1.18);
 }
 .market.label,

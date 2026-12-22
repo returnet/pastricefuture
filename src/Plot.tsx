@@ -13,7 +13,8 @@ import {
   type LogicalRange,
 } from "lightweight-charts";
 import { candle, lastSection, colors, metric, type Quote } from "./data";
-import { Crown, Minus, Plus, RotateCcw, type LucideIcon } from "lucide-react";
+import { BanFace } from "./BanFace";
+import { Minus, Plus, RotateCcw, type LucideIcon } from "lucide-react";
 
 const zoomButtons: [LucideIcon, string, number][] = [
   [Minus, "축소", 1.5],
@@ -155,14 +156,14 @@ export function Plot({
       for (const s of ban) {
         const coord = axis.timeToCoordinate(s.date);
         if (coord === null || coord < 0 || coord >= axis.width()) continue;
-        const center = Math.max(15, Math.min(axis.width() - 15, coord));
+        const center = Math.max(13, Math.min(axis.width() - 13, coord));
         const prev = next.at(-1);
-        if (prev && center - prev.center < 32) prev.items.push(s);
+        if (prev && center - prev.center < 25) prev.items.push(s);
         else next.push({ center, items: [s] });
       }
       banRow.current.style.width = axis.width() + "px";
       banRow.current.style.transform =
-        "translateY(-" + (occupied * 24 + 3) + "px)";
+        "translateY(-" + (occupied * 24 + 2) + "px)";
       setClusters(next);
     }
     pin.current.style.display =
@@ -457,7 +458,8 @@ export function Plot({
           {clusters.map(({ center, items }) => {
             const label =
               "미두왕 · " +
-              items.map((s) => s.date + " " + s.title).join(" / ");
+              items.map((s) => s.date + " " + s.title).join(" / ") +
+              (items.length > 1 ? " (" + items.length + "건)" : "");
             return (
               <button
                 key={items[0].key}
@@ -468,8 +470,7 @@ export function Plot({
                 aria-haspopup="dialog"
                 onClick={() => openBan(items.map((s) => s.key))}
               >
-                <Crown />
-                {items.length > 1 && <b>{items.length}</b>}
+                <BanFace />
               </button>
             );
           })}

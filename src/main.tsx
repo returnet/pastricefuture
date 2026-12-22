@@ -2,7 +2,6 @@ import { haltPeriod, inPeriod } from "./halt";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Crown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -41,6 +40,7 @@ import {
   type Dataset,
 } from "./data";
 import "./style.css";
+import { BanFace } from "./BanFace";
 import { BanPanel } from "./BanPanel";
 import { Reader } from "./Reader";
 import { stories, storyFor } from "./stories";
@@ -670,7 +670,7 @@ function App({ data }: { data: Dataset }) {
                   aria-haspopup="dialog"
                   onClick={() => openBan([])}
                 >
-                  <Crown /> 미두왕
+                  <BanFace /> 미두왕
                 </button>
               </div>
             )}
@@ -929,7 +929,7 @@ function App({ data }: { data: Dataset }) {
                 사회·생활
                 {banMarkers.length > 0 && (
                   <>
-                    <Crown aria-hidden="true" />
+                    <BanFace />
                     미두왕
                   </>
                 )}
@@ -1246,7 +1246,7 @@ function App({ data }: { data: Dataset }) {
           <strong>
             {modal === "ban" ? (
               <>
-                <Crown /> 미두왕 · 반복창
+                <BanFace /> 미두왕 · 반복창
               </>
             ) : modal === "about" ? (
               "자료 안내"

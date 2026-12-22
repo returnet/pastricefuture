@@ -1,71 +1,39 @@
-.eventkey:has(svg) {
+/* Frame just the face in the 351 × 384 clipping. The full scan stays in the reader. */
+.ban-face {
+  display: block;
+  width: 21px;
+  height: 21px;
+  flex: none;
+  border-radius: 50%;
+  background-size: 200% auto;
+  background-position: 38% 42%;
+  background-blend-mode: multiply;
+  border: 1px solid #968870;
+  background-color: #ecddbd;
+  pointer-events: none;
+}
+.eventkey:has(.ban-face) {
   flex-wrap: wrap;
 }
-.eventkey svg {
-  color: #80500e;
-  height: 18px;
+.eventkey .ban-face {
   width: 18px;
-  padding: 1px;
+  height: 18px;
   margin-left: 5px;
-  background: #fff1cc;
-  border: 1px solid currentColor;
-  border-radius: 5px;
 }
 .feeds .ban-open {
   margin-left: auto;
-  background: #fcf4df;
-  color: #80500e;
-  font-weight: 700;
+  color: #59544b;
   gap: 5px;
-}
-.feeds .ban-open:hover {
-  background: #f7e6bc;
 }
 .ban-row {
   position: absolute;
   z-index: 4;
   pointer-events: none;
-  height: 24px;
-  display: flex;
-  align-items: center;
-}
-.ban-row:not(:empty)::before {
-  content: "";
-  width: 100%;
-  border-top: 1px dashed #bf872855;
+  height: 22px;
 }
 .ban-row button {
-  position: absolute;
-  pointer-events: auto;
-  background: #fff1cc;
-  border: 1px solid #af782a;
-  color: #744300;
-  height: 24px;
-  width: 26px;
-  transform: translateX(-50%);
-  box-shadow: 0 0 0 2px white;
-  border-radius: 7px;
-  padding: 0;
-}
-.ban-row button:hover:not(:disabled) {
-  background: #ffd982;
-}
-.ban-row svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2;
-}
-.ban-row b {
-  position: absolute;
-  right: -5px;
-  top: -6px;
-  color: white;
-  background: #80500e;
-  font-size: 10px;
-  line-height: 14px;
-  min-width: 14px;
-  padding: 0 2px;
-  border-radius: 8px;
+  bottom: 0;
+  border: 0;
 }
 .plot:has(.ban-row:not(:empty)) .volLabel {
   bottom: calc(19% + 6px);
@@ -98,9 +66,6 @@
 }
 .ban-dialog .modalhead strong {
   font-size: 17px;
-}
-.ban-dialog .modalhead strong svg {
-  color: #f2ca79;
 }
 .ban-dialog .modalhead button:hover {
   background: #464537;

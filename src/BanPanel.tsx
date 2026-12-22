@@ -2,9 +2,9 @@ import { useState } from "react";
 import { ChartLine, ChevronDown, ExternalLink, Search } from "lucide-react";
 import { asset, pretty, type BanSource } from "./data";
 import study from "../docs/ban-bokchang.md?raw";
+import { portraitId as photo } from "./BanFace";
 import "./ban.css";
 
-const photo = "CNTS-00094117692";
 const clipping = (key: string) => asset("/clippings/" + key + ".webp");
 const normalize = (q: string) =>
   q.normalize("NFKC").toLowerCase().replace(/\s/g, "");
@@ -303,7 +303,7 @@ export function BanPanel({
           />
           차트에 미두왕 표시
         </label>
-        <small>왕관의 숫자는 자료 수</small>
+        <small>인물 사진은 발행일에 표시</small>
       </div>
     </>
   );
