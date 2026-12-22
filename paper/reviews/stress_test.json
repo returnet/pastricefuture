@@ -1,0 +1,240 @@
+{
+  "calendar": {
+    "expiry": {
+      "exact": 84,
+      "withheld": 10
+    },
+    "listing": {
+      "exact": 145,
+      "withheld": 37
+    }
+  },
+  "common": {
+    "display": 42,
+    "issue": 1283,
+    "n": 1299
+  },
+  "contracts_with_month": 75,
+  "earlier": {
+    "display": 7,
+    "issue": 177,
+    "n": 185
+  },
+  "exceptions": [
+    {
+      "chosen": "1926-07-15",
+      "chosen_id": "CNTS-00088416015",
+      "first_same": true,
+      "issue": "1926-07-17",
+      "keijo": "1926-07-16",
+      "keijo_id": "CNTS-00118769922",
+      "sunday": false
+    },
+    {
+      "chosen": "1927-02-14",
+      "chosen_id": "CNTS-00099088651",
+      "first_same": true,
+      "issue": "1927-02-15",
+      "keijo": "1927-02-13",
+      "keijo_id": "CNTS-00119928466",
+      "sunday": true
+    },
+    {
+      "chosen": null,
+      "chosen_id": "CNTS-00099125609",
+      "first_same": true,
+      "issue": "1927-07-05",
+      "keijo": "1927-07-03",
+      "keijo_id": "CNTS-00119969972",
+      "sunday": true
+    },
+    {
+      "chosen": null,
+      "chosen_id": "CNTS-00099335247",
+      "first_same": true,
+      "issue": "1929-08-13",
+      "keijo": "1929-08-11",
+      "keijo_id": "CNTS-00120604143",
+      "sunday": true
+    },
+    {
+      "chosen": null,
+      "chosen_id": "CNTS-00108864757",
+      "first_same": true,
+      "issue": "1932-05-10",
+      "keijo": "1932-05-08",
+      "keijo_id": "CNTS-00125897997",
+      "sunday": true
+    },
+    {
+      "chosen": null,
+      "chosen_id": "CNTS-00109048380",
+      "first_same": true,
+      "issue": "1933-04-29",
+      "keijo": "1933-04-27",
+      "keijo_id": "CNTS-00126063677",
+      "sunday": false
+    },
+    {
+      "chosen": null,
+      "chosen_id": "CNTS-00109483331",
+      "first_same": true,
+      "issue": "1934-02-27",
+      "keijo": "1934-02-25",
+      "keijo_id": "CNTS-00126270217",
+      "sunday": true
+    },
+    {
+      "chosen": null,
+      "chosen_id": "CNTS-00109413360",
+      "first_same": true,
+      "issue": "1934-03-13",
+      "keijo": "1934-03-11",
+      "keijo_id": "CNTS-00126273448",
+      "sunday": true
+    },
+    {
+      "chosen": "1935-02-07",
+      "chosen_id": "CNTS-00109101869",
+      "first_same": true,
+      "issue": "1935-02-09",
+      "keijo": "1935-02-08",
+      "keijo_id": "CNTS-00128677680",
+      "sunday": false
+    },
+    {
+      "chosen": "1935-06-19",
+      "chosen_id": "CNTS-00109144071",
+      "first_same": true,
+      "issue": "1935-06-21",
+      "keijo": "1935-06-20",
+      "keijo_id": "CNTS-00128713434",
+      "sunday": false
+    },
+    {
+      "chosen": "1935-07-20",
+      "chosen_id": "CNTS-00109397932",
+      "first_same": true,
+      "issue": "1935-07-23",
+      "keijo": "1935-07-22",
+      "keijo_id": "CNTS-00128721547",
+      "sunday": false
+    }
+  ],
+  "flag": {
+    "False": {
+      "display": 36,
+      "issue": 1103,
+      "n": 1119
+    },
+    "True": {
+      "display": 6,
+      "issue": 180,
+      "n": 180
+    }
+  },
+  "headings": {
+    "different": 5,
+    "missing": 1503,
+    "same": 200
+  },
+  "lag_control": {
+    "different_records": [],
+    "issue_matches": 1668,
+    "lag_matches": 1668,
+    "n": 1689,
+    "two_day": 7,
+    "two_day_readable": 7
+  },
+  "misses": [],
+  "neighbor_checks": {
+    "-1": {
+      "n": 1072,
+      "same": 26
+    },
+    "1": {
+      "n": 1061,
+      "same": 32
+    }
+  },
+  "paired_reread_jeon": {
+    "1927-01-22": [
+      -1,
+      -1
+    ],
+    "1928-09-11": [
+      -300,
+      -1300
+    ],
+    "1928-12-19": [
+      10,
+      -990
+    ],
+    "1929-03-27": [
+      -1001,
+      -1
+    ],
+    "1930-11-06": [
+      21,
+      -3
+    ],
+    "1931-04-14": [
+      20,
+      20
+    ],
+    "1931-07-25": [
+      1000,
+      -300
+    ],
+    "1932-03-19": [
+      900,
+      -100
+    ],
+    "1932-03-27": [
+      900,
+      -100
+    ],
+    "1932-06-28": [
+      1000,
+      10
+    ],
+    "1934-05-13": [
+      -1000,
+      -1000
+    ],
+    "1934-05-16": [
+      -1000,
+      -10
+    ]
+  },
+  "rules": {
+    "2_to_1": {
+      "added": 3750,
+      "dated_multiple_clean": 105,
+      "dated_multiple_clean_gain": 14,
+      "linked": 1675,
+      "new_candles": 346,
+      "removed": 131
+    },
+    "3_to_1": {
+      "added": 3750,
+      "dated_multiple_clean": 105,
+      "dated_multiple_clean_gain": 14,
+      "linked": 1673,
+      "new_candles": 346,
+      "removed": 125
+    },
+    "no_disagreement": {
+      "added": 3749,
+      "dated_multiple_clean": 105,
+      "dated_multiple_clean_gain": 14,
+      "linked": 1567,
+      "new_candles": 346,
+      "removed": 0
+    }
+  },
+  "volume": {
+    "disputed": 110,
+    "one_edit": 55
+  }
+}
