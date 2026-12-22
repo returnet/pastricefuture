@@ -276,6 +276,12 @@ export const price = (ticks: number | null) =>
 export const names = ["당한", "중한", "선한"];
 export const colors = ["#b46b12", "#3164ad", "#b7372a"];
 
+// Solid tints keep grid lines from showing through a partially read body.
+export const partialInk = {
+  up: { color: "#dfa69c", borderColor: "#c36e61", wickColor: "#c36e61" },
+  down: { color: "#a4bad9", borderColor: "#698ec1", wickColor: "#698ec1" },
+};
+
 export function candle(row: Quote) {
   if (row.basis === "first" && row.sections.length === 1) return null;
   if (row.reported) {

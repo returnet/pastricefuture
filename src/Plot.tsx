@@ -12,7 +12,7 @@ import {
   type IChartApi,
   type LogicalRange,
 } from "lightweight-charts";
-import { colors, metric } from "./data";
+import { colors, metric, partialInk } from "./data";
 import {
   connected,
   lineEdge,
@@ -451,7 +451,9 @@ export function Plot({
           return bar
             ? {
                 time: row.date,
-                ...(row.partial ? { color: "transparent" } : {}),
+                ...(row.partial
+                  ? partialInk[bar.close >= bar.open ? "up" : "down"]
+                  : {}),
                 open: bar.open / 1000,
                 high: bar.high / 1000,
                 low: bar.low / 1000,

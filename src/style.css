@@ -1690,11 +1690,14 @@ dialog::backdrop {
   align-items: center;
   gap: 5px;
 }
+.partial-swatches {
+  display: inline-flex;
+  gap: 2px;
+}
 .legend .partial-key i {
-  width: 8px;
-  height: 12px;
-  background: transparent;
-  border: 1.5px solid currentColor;
+  width: 7px;
+  height: 11px;
+  border: 1px solid;
   border-radius: 1px;
 }
 .legend .point-key {

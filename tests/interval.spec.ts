@@ -330,3 +330,34 @@ test("첫 절이 빠져도 확인한 3/5절의 양 끝과 범위만 그린다", 
   await click(page, "라인 차트");
   await expect(page.locator(".quote strong")).toHaveText("29.86");
 });
+
+test("부분 판독 캔들은 상승과 하락 모두 연하게 채우고 완전 판독 색은 유지한다", async ({
+  page,
+}) => {
+  await page.goto(site + "#1924-05-08-bars");
+  await expect(page.locator(".partial-key")).toContainText("부분 9/10절");
+  await expect(page.locator(".partial-swatches i")).toHaveCount(2);
+  // The May issue has both directions with 10/10 and 5–9/10 sections.
+  // Count interior pixels rather than sampling the border or wick.
+  await expect
+    .poll(() =>
+      page.locator(".plot canvas").evaluateAll((elements) => {
+        const palette = [0xdfa69c, 0xa4bad9, 0xb7372a, 0x3164ad];
+        const counts = [0, 0, 0, 0];
+        for (const el of elements as HTMLCanvasElement[]) {
+          const ctx = el.getContext("2d");
+          if (!ctx || !el.width || !el.height) continue;
+          const pixels = ctx.getImageData(0, 0, el.width, el.height).data;
+          for (let i = 0; i < pixels.length; i += 4) {
+            const index = palette.indexOf(
+              (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2],
+            );
+            if (index >= 0 && pixels[i + 3] === 255) counts[index]++;
+          }
+        }
+        return Math.min(...counts);
+      }),
+    )
+    .toBeGreaterThan(100);
+  await expect(page.locator(".quote strong")).toHaveText("31.40");
+});

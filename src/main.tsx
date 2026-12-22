@@ -48,6 +48,7 @@ import {
   asset,
   candle,
   partialReading,
+  partialInk,
   readSteps,
   lastSection,
   colors,
@@ -1032,9 +1033,19 @@ function App({ data }: { data: Dataset }) {
                 )}
                 <small
                   className="partial-key"
-                  title="확인한 가격만으로 그린 빈 몸통 캔들"
+                  title="연한 빨강은 상승, 연한 파랑은 하락을 나타내는 부분 캔들입니다."
                 >
-                  <i />{" "}
+                  <span className="partial-swatches" aria-hidden="true">
+                    {[partialInk.up, partialInk.down].map((ink) => (
+                      <i
+                        key={ink.color}
+                        style={{
+                          backgroundColor: ink.color,
+                          borderColor: ink.borderColor,
+                        }}
+                      />
+                    ))}
+                  </span>
                   {portion
                     ? "부분 " + coverage
                     : daily
@@ -1184,7 +1195,7 @@ function App({ data }: { data: Dataset }) {
                     {intervals[unit]} {visibleGroups.length}개 ·{" "}
                     {unit === "W" && "월요일 시작 · "}
                     {candles
-                      ? "확인된 값의 처음·최고·최저·마지막 가격입니다. 빈 몸통은 일부 판독 자료가 포함된 기간입니다."
+                      ? "확인된 값의 처음·최고·최저·마지막 가격입니다. 연한 캔들은 일부만 판독한 날이 포함된 기간입니다."
                       : "기간 안에서 마지막으로 판독한 값을 표시합니다."}{" "}
                     거래량은 확인분만 합산합니다. 월물·기준이 바뀔 수 있어 연속
                     계약의 수익률과 다릅니다.
