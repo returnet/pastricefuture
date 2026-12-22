@@ -87,6 +87,8 @@ type Props = {
   events: NewsEvent[];
   openNews: (day: string) => void;
 
+  openings?: Map<string, { date: string; value: number }>;
+  openFirst: (date: string) => void;
   rows: Bucket[];
   unit: Interval;
   shown: boolean[];
@@ -110,6 +112,8 @@ export function Plot({
   single,
   events,
   openNews,
+  openings,
+  openFirst,
   rows,
   shown,
   ma,
@@ -148,6 +152,7 @@ export function Plot({
       ...new Set([
         ...rows.map((q) => q.date),
         ...byDay.keys(),
+        ...(openings?.keys() ?? []),
         ...contracts.map((r) => start(r.date, unit)),
         ...ban.map((s) => start(s.date, unit)),
         ...independence.map((s) => start(s.date, unit)),
@@ -155,7 +160,7 @@ export function Plot({
       ]),
     ].sort();
     return unit === "D" ? observed : slots(observed[0], observed.at(-1)!, unit);
-  }, [rows, byDay, contracts, ban, independence, halt, unit]);
+  }, [rows, openings, byDay, contracts, ban, independence, halt, unit]);
   const count = dates.length;
   const selected = dates.indexOf(rows[chosen].date);
   const marks = useRef<HTMLDivElement>(null);
@@ -167,6 +172,8 @@ export function Plot({
   const lastRange = useRef<{ count: number; range: LogicalRange } | null>(null);
   const active = useRef(chosen);
   active.current = chosen;
+  const firstRef = useRef(openFirst);
+  firstRef.current = openFirst;
   const selectRef = useRef(select);
   selectRef.current = select;
   function position() {
@@ -471,7 +478,7 @@ export function Plot({
               .slice(i - 2, i + 1)
               .map(
                 (q) =>
-                  (single ? q.last : candles ? q.bar?.close : q.ticks[2]) ??
+                  (candles ? q.bar?.close : single ? q.last : q.ticks[2]) ??
                   NaN,
               ),
             0,
@@ -479,6 +486,20 @@ export function Plot({
           return Number.isFinite(mean) ? mean : null;
         }),
         3,
+      );
+    const comparison = openings?.size
+      ? api.addSeries(LineSeries, {
+          color: "#16756e",
+          lineVisible: false,
+          pointMarkersVisible: true,
+          pointMarkersRadius: count > 160 ? 2 : 4,
+          priceLineVisible: false,
+          lastValueVisible: false,
+        })
+      : null;
+    if (comparison && openings)
+      comparison.setData(
+        Array.from(openings, ([time, q]) => ({ time, value: q.value })),
       );
     const scale = api.timeScale();
     if (lastRange.current?.count === count && !replay)
@@ -496,6 +517,14 @@ export function Plot({
     api.subscribeClick((p) => {
       if (p.logical == null) return;
       const time = dates[Number(p.logical)];
+      const opening = openings?.get(time);
+      if (opening && comparison && p.point) {
+        const y = comparison.priceToCoordinate(opening.value);
+        if (y != null && Math.abs(y - p.point.y) <= 7) {
+          firstRef.current(opening.date);
+          return;
+        }
+      }
       const idx = at.get(time);
       if (idx !== undefined) selectRef.current(idx);
       else if (byDay.has(time)) handleEvent.current(time);
@@ -522,7 +551,7 @@ export function Plot({
       chart.current = null;
       api.remove();
     };
-  }, [rows, shown, points, volume, ma, replay, candles, dates]);
+  }, [rows, shown, points, volume, ma, replay, candles, dates, openings]);
   function zoom(scale: number) {
     const axis = chart.current!.timeScale();
     if (!scale) {

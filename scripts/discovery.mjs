@@ -20,7 +20,7 @@ export function discovery(html) {
     throw Error("Review discovery text");
   const downloads = [
     ["quotes", "매일신보·조선신문의 인천 미두 시세"],
-    ["first", "경성일보의 인천 선한 제1절 가격"],
+    ["first", "경성일보의 인천 선한 전장 제1절 및 열 절 판독 가격"],
   ].map(([key, name]) => ({
     "@type": "DataDownload",
     name,

@@ -88,7 +88,8 @@ function summarize(date: string, members: Quote[], unit: Interval) {
       if (
         q.reported
           ? q.reported[3] === null
-          : q.sections.includes(null) || q.basis === "first"
+          : q.sections.includes(null) ||
+            (q.basis === "first" && q.sections.length === 1)
       )
         partial = true;
     }
@@ -96,7 +97,7 @@ function summarize(date: string, members: Quote[], unit: Interval) {
     // carrying any price over an interval or a change of quotation basis.
     for (const k of [0, 1, 2]) {
       const value =
-        q.reported || q.basis === "average"
+        q.reported || q.basis === "average" || q.basis === "first"
           ? k === 2
             ? lastSection(q)?.value
             : null

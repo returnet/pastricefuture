@@ -59,10 +59,19 @@ def raw_prices(q):
                     j + 1,
                     v,
                     None,
-                    "machine" if v else "unread",
+                    q["quality"] if v else "unread",
                 )
     elif q.get("basis") == "first":
-        yield "선한", "전장 제1절", 1, q["ticks"][2], q["raw"][2], q["quality"]
+        for j, v in enumerate(q["sections"], 1):
+            mark = "원 단위 생략" if j in q.get("abbreviated", []) else None
+            yield (
+                "선한",
+                f"전장 제{j}절",
+                j,
+                v,
+                q["raw"][2] if j == 1 else mark,
+                q["quality"] if j == 1 else "machine",
+            )
     else:
         sts = q.get("status", ["draft"] * 9)
         if q.get("basis") != "average":
@@ -323,6 +332,12 @@ def export(db, public, out):
         ),
     )
 
+    openings = {index[q["id"]][1]: q["sections"][0] for q in data["first"]}
+    comparable = [
+        q
+        for q in data["quotes"]
+        if q.get("sessions") and q["sections"][0] and q["date"] in openings
+    ]
     stats = {
         "release": release,
         "articles": len(articles),
@@ -333,8 +348,9 @@ def export(db, public, out):
         "pending_with_hint": len(hints),
         "pending_with_mods": len(details),
         "unit_review_rows": len(checked_units),
+        "first_publication_pairs": len(comparable),
         "first_publication_matches": sum(
-            r.get("comparison", False) for r in data["first"]
+            q["sections"][0] == openings[q["date"]] for q in comparable
         ),
         "observed_prices": sum(counts.values()),
         "complete_candles": sum(complete(q) for q in data["quotes"]),
@@ -344,6 +360,7 @@ def export(db, public, out):
         "events": len(data["events"]),
         "chart_rows": len(data["quotes"]),
         "first_rows": len(data["first"]),
+        "keijo_candles": sum(len(q["sections"]) == 10 for q in data["first"]),
         "partial": sum(not complete(q) for q in data["quotes"]),
     }
     (out / "summary.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2))
@@ -356,7 +373,7 @@ def export(db, public, out):
 고신문 이미지 재사용 시 위 문구로 출처를 표시해 주세요. https://www.nl.go.kr/newspaper/introduce.do
 금액은 당시 원(圓) 단위이며 1원은 100전(錢)이다. 숫자가 없는 칸은 결측 또는 보류다. 빈칸을 0으로 읽지 않는다.
 prices.csv의 한 행은 한 월물 가격, 전장의 시·고·저·종 중 한 값 또는 한 절의 관측이다. 다른 월물이나 다른 절의 값을 같은 가격으로 합산하지 않는다.
-조선신문 가격은 발행일 기준이다. 거래일을 확인한 경우에만 거래일을 별도로 남겼다. 경성일보는 표제 거래일의 선한 첫 절이다.
+조선신문 가격은 발행일 기준이다. 거래일을 확인한 경우에만 거래일을 별도로 남겼다. 경성일보는 표제 거래일의 선한 첫 절 또는 열 절이다. 약식 표기는 같은 줄의 원 단위를 적용한다.
 unit-review.csv는 매일신보의 두 OCR 결과와 재검토를 나란히 기록했다. 판독 문자열에는 오류가 남아 있다. 차트에 사용한 값은 당시 원 열에서 확인할 수 있다.
 □는 손상되거나 읽지 못한 글자, ?는 보류, ·는 판독기 공백이다. 월물 표지 자체를 읽지 못한 경우 첫 두 OCR 열이 비어 있을 수 있다.
 cross_read는 1925년 9월 15일자 조선신문에서 경성일보와 대조한 두 월물의 전장 가격이다.

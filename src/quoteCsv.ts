@@ -61,12 +61,25 @@ export function downloadQuotes(
   }
   const visible = visibleGroups.map((g) => g.source);
   if (first) {
-    csv("경성일보_선한_제1절", [
-      ["거래일", "발행일", "선한 제1절(원)", "상태", "출처"],
+    csv("경성일보_선한_전장", [
+      [
+        "거래일",
+        "발행일",
+        ...Array.from({ length: 10 }, (_, i) => "선한 제" + (i + 1) + "절(원)"),
+        "시",
+        "고",
+        "저",
+        "종",
+        "원 단위 생략 절",
+        "제1절 상태",
+        "출처",
+      ],
       ...visible.map((q) => [
         q.date,
         byId.get(q.id)![1],
-        price(q.ticks[2]),
+        ...Array.from({ length: 10 }, (_, i) => format(q.sections[i])),
+        ...ohlc(candle(q)),
+        q.abbreviated?.join(" ") ?? "",
         q.quality,
         original(q.id),
       ]),

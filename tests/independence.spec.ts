@@ -59,7 +59,7 @@ test("작은 화면과 일·주·월·연봉의 독립운동 사건 행", async 
     );
   for (const m of new Set(events.map((e) => e.date.slice(0, 7)))) {
     if (!(await picker.locator('option[value="' + m + '"]').count()))
-      await btn(page, "경성일보 · 1절").click();
+      await btn(page, "경성일보 · 전장").click();
     await picker.selectOption(m);
     await expect
       .poll(dates)

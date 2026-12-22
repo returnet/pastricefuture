@@ -221,20 +221,19 @@ def export(db, cache, public, workers=2):
             imageSha=digest((photos / name).read_bytes()),
         )
 
+    from pipeline.morning import read as morning
     from pipeline.restoration import load
 
+    bulletins, openings = morning(db)
+
     with ThreadPoolExecutor(workers) as pool:
-        for name in ("averages", "observations", "bulletins"):
+        for name in ("averages", "observations"):
             path = Path("records") / (name + ".json")
             if path.exists():
                 q.extend(pool.map(evidence, json.loads(path.read_bytes())))
         q.extend(pool.map(evidence, load(db)))
-        first = Path("records/first.json")
-        extra = (
-            list(pool.map(evidence, json.loads(first.read_bytes())))
-            if first.exists()
-            else []
-        )
+        q.extend(pool.map(evidence, bulletins))
+        extra = list(pool.map(evidence, openings))
     q.sort(key=lambda x: x["date"])
     if len({q1["id"] for q1 in q}) != len(q):
         raise ValueError("duplicate price source")

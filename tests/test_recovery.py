@@ -103,7 +103,8 @@ def test_early_and_first_tracks():
     dates = {r[0]: r[1] for r in get("news")}
     for v in first:
         assert v["basis"] == "first" and v["date"] <= dates[v["id"]]
-        assert v["ticks"][:2] == [None, None] and v["sections"] == [v["ticks"][2]]
+        assert v["ticks"][:2] == [None, None] and v["sections"][0] == v["ticks"][2]
+        assert len(v["sections"]) in (1, 10) and all(v["sections"])
         assert v["sections"][0] > 0
         assert (Path("public") / v["image"]).exists()
     early = [r for r in get("quotes") if r.get("basis") == "average"]

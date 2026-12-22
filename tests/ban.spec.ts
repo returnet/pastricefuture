@@ -98,7 +98,7 @@ test("작은 화면에서 28개 발행일 전체와 확대·축소 후의 묶음
   const months = [...new Set(direct.map((s) => s.date.slice(0, 7)))];
   for (const m of months) {
     if (!(await picker.locator('option[value="' + m + '"]').count()))
-      await page.getByRole("button", { name: "경성일보 · 1절" }).click();
+      await page.getByRole("button", { name: "경성일보 · 전장" }).click();
     await picker.selectOption(m);
     const expected = direct
       .filter((s) => s.date.startsWith(m))

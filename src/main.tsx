@@ -2,6 +2,7 @@ import { SourceCredit } from "./SourceCredit";
 import { PlateImage } from "./PlateImage";
 import {
   aggregate,
+  start,
   connected,
   intervals,
   includesDate,
@@ -342,6 +343,27 @@ function App({ data }: { data: Dataset }) {
   }
   const [historyOn, setHistoryOn] = useState(true);
   const through = replay ? visible.at(-1)!.date : cutoff;
+  const [compare, setCompare] = useState(true);
+  // Keep dated opening prints out of issue-day OHLC, volume and CSV.
+  const openings = useMemo(() => {
+    const points = new Map<string, { date: string; value: number }>();
+    if (!first)
+      for (const q of data.first) {
+        if (
+          q.date < "1927" ||
+          q.date >= "1932" ||
+          q.date > through ||
+          byId.get(q.id)![1] > cutoff ||
+          !includesDate(q.date, period, unit)
+        )
+          continue;
+        points.set(start(q.date, unit), {
+          date: q.date,
+          value: q.sections[0]! / 1000,
+        });
+      }
+    return points;
+  }, [first, data.first, through, byId, cutoff, period, unit]);
   const movementTimeline = useMemo(
     () => data.independence.filter((e) => e.date <= through),
     [data.independence, through],
@@ -442,7 +464,7 @@ function App({ data }: { data: Dataset }) {
   const previous = groups[i - 1];
   const prev =
     previous && connected(previous, group, unit)
-      ? daily && candles && !single && !report && !average
+      ? daily && candles && !report && !average
         ? bar
           ? previous.bar?.close
           : null
@@ -664,7 +686,7 @@ function App({ data }: { data: Dataset }) {
                       ? intervals[unit] +
                         " · " +
                         (first
-                          ? "선한 1절"
+                          ? "선한 전장"
                           : candles
                             ? "전장 관측가"
                             : useLast
@@ -673,7 +695,7 @@ function App({ data }: { data: Dataset }) {
                       : report
                         ? reportName
                         : first
-                          ? "선한 · 전장 1절"
+                          ? "선한 · 전장 " + last!.step + "절"
                           : average
                             ? "전장 평균가격 · " +
                               (last ? last.step + "절" : "미기재")
@@ -735,7 +757,7 @@ function App({ data }: { data: Dataset }) {
                     if (!first) switchSeries(true);
                   }}
                 >
-                  경성일보 · 1절
+                  경성일보 · 전장
                 </button>
                 <div className="feed-layers">
                   <button
@@ -905,13 +927,11 @@ function App({ data }: { data: Dataset }) {
                 <strong>{intervals[unit]}</strong>{" "}
                 {pretty(group.members[0].date)} – {pretty(row.date)} · 관측{" "}
                 {group.members.length}일
-                {group.partial && (
-                  <span>{first ? "제1절만 집계" : "일부 관측"}</span>
-                )}
+                {group.partial && <span>일부 관측</span>}
                 {group.mixed && <span>복수 기준</span>}
               </div>
             )}
-            {(daily && (first || singlePrint)) ||
+            {(daily && ((first && !bar) || singlePrint)) ||
             (!candles && (single || average || report)) ? (
               <div className="legend bars">
                 <span>
@@ -920,7 +940,7 @@ function App({ data }: { data: Dataset }) {
                       ? "선한 제1절 시가"
                       : "전장 종가"
                     : first
-                      ? "선한 제1절"
+                      ? "선한 제" + last!.step + "절"
                       : average
                         ? "평균가격 마지막 판독값"
                         : "공정가격 마지막 판독값"}{" "}
@@ -983,7 +1003,9 @@ function App({ data }: { data: Dataset }) {
               period={period}
               unit={unit}
               key={String(first) + period + unit}
-              single={closingOnly || first}
+              single={single}
+              openings={compare ? openings : undefined}
+              openFirst={(d) => switchSeries(true, d)}
               contracts={contractMarkers}
               openContracts={openContracts}
               ban={banMarkers}
@@ -1072,6 +1094,17 @@ function App({ data }: { data: Dataset }) {
               </small>
               <div>
                 <span>관측 {visible.length}일</span>
+                {openings.size > 0 && (
+                  <button
+                    className="opening-key"
+                    aria-pressed={compare}
+                    title="1927~1931년 경성일보 거래일 기준 · 점을 누르면 해당 지면으로 이동"
+                    onClick={() => setCompare(!compare)}
+                  >
+                    ● 경성일보 · {daily ? "거래일" : "기간 내 마지막 거래일"}{" "}
+                    선한 제1절 {openings.size}점
+                  </button>
+                )}
                 {!period &&
                   !first &&
                   "매일신보는 거래일, 조선신문은 발행일 기준입니다. "}
@@ -1098,7 +1131,7 @@ function App({ data }: { data: Dataset }) {
                     "신문의 시가·고가·저가·종가를 직접 판독한 전장 시세입니다. 라인은 종가를 표시합니다."
                   )
                 ) : first ? (
-                  "표제에 적힌 거래일의 선한 제1절 가격입니다. 캔들 모드에서는 점으로 표시합니다."
+                  "거래일 기준 선한 전장입니다. 제1절부터 제10절까지 모두 읽힌 날은 캔들로, 제1절만 확인한 날은 점으로 표시합니다."
                 ) : average ? (
                   "해당 월물의 전장 1~5절 평균가격입니다. 장입가격과 구분해 표시합니다."
                 ) : closingOnly ? (
@@ -1238,6 +1271,8 @@ function App({ data }: { data: Dataset }) {
                                 : !bar && k + 1 === last?.step
                                   ? "● 차트 표시"
                                   : ""}
+                              {row.abbreviated?.includes(k + 1) &&
+                                " 원 단위 생략"}
                               {row.status?.[k + 3] === "unit_context"
                                 ? " 단위 복원 *"
                                 : ""}
@@ -1365,7 +1400,7 @@ function App({ data }: { data: Dataset }) {
             ) : (
               <div
                 className={
-                  first || (!candles && closingOnly)
+                  !candles && single
                     ? "gridtable compact"
                     : candles
                       ? "gridtable ohlc"
@@ -1374,7 +1409,7 @@ function App({ data }: { data: Dataset }) {
               >
                 <div>
                   <span>{bulletin ? "발행일" : "거래일"}</span>
-                  {(first || (!candles && closingOnly)
+                  {(!candles && single
                     ? ["가격(원)"]
                     : candles
                       ? ["시", "고", "저", "종"]
@@ -1390,7 +1425,7 @@ function App({ data }: { data: Dataset }) {
                     onClick={() => nav(j)}
                   >
                     <span>{pretty(q.date).slice(period ? 5 : 2)}</span>
-                    {first || (!candles && closingOnly) ? (
+                    {!candles && single ? (
                       <span className="dot">
                         {price(lastSection(q)?.value ?? null)}
                       </span>

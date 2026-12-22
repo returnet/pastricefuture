@@ -35,7 +35,7 @@ test("거래일 기준 전수 대조 · 시세 없는 날과 별도 표식", asy
   await page.locator(".event-switch").click();
   for (const month of new Set(displayed.map((r) => r.date.slice(0, 7)))) {
     if (!(await period.locator('option[value="' + month + '"]').count()))
-      await button(page, "경성일보 · 1절").click();
+      await button(page, "경성일보 · 전장").click();
     await period.selectOption(month);
     const expected = displayed
       .filter((r) => r.date.startsWith(month))

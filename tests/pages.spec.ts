@@ -254,3 +254,76 @@ test("원자료별 이용 조건과 원출처 링크를 펼치지 않아도 확�
     "공공누리 제1유형",
   );
 });
+
+test("조선신문 발행일과 경성일보 비교점의 거래일·가격을 분리한다", async ({
+  page,
+}) => {
+  await page.goto(site + "#1927-06-01-bars");
+  const key = page.locator(".opening-key");
+  const dots = first.filter((q) => q.date.startsWith("1927-06"));
+  await expect(key).toContainText(dots.length + "점");
+  await expect(page.locator(".legend")).toContainText(
+    "시 34.79고 34.79저 34.64종 34.67",
+  );
+  await matches(
+    page.locator(".scan img"),
+    quotes.find((r) => r.date === "1927-06-01")!.imageSha,
+  );
+  await key.click();
+  await expect(key).toHaveAttribute("aria-pressed", "false");
+  await key.click();
+  await expect(key).toHaveAttribute("aria-pressed", "true");
+  // Inspect a painted marker, including dates with no primary quote.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator(".plot")).toBeInViewport();
+  const marker = () =>
+    page.locator(".plot canvas").evaluateAll((elements) => {
+      for (const el of elements as HTMLCanvasElement[]) {
+        const ctx = el.getContext("2d");
+        if (!ctx || !el.width || !el.height) continue;
+        const { data } = ctx.getImageData(0, 0, el.width, el.height);
+        const box = el.getBoundingClientRect();
+        let left = el.width,
+          y = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const x = (i / 4) % el.width;
+          if (
+            x < left &&
+            data[i] === 22 &&
+            data[i + 1] === 117 &&
+            data[i + 2] === 110 &&
+            data[i + 3] === 255
+          ) {
+            left = x;
+            y = Math.floor(i / 4 / el.width);
+          }
+        }
+        if (left < el.width)
+          return {
+            x: box.x + (left * box.width) / el.width + 3,
+            y: box.y + (y * box.height) / el.height,
+          };
+      }
+      return null;
+    });
+  await expect.poll(marker).not.toBeNull();
+  const point = (await marker())!;
+  await page.mouse.click(point.x, point.y);
+  await expect(page.locator(".eyebrow")).toContainText("경성일보 · 거래일");
+  await expect(page.locator(".step")).toContainText(
+    dots[0].date.replaceAll("-", "."),
+  );
+  await matches(page.locator(".scan img"), dots[0].imageSha);
+  await expect(key).toHaveCount(0);
+  await page.goto(site + "#1927-05-31-keijo-bars");
+  await page.reload();
+  await expect(page.locator(".legend")).toContainText(
+    "시 34.79고 34.79저 34.64종 34.67",
+  );
+  const download = page.waitForEvent("download");
+  await btn(page, "시세 CSV 저장").click();
+  const csv = readFileSync(await (await download).path(), "utf8");
+  expect(csv).toContain(
+    '"1927-05-31","1927-06-01","34.79","34.75","34.70","34.64"',
+  );
+});

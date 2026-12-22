@@ -52,7 +52,7 @@ function MarketDay({ day, quote }: { day: string; quote?: Quote }) {
     );
   const label =
     quote.basis === "first"
-      ? "선한 제1절"
+      ? "선한 제" + last.step + "절"
       : quote.basis === "average"
         ? "전장 제" + last.step + "절 평균가격"
         : quote.reported

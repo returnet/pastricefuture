@@ -1634,3 +1634,18 @@ dialog::backdrop {
 .source-policy a {
   text-decoration: underline;
 }
+
+.opening-key {
+  display: inline-flex;
+  padding: 0 6px;
+  margin-right: 6px;
+  border: 0;
+  border-radius: 3px;
+  color: #115d57;
+  background: #16756e0e;
+  font: inherit;
+}
+.opening-key[aria-pressed="false"] {
+  color: #70685e;
+  text-decoration: line-through;
+}

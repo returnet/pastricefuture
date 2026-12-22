@@ -62,7 +62,7 @@ test("발행일별 기사를 기간 단위로 열고 날짜별 지면으로 이�
   await expect(
     page.locator(".period-table button[aria-pressed=true]"),
   ).toContainText("192122.9537.7019.1031.24");
-  await expect(page.locator(".period-table")).not.toContainText("1928");
+  await expect(page.locator(".period-table")).toContainText("1928");
   await page.locator(".bucket-sources summary").click();
   await click(page, "1921.01.15 · 일봉 보기");
   await expect(page.locator(".step")).toContainText("1921.01.15");
@@ -119,7 +119,7 @@ test("두 신문 계열의 모든 주·월·연봉 CSV를 원자료와 대조", 
   ).files;
   await page.goto(site + "#1919-12-26-bars");
   for (const source of ["quotes", "first"]) {
-    if (source === "first") await click(page, "경성일보 · 1절");
+    if (source === "first") await click(page, "경성일보 · 전장");
     const raw: import("../src/data").Quote[] = JSON.parse(
       readFileSync("public/data/" + files[source].path, "utf8"),
     );

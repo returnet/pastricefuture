@@ -35,8 +35,11 @@ def audit(db, root):
     for e in data["events"]:
         if e["id"] not in sources or keys[e["id"]][:2] != [e["date"], e["paper"]]:
             raise ValueError(e["id"])
+    from pipeline.morning import read as morning
     from pipeline.restoration import load
 
+    bulletins, first = morning(db)
+    expected_sessions = {q["id"]: q for q in bulletins + first}
     recovered = {q["id"]: q for q in load(db)}
     counts = Counter()
     images = set()
@@ -53,6 +56,12 @@ def audit(db, root):
             images.add(q["image"])
             if "1919-03-20" <= q["date"] < "1919-06-02":
                 raise ValueError("price inside suspension " + key)
+            if q.get("sessions") or group == "first":
+                original = expected_sessions.pop(key)
+                if original != {
+                    k: v for k, v in q.items() if k not in ("image", "imageSha")
+                }:
+                    raise ValueError("changed morning record " + key)
             if q.get("reported"):
                 original = recovered.pop(key)
                 if any(q[k] != v for k, v in original.items()):
@@ -82,6 +91,8 @@ def audit(db, root):
                     if ticks(raw) != value:
                         raise ValueError("amount " + key)
                     counts[state] += 1
+    if expected_sessions:
+        raise ValueError("missing morning observations")
     if recovered:
         raise ValueError("unpublished restored observations")
     if data["independence"] != independence(data["quotes"] + data["first"]):

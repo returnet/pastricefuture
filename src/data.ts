@@ -21,6 +21,7 @@ export type Quote = {
   other?: string;
   trade?: string;
   steps?: number[];
+  abbreviated?: number[];
 
   status?: string[];
   readings?: (string | null)[];
@@ -211,9 +212,9 @@ export async function load(): Promise<Dataset> {
     first.some(
       (r, i) =>
         r.basis !== "first" ||
-        r.sections.length !== 1 ||
+        ![1, 10].includes(r.sections.length) ||
         !ids.has(r.id) ||
-        !valid(r.sections[0]) ||
+        !r.sections.every((v: unknown) => v !== null && valid(v)) ||
         r.sections[0] !== r.ticks[2] ||
         (i > 0 && first[i - 1].date >= r.date),
     )
@@ -274,7 +275,7 @@ export const names = ["당한", "중한", "선한"];
 export const colors = ["#b46b12", "#3164ad", "#b7372a"];
 
 export function candle(row: Quote) {
-  if (row.basis === "first") return null;
+  if (row.basis === "first" && row.sections.length === 1) return null;
   if (row.reported) {
     const [open, high, low, close] = row.reported;
     return high === null || low === null || close === null
@@ -282,7 +283,11 @@ export function candle(row: Quote) {
       : { open, high, low, close };
   }
   const values = row.sections;
-  if (!(row.sessions ? [7, 10] : [5, 6]).includes(values.length))
+  if (
+    !(row.sessions || row.basis === "first" ? [7, 10] : [5, 6]).includes(
+      values.length,
+    )
+  )
     throw Error("절 수 오류");
   if (values.every((v): v is number => v !== null)) {
     return {

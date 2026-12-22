@@ -131,14 +131,16 @@ test("초기 평균가격, 선한 제1절, 발행일, 전체 기간 전환", asy
   await picker.selectOption("1918-10");
   await expect(page.locator(".title")).toContainText("평균가격");
   await expect(page.locator(".reading")).toContainText("平均價格");
-  await page.getByRole("button", { name: "경성일보 · 1절" }).click();
+  await page.getByRole("button", { name: "경성일보 · 전장" }).click();
   await picker.selectOption("1927-05");
   await expect(page.locator(".eyebrow")).toContainText("경성일보");
   await expect(page.locator(".step")).toContainText("1927.05.31");
-  await expect(page.locator(".quote")).toContainText("34.79");
+  await expect(page.locator(".quote")).toContainText("34.67");
+  await expect(page.locator(".reading")).toContainText("34.79");
   await page.getByRole("button", { name: "캔들 차트" }).click();
   await page.reload();
-  await expect(page.locator(".quote")).toContainText("34.79");
+  await expect(page.locator(".quote")).toContainText("34.67");
+  await expect(page.locator(".reading")).toContainText("34.79");
   await page.getByRole("button", { name: "매일신보 · 조선신문" }).click();
   await expect(page.locator(".step")).toContainText("1919.12.26");
   await picker.selectOption("");
@@ -162,7 +164,7 @@ test("원·전 복원 표시와 일부 절만 남은 차트의 점", async ({ pa
 test("거래가 없는 구간을 지어내지 않는 마지막 경성일보 시세", async ({
   page,
 }) => {
-  await page.getByRole("button", { name: "경성일보 · 1절" }).click();
+  await page.getByRole("button", { name: "경성일보 · 전장" }).click();
   await page.getByLabel("차트 조회 기간").selectOption("1939-10");
   await expect(page.locator(".step")).toContainText("1939.10.02");
   await expect(page.locator(".quote")).toContainText("35.90");
