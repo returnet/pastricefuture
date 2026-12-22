@@ -3,21 +3,20 @@
   grid-template-columns: 254px minmax(0, 1fr);
   max-width: 1370px;
   margin-top: 26px;
-  background: white;
-  border: 1px solid #dcddd8;
+  border: 1px solid var(--edge);
   border-radius: 10px;
   overflow: hidden;
   word-break: keep-all;
 }
 .read-index {
-  background: #fafaf6;
+  background: var(--wash);
   border-right: 1px solid var(--line);
   padding: 31px 14px;
 }
 .reader h1,
 .reader h2,
 .reader h3 {
-  font-family: AppleMyungjo, Batang, serif;
+  font-family: var(--headline);
   letter-spacing: -0.04em;
 }
 .read-index h1 {
@@ -93,7 +92,7 @@
   font-size: 16px;
   line-height: 1.92;
   letter-spacing: -0.014em;
-  color: #33383a;
+  color: var(--ink);
   margin: 0 0 17px;
 }
 .press {
@@ -150,14 +149,14 @@
   height: 14px;
 }
 .chart-jump {
-  background: #272b2d;
+  background: var(--ink);
   color: white;
   padding: 12px 15px;
   text-align: left;
   line-height: 1.55;
 }
 .chart-jump:hover:not(:disabled) {
-  background: #474b4d;
+  background: #524b40;
 }
 .chart-jump svg:last-child {
   margin-left: 6px;
@@ -167,7 +166,7 @@
   margin-top: 28px;
   padding: 22px 26px;
   border-block: 1px solid var(--line);
-  background: #fafaf7;
+  background: var(--wash);
 }
 .readbox p {
   font-size: 14px;
@@ -191,8 +190,8 @@
   justify-content: flex-start;
 }
 .reader button[aria-pressed="true"] {
-  background: #e7e6de;
-  color: #242628;
+  background: var(--pressed);
+  color: var(--ink);
 }
 .step-prices {
   display: grid;
@@ -339,7 +338,7 @@
   gap: 7px;
   align-items: center;
   padding: 9px 12px;
-  background: white;
+  background: var(--sheet);
 }
 .wordtop input {
   border: 0;
@@ -474,7 +473,7 @@
     display: block;
     max-width: 68%;
     padding: 7px;
-    background: white;
+    background: var(--sheet);
     border: 1px solid #ccc;
     border-radius: 4px;
     color: var(--ink);

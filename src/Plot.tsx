@@ -187,17 +187,17 @@ export function Plot({
     const api = createChart(root.current!, {
       autoSize: true,
       layout: {
-        background: { color: "#fff" },
-        textColor: "#6a7178",
+        background: { color: "transparent" },
+        textColor: "#696359",
         fontFamily: "Arial, sans-serif",
         fontSize: 12,
       },
       grid: {
-        vertLines: { color: "#eef0f1" },
-        horzLines: { color: "#e9ebed" },
+        vertLines: { color: "#81725321" },
+        horzLines: { color: "#81725329" },
       },
       rightPriceScale: {
-        borderColor: "#e4e6e7",
+        borderColor: "#dcd3bf",
         scaleMargins: {
           top: 0.09,
           bottom: ban.length ? (volume ? 0.43 : 0.34) : volume ? 0.31 : 0.13,
@@ -205,7 +205,7 @@ export function Plot({
         minimumWidth: 55,
       },
       timeScale: {
-        borderColor: "#e4e6e7",
+        borderColor: "#dcd3bf",
         tickMarkFormatter: dayLabel,
         minBarSpacing: 0.1,
         fixLeftEdge: true,
@@ -214,8 +214,8 @@ export function Plot({
       localization: { timeFormatter: dayLabel },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#85898f", style: LineStyle.Dashed },
-        horzLine: { color: "#85898f", style: LineStyle.Dashed },
+        vertLine: { color: "#908572", style: LineStyle.Dashed },
+        horzLine: { color: "#908572", style: LineStyle.Dashed },
       },
     });
     chart.current = api;

@@ -5,11 +5,18 @@
   font-family:
     -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
     sans-serif;
-  color: #202326;
-  background: #f5f5f2;
-  --line: #e2e3df;
-  --ink: #202326;
-  --sub: #626b70;
+  --ink: #302c25;
+  --sub: #696359;
+  --sheet: #fffdf6;
+  --edge: #cfc5af;
+  --line: #e0d8c7;
+  --wash: #aa824612;
+  --pressed: #ece5d6;
+  --headline: "AppleMyungjo", "Batang", "Noto Serif KR", serif;
+  /* Small, fixed paper tile. No texture layer above text or source scans. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .08 .17 0 0 0 -.055'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23g)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+  color: var(--ink);
+  background: var(--grain), #eee9dd;
   --red: #a83225;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
@@ -21,6 +28,7 @@ button,
 input,
 select {
   font: inherit;
+  background-color: transparent;
   color: inherit;
 }
 button,
@@ -40,7 +48,7 @@ button {
   border-radius: 5px;
 }
 button:hover:not(:disabled) {
-  background-color: #f2f2ee;
+  background-color: var(--pressed);
 }
 button:disabled {
   cursor: default;
@@ -100,15 +108,22 @@ footer,
   align-items: center;
 }
 header {
-  background: white;
-  border-bottom: 1px solid #dadbd7;
+  background: var(--grain), #faf6ea;
+  border-bottom: 3px double #b2a68f;
   min-height: 70px;
   padding: 0 3.5%;
   gap: 50px;
 }
+h1,
+.sidehead h2,
+.modalhead strong,
+.event-list h3,
 .brand,
 .paper strong {
-  font-family: "AppleMyungjo", "Batang", serif;
+  font-family: var(--headline);
+}
+.brand,
+.paper strong {
   font-weight: 900;
   letter-spacing: -1px;
 }
@@ -146,15 +161,15 @@ button.on {
 }
 .actions button {
   font-size: 13px;
-  color: #525858;
+  color: #504b43;
 }
 .actions .dark {
-  background: #262a2b;
+  background: var(--ink);
   color: white;
   padding: 10px 16px;
 }
 .dark:hover:not(:disabled) {
-  background: #474b4d;
+  background: #524b40;
 }
 main,
 footer {
@@ -162,12 +177,27 @@ footer {
   max-width: 1620px;
   margin: 0 auto;
 }
+.desk,
+.archive,
+.reader,
+dialog {
+  background:
+    var(--grain),
+    linear-gradient(
+      100deg,
+      #c18c3810,
+      transparent 16%,
+      transparent 81%,
+      #b580300c
+    ),
+    var(--sheet);
+  box-shadow: 0 2px 5px #4c381009;
+}
 .desk {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(326px, 27vw, 412px);
-  background: white;
   margin-top: 26px;
-  border: 1px solid #dcddd8;
+  border: 1px solid var(--edge);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -190,13 +220,13 @@ footer {
 .eyebrow {
   display: flex;
   align-items: center;
-  color: #646969;
+  color: var(--sub);
   gap: 10px;
   font-size: 13px;
 }
 .eyebrow span {
   height: 10px;
-  border-left: 1px solid #b6baba;
+  border-left: 1px solid var(--edge);
 }
 .title {
   gap: 8px;
@@ -255,7 +285,7 @@ h1 {
 .filters select,
 .filters label,
 .filters > button {
-  border: 1px solid #dcdedc;
+  border: 1px solid var(--edge);
   border-radius: 6px;
 }
 .step strong {
@@ -270,26 +300,27 @@ h1 {
   padding: 10px 24px;
   gap: 13px;
   border-block: 1px solid var(--line);
+  background: var(--wash);
   font-size: 13px;
 }
 .tools > button {
   padding: 8px 10px;
-  color: #636b70;
+  color: var(--sub);
 }
 .tools > button[aria-pressed="true"] {
-  background: #f1f2f0;
-  color: #1c2225;
+  background: var(--pressed);
+  color: var(--ink);
 }
 .segment {
   padding: 2px;
 }
 .segment button {
   height: 29px;
-  color: #757b7d;
+  color: var(--sub);
 }
 .segment button[aria-pressed="true"] {
-  color: #202326;
-  background: #e9ebe9;
+  color: var(--ink);
+  background: var(--pressed);
 }
 .tools .replay {
   margin-left: auto;
@@ -339,7 +370,7 @@ i {
   left: -24px;
   width: 48px;
   text-align: center;
-  background: #32373b;
+  background: var(--ink);
   color: white;
   padding: 4px 0;
   font-size: 12px;
@@ -351,7 +382,7 @@ i {
   left: 10px;
   z-index: 2;
   color: #59636b;
-  background: #ffffffc4;
+  background: #fffdf6ce;
   padding: 2px;
   font-size: 12px;
   pointer-events: none;
@@ -362,7 +393,7 @@ i {
   right: 69px;
   display: flex;
   z-index: 3;
-  background: #fffffff2;
+  background: #fffdf6f2;
   box-shadow: 0 1px 4px #3331;
 }
 .zoom button {
@@ -395,10 +426,11 @@ i {
 }
 .footnote span {
   font-weight: 650;
-  color: #373e42;
+  color: var(--ink);
   margin-right: 10px;
 }
 aside {
+  background: var(--wash);
   border-left: 1px solid var(--line);
   min-width: 0;
 }
@@ -480,11 +512,11 @@ aside {
 .reading > div {
   gap: 8px;
   height: 36px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line);
   font-size: 13px;
 }
 .reading > div > span {
-  color: #656b70;
+  color: var(--sub);
 }
 .reading > div > i + span {
   margin-left: 4px;
@@ -499,7 +531,7 @@ aside {
   font-size: 14px;
 }
 .reading .date {
-  border-bottom: 1px solid #bfc3c4;
+  border-bottom: 3px double var(--edge);
   font-size: 14px;
 }
 .source {
@@ -508,12 +540,12 @@ aside {
   gap: 10px;
   padding: 11px;
   border-radius: 5px;
-  border: 1px solid #d3d7d7;
+  border: 1px solid var(--edge);
   margin-top: 18px;
   font-weight: 600;
 }
 .source:hover {
-  background: #f5f6f7;
+  background: var(--pressed);
   text-decoration: none;
 }
 .source svg {
@@ -538,7 +570,7 @@ aside {
   text-align: right;
   border-radius: 0;
   height: 32px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line);
   align-items: center;
   padding: 0 9px;
   font-size: 13px;
@@ -560,7 +592,7 @@ aside {
 }
 footer {
   padding: 15px 0 21px;
-  color: #6b7072;
+  color: var(--sub);
   font-size: 11px;
   gap: 8px;
   flex-wrap: wrap;
@@ -574,13 +606,13 @@ dialog {
   color: var(--ink);
 }
 dialog::backdrop {
-  background: #15171699;
+  background: #211d1699;
 }
 .modalhead {
   padding: 14px 20px;
   border-bottom: 1px solid var(--line);
   position: sticky;
-  background: white;
+  background: var(--grain), #faf6ea;
   top: 0;
 }
 .full,
@@ -607,7 +639,6 @@ dialog::backdrop {
   margin-top: 20px;
 }
 .archive {
-  background: #fff;
   margin-top: 25px;
   border: 1px solid var(--line);
   padding: 32px;
@@ -629,7 +660,7 @@ dialog::backdrop {
 .filters > button {
   height: 40px;
   padding: 0 15px;
-  background: white;
+  background: var(--sheet);
 }
 .filters input {
   border: none;
@@ -641,7 +672,7 @@ dialog::backdrop {
   border-color: #3164ad;
 }
 .page {
-  border-bottom: 1px solid #babfbe;
+  border-bottom: 1px solid var(--edge);
   padding: 8px 0;
 }
 .page > div {
@@ -727,7 +758,7 @@ dialog::backdrop {
     display: block;
   }
   .market {
-    border-bottom: 6px solid #f1f1ed;
+    border-bottom: 6px solid var(--line);
   }
   aside {
     border: 0;
@@ -987,13 +1018,13 @@ dialog::backdrop {
   gap: 4px;
   border-top: 1px solid var(--line);
   padding: 6px 23px;
-  color: #41494f;
+  color: #504b43;
   font-size: 13px;
 }
 .range select {
   border: 0;
   font: inherit;
-  background: white;
+  background: transparent;
   font-weight: 650;
   color: var(--ink);
   padding: 6px 3px;
@@ -1038,7 +1069,7 @@ dialog::backdrop {
   border-radius: 50%;
   padding: 0;
   transform: translateX(-50%);
-  box-shadow: 0 0 0 2px white;
+  box-shadow: 0 0 0 2px var(--sheet);
 }
 .marks button[hidden] {
   display: none;
@@ -1067,12 +1098,12 @@ dialog::backdrop {
   z-index: 3;
   pointer-events: none;
   font-size: 11px;
-  color: #686e72;
-  background: white;
+  color: var(--sub);
+  background: var(--sheet);
 }
 .unitnote {
   font-size: 12px;
-  color: #636969;
+  color: var(--sub);
   margin: 10px 0;
 }
 .event-list {
@@ -1093,7 +1124,7 @@ dialog::backdrop {
 }
 .event-list article > div:first-child {
   font-size: 13px;
-  color: #50565a;
+  color: #504b43;
 }
 .event-list .label {
   display: inline-block;
@@ -1133,7 +1164,7 @@ dialog::backdrop {
 }
 .event-links button,
 .kind [aria-pressed="true"] {
-  background: #eee;
+  background: var(--pressed);
 }
 .gridtable {
   max-height: 740px;
@@ -1162,7 +1193,7 @@ dialog::backdrop {
     padding-inline: 6px;
   }
   .step {
-    background: white;
+    background: var(--sheet);
   }
 }
 @media (max-width: 375px) {
@@ -1238,7 +1269,7 @@ dialog::backdrop {
   color: #666;
 }
 .feeds button[aria-pressed="true"] {
-  background: #323637;
+  background: var(--ink);
   color: white;
 }
 @media (max-width: 600px) {

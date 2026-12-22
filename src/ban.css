@@ -44,12 +44,12 @@
   width: min(700px, 94vw);
   overflow: hidden;
   --gold: #835312;
-  --paper: #fcf7ec;
+  --paper: #f4ead5;
 }
 .ban-dialog .modalhead {
   flex: none;
   padding: 12px 20px;
-  background: #282720;
+  background: var(--grain), var(--ink);
   color: #fff9e9;
 }
 .ban-dialog .modalhead strong,
@@ -90,7 +90,8 @@
 }
 .ban-controls label {
   margin-top: 10px;
-  border: 1px solid #d7d7d2;
+  border: 1px solid var(--edge);
+  background: var(--sheet);
   padding: 0 10px;
   border-radius: 6px;
   color: var(--sub);
@@ -122,7 +123,7 @@
   object-fit: contain;
 }
 .ban-intro strong {
-  font-family: "AppleMyungjo", Batang, serif;
+  font-family: var(--headline);
   font-size: 17px;
 }
 .ban-intro p {
@@ -132,7 +133,7 @@
 .ban-original,
 .ban-note,
 .ban-clip {
-  color: #596067;
+  color: var(--sub);
   font-size: 13px;
 }
 .ban-hint {
@@ -164,7 +165,7 @@
   font-size: 12px;
   color: #626b70;
   font-style: normal;
-  background: #f2f3f1;
+  background: var(--pressed);
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -216,11 +217,12 @@
   height: 15px;
 }
 .ban-links button {
-  background: #f4f4f0;
+  background: var(--pressed);
 }
 .ban-footer {
   padding: 12px 20px;
   border-top: 1px solid var(--line);
+  background: var(--wash);
   justify-content: space-between;
   font-size: 13px;
 }
