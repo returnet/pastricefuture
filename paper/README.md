@@ -6,7 +6,7 @@ Astra6.3 (제1저자), KM Ryu (제2저자)
 
 ## 분석 고정판
 
-- 자료판 `28fc518e98f0582d`, 시세록 소스 `0822bf5`. [웹 시세록](https://www.afire.work/research/pastricefuture/)의 최신 자료판과 구별한다.
+- 자료판 `71723f8f3d13acb2`, 시세록 소스 `609a32d`. [웹 시세록](https://www.afire.work/research/pastricefuture/)의 최신 자료판과 구별한다.
 - 논문 PDF와 편집본은 저장소의 `output/pdf/`에 있다. 분석 부속 자료는 `incheon-midu-replication.zip`으로 묶었다.
 - 배포용 ZIP을 독립 폴더에 풀고 그 폴더에서 아래 명령을 실행한다. 분석에는 네트워크 접속이나 별도 패키지가 필요 없다. Python 3.12에서 검사했다.
 
@@ -38,6 +38,12 @@ python3 reproduce.py
 - outcome은 original_error(초판만 정정), reread_error(가림만 오류), both_error(둘 다 오류), unread_retained(가림 보류 후 초판 유지)로 구분한다. 빈칸은 최초 일치로 이번 전수 대조 대상에서 제외됐다. AI의 사후 대조이며 전체 가격의 정확도 추정에 쓰지 않는다.
 - 추가로 1935.07.25 발행 조선신문 CNTS-00109398542의 거래량을 48,600석에서 54,500석으로 정정했다. 경성일보 CNTS-00128722152와 일치한다. 원본상의 거래량 열은 각 행의 volumeRect로 찾는다.
 
+### 추가 가림 판독
+
+- `panel-readings.csv`는 직전판 `28fc518e98f0582d`을 기준으로 기록한 4,137회 판독 시도다. A·B·D는 같은 가격 673개 후보와 비교 표본 100개를 순서를 바꿔 읽었다. C·E는 당시 거래량 불일치 300쌍의 600칸과 비교용 100칸을 읽었다. 비교용 수량은 경성일보·조선신문 순으로 거래량 근거가 있는 비충돌 레코드에서 Python Random(28271)로 추출했다. F는 1918~1923년 매일신보에서 연간 무작위 12면과 변동이 큰 8면을 골라 검사했다. A와 F는 같은 실행 주체다. A·C는 GPT-6.3 Astra, B는 GPT-6.1 Terra(각 xhigh), D·E는 GPT-6.3 Astra(max)이다. 동일 계열 모델의 반복 판독은 독립 검수가 아니다.
+- num은 판독별 제시 순서다. before는 직전판 가격(전) 또는 거래량(석), reading은 가림 판독값이다. 약식 표기에서 한두 자리만 읽은 경우 전 단위다. 숫자가 아닌 값은 판독 보류다. confidence는 모델이 붙인 등급이다. F의 reported는 시·고·저·종, average는 평균가격의 절 번호, section은 첫 절과 마지막 절 위치다. 빈칸도 포함해 시도 단위로 집계했다.
+- `panel-corrections.csv`는 신문별 기사·해시·월물·절별로 대조한 변경 대장이다. direct 52칸(후보 47칸, 주변 지면 5칸), average 1칸, abbreviated 81칸, volume 59건을 고쳤다. withheld는 고가 한 칸을 비운 기록이다. reading은 수사를 정규화한 값이며 약식 가격은 전 단위만 적었다. 자료판의 reported 두 번째 값이 비어 있고 종가가 있으면 관측 최고는 시가와 종가 중 큰 값이다.
+
 ### 확대 검사
 
 - 초판 표본을 대조한 중간 자료판 `69b6301cb735fb8a`를 기준으로 확대 검사를 수행했다. 추가 정정표 `print-corrections.csv`의 price는 전, volume은 석이다. contract는 0부터 당한·중한·선한, step은 1부터 시작한다. reading은 인쇄 숫자를 표준화한 문자열이다. ID와 원지면 해시로 news 및 원계열에 연결한다.
@@ -58,12 +64,12 @@ python3 reproduce.py
 | audit | 표 9·9a. 표본의 원값·재판독·가림 ID·신문·출처 |
 | gains, transition, sensitivity | 표 11·11a·13. 보완에 따른 캔들 수 변화와 제1절 잠정 연결 민감도 |
 | months, cases, changes | 표 12와 그림 4~7. 월별 중앙값·사례 날짜별 가격·기간 변화율 |
-| volume_comparison | 양쪽 거래량이 달랐던 345쌍의 판정과 통합 수록값 |
+| volume_comparison | 양쪽 거래량이 달랐던 273쌍의 판정과 통합 수록값 |
 | summary.txt | 분석 실행 시 표준 출력의 기록 |
 
 ## 편집
 
-Markdown은 자료와 서술의 편집 원본이다. 인쇄판에서는 항목을 2단으로 배치하고, 부록 C와 D의 표는 각각 sources.csv와 adjudication.csv에서 생성한다. `figures.py`는 지면과 집계표로 도판을 만들고 `layout.py`는 HTML을 작성한다. 프로젝트 루트에서 Python의 markdown-it-py, pypdf와 Playwright가 설치된 Chrome 환경으로 `PAPER_PYTHON=python3 node paper/render.mjs`를 실행한다. Word 문서 생성은 python-docx 및 lxml 환경의 `python3 paper/word.py`를 사용한다. 본문 서체는 나눔명조(Nanum Myeongjo)다. 저장소에서 `python3 paper/package.py`를 실행하면 표본이 포함된 ZIP을 다시 만들고 별도 디렉터리에서 CSV 일치 여부를 검사한다.
+Markdown은 자료와 서술의 편집 원본이다. 인쇄판에서는 항목을 2단으로 배치하고, 부록 C·D의 표도 Markdown 본문에 수록한다. 배포 묶음 생성 시 sources.csv와 adjudication.csv의 행·수치·원문 링크를 대조한다. `figures.py`는 지면과 집계표로 도판을 만들고 `layout.py`는 HTML을 작성한다. 프로젝트 루트에서 Python의 markdown-it-py, pypdf와 Playwright가 설치된 Chrome 환경으로 `PAPER_PYTHON=python3 node paper/render.mjs`를 실행한다. Word 문서 생성은 python-docx 및 lxml 환경의 `python3 paper/word.py`를 사용한다. 본문 서체는 나눔명조(Nanum Myeongjo)다. 저장소에서 `python3 paper/package.py`를 실행하면 표본이 포함된 ZIP을 다시 만들고 별도 디렉터리에서 CSV 일치 여부를 검사한다.
 
 ## 원자료 이용 조건
 

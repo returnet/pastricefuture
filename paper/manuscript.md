@@ -6,7 +6,7 @@
 
 ### 초록
 
-『매일신보』·『조선신문』·『경성일보』의 시세표에서 1918년 9월 7일부터 1939년 10월 2일까지 인천 쌀 선물 가격 60,144개를 전사했다. 신문별 기록 6,755건을 5,022개 관측으로 정리하고 각 수치의 출처를 지면에 연결했다. 조선신문과 경성일보에서 선한(가장 먼 월물) 전장 열 절의 가격이 모두 같고 거래량도 읽을 수 있는 317쌍 가운데 95쌍은 거래량이 달랐다. 두 신문을 결합해 경성일보에서 비어 있던 3,819칸을 보완하고, 양쪽 값이 충돌하는 124칸은 비웠다. 표본 가림 재판독에서 불일치하거나 보류한 47칸을 원지면과 대조하고, 같은 발행일의 두 신문을 함께 학습에서 제외하는 방식으로 검사를 확대했다. 초판에서 가격 149칸과 거래량 45건을 정정했으며, 두 신문에서 같은 숫자로 잘못 읽은 사례도 확인했다. 웹 시세록에는 신문별 전사와 통합값을 함께 수록했다.
+『매일신보』·『조선신문』·『경성일보』의 시세표에서 1918년 9월 7일부터 1939년 10월 2일까지 인천 쌀 선물 가격 60,143개를 전사했다. 신문별 기록 6,755건을 5,022개 관측으로 정리하고 각 수치의 출처를 지면에 연결했다. 조선신문과 경성일보에서 선한(가장 먼 월물) 전장 열 절의 가격이 모두 같고 거래량도 읽을 수 있는 317쌍 가운데 87쌍은 거래량이 달랐다. 두 신문을 결합해 경성일보에서 비어 있던 3,819칸을 보완하고, 양쪽 값이 충돌하는 124칸은 비웠다. 표본 가림 재판독에서 불일치하거나 보류한 47칸을 원지면과 대조하고, 같은 발행일의 두 신문을 함께 학습에서 제외하는 방식으로 검사를 확대했다. 초판의 가격 283칸과 거래량 104건을 정정하고 고가 한 칸을 보류했으며, 두 신문에서 같은 숫자로 잘못 읽은 사례도 확인했다. 웹 시세록에는 신문별 전사와 통합값을 함께 수록했다.
 
 **주제어**　인천미두취인소, 쌀 선물시장, 디지털 인문학, 시계열 시각화, 고신문 아카이브
 
@@ -73,7 +73,7 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 
 국립중앙도서관 [대한민국 신문아카이브 일제강점기 기사 메타데이터](https://www.nl.go.kr/newspaper/dataset.do) 6,491,649행을 검색 모집단으로 삼았다. 표제·부제의 유니코드 호환 문자를 정규화하고 仁川期米, 仁川米豆, 朝取期米 등 시장명과 거래 명칭을 검색했다. ‘期米’처럼 지명이 생략된 표제와 상황란(商況欄)은 신문명, 날짜, 인쇄 면, 지면 안의 시장 표제를 함께 대조했다. 동일한 가격이 여러 서지 경로로 노출되는 경우 지면과 기사 식별자를 구분했다. 신문아카이브의 기사 식별자가 인접 기사로 연결되는 경우 원본 해시와 시세표의 좌표를 함께 참조했다.
 
-후보 색인은 주요 시세 후보 4,883건, 추가 검토 대상 20,320건, 지면 누락 보완·시장·이벤트 등 1,655건이다. 가격 수치는 매일신보 5,492개, 조선신문 35,828개, 경성일보 18,824개로 나뉜다. 조선신문은 여러 월물의 절별 가격을 보존하므로 다른 신문에 비해 한 표에서 추출한 값이 많다.
+후보 색인은 주요 시세 후보 4,883건, 추가 검토 대상 20,320건, 지면 누락 보완·시장·이벤트 등 1,655건이다. 가격 수치는 매일신보 5,491개, 조선신문 35,828개, 경성일보 18,824개로 나뉜다. 조선신문은 여러 월물의 절별 가격을 보존하므로 다른 신문에 비해 한 표에서 추출한 값이 많다.
 
 ### 표 2　자료의 계층과 수량
 
@@ -82,9 +82,9 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 | 기사 색인 | 26,858 | 신문 10종의 기사 식별자. 시세 후보 및 관련 자료 |
 | 지면 원본 | 15,267 | 같은 지면 이미지의 중복을 제거한 수 |
 | 가격 근거 기록 | 6,755 | 세 신문별 차트의 시세표·시황 관측 |
-| 가격 수치 | 60,144 | 월물·절별 가격, 장입가격, 원문 시·고·저·종 |
+| 가격 수치 | 60,143 | 월물·절별 가격, 장입가격, 원문 시·고·저·종 |
 | 통합 관측 | 5,022 | 표시 기준일을 중복 없이 정리한 행 |
-| 통합 거래량 | 3,432 | 해당 행에서 채택한 표 단위 수량 |
+| 통합 거래량 | 3,447 | 해당 행에서 채택한 표 단위 수량 |
 
 > 자료　『인천 미두 시세록』 기사 색인과 수집 대장. 26,858건의 서지 범위는 1911.06.20~1943.07.25로, 가격 기간 밖의 관련 기사를 포함한다. 집계 단위는 행마다 다르다. 표본 구성과 검증 절차는 부록 B에 제시했다.
 
@@ -180,16 +180,16 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 
 | 표본 | 후보 쌍 | 비교 가능 | 일치 | 불일치 |
 |---|---:|---:|---:|---:|
-| 같은 발행일 | 1,708 | 1,044 | 744 | 300 |
-| 열 절 가격이 모두 일치 | 486 | 317 | 222 | 95 |
+| 같은 발행일 | 1,708 | 1,044 | 771 | 273 |
+| 열 절 가격이 모두 일치 | 486 | 317 | 230 | 87 |
 
 > 가격은 선한 전장, 수량은 표 전체 기준이다. 두 번째 행은 첫 번째 행의 부분집합이다. 자료　『조선신문』·『경성일보』 가격 및 거래량 대조표.
 
-열 절의 가격이 모두 같은 486쌍으로 좁혀도 양쪽에 수량이 있는 317쌍 중 95쌍(30.0%)의 거래량이 달랐다. 가격과 수량은 각각 대조했다. 300쌍을 대상으로 숫자열과 자릿수를 다시 읽고 인접 시장의 열 경계를 검토했다.
+열 절의 가격이 모두 같은 486쌍으로 좁혀도 양쪽에 수량이 있는 317쌍 중 87쌍(27.4%)의 거래량이 달랐다. 가격과 수량은 각각 대조했다. 정정 전 수량이 달랐던 300쌍을 대상으로 숫자열과 자릿수를 다시 읽고 인접 시장의 열 경계를 검토했다.
 
 조선신문·경성일보의 수량 근거 4,483개를 신문·연도·지면 단별로 나눴다. 거래량 숫자 부분을 가린 뒤 이웃 열의 모양과 표제 배치를 대조했다. 인접 열의 최대 정규화 상관계수가 0.38 미만인 68건은 확대 검토했다. 이 값은 재검토 순서를 정하는 문턱이다.
 
-가격 연결을 통과한 표 중 거래량이 충돌한 경우는 291쌍이었다. 재판독으로 9쌍에서 경성일보 값을 채택하고 나머지 282쌍은 통합 수량을 비웠다. 이미 일치한 728쌍, 한쪽에만 수량이 있는 594쌍과 합해 연결 표에서 수량을 채택한 경우는 1,331쌍이다. 연결 보류 28쌍 중 수량까지 다른 9쌍은 주 지면인 경성일보의 값을 유지했다. 기간 합계에는 거래량 수록 일수를 병기했다.
+가격 연결을 통과한 표 중 거래량이 충돌한 경우는 268쌍이었다. 재판독으로 한 쌍에서 경성일보 값을 채택하고 나머지 267쌍은 통합 수량을 비웠다. 이미 일치한 751쌍, 한쪽에만 수량이 있는 594쌍과 합해 연결 표에서 수량을 채택한 경우는 1,346쌍이다. 연결 보류 28쌍 중 수량까지 다른 5쌍은 주 지면인 경성일보의 값을 유지했다. 기간 합계에는 거래량 수록 일수를 병기했다.
 
 ---
 
@@ -220,16 +220,16 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 
 ## 2.7　관측 범위와 캔들의 구성
 
-신문이 전장의 시가·고가·저가·종가를 직접 보도한 경우 그 네 값을 썼다. 절별 시세표에서는 적어도 세 절이면서 전체 절의 절반 이상을 읽을 수 있을 때 캔들을 그렸다. 다섯 절 중 세 절, 열 절 중 다섯 절이 최소 기준이다. 읽은 가격의 첫값과 끝값을 몸통 양 끝에, 최고가와 최저가를 위아래 끝에 표시했다. 일부만 판독한 날은 색을 옅게 하고, 기준에 못 미친 날은 마지막으로 읽은 가격에 점을 찍었다.
+신문이 전장의 시가·고가·저가·종가를 보도한 경우 그 값을 썼다. [1921년 9월 2일자 매일신보](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094137920)의 전날 고가 20.15원은 저가 29.30원보다 낮다. 기존 30.15원을 보류하고 나머지 세 값으로 부분 캔들을 그렸다. 절별 시세표에서는 적어도 세 절이면서 전체 절의 절반 이상을 읽을 수 있을 때 캔들을 그렸다. 다섯 절 중 세 절, 열 절 중 다섯 절이 최소 기준이다. 읽은 가격의 첫값과 끝값을 몸통 양 끝에, 최고가와 최저가를 위아래 끝에 표시했다. 일부만 판독한 날은 색을 옅게 하고, 기준에 못 미친 날은 마지막으로 읽은 가격에 점을 찍었다.
 
 ### 표 8　신문별 관측과 통합 결과
 
 | 계열 | 관측 | 완전 | 부분 | 점 | 거래량 수록 |
 |---|---:|---:|---:|---:|---:|
-| 매일신보 | 1,020 | 943 | 68 | 9 | 296 |
+| 매일신보 | 1,020 | 942 | 69 | 9 | 296 |
 | 조선신문 | 2,195 | 1,353 | 602 | 240 | 1,884 |
 | 경성일보 | 3,540 | 805 | 1,107 | 1,628 | 2,599 |
-| 통합 | 5,022 | 2,433 | 1,239 | 1,350 | 3,432 |
+| 통합 | 5,022 | 2,432 | 1,240 | 1,350 | 3,447 |
 
 > 자료　신문별 시세표와 통합 시세표. 통합 행은 세 신문의 합계에서 중복과 날짜 충돌 등을 조정했다.
 
@@ -249,8 +249,8 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 | 1919 | 182 | 169 | 11 | 2 | 108 |
 | 1922 | 201 | 201 | 0 | 0 | 133 |
 | 1926 | 238 | 12 | 83 | 143 | 153 |
-| 1930 | 272 | 126 | 79 | 67 | 151 |
-| 1935 | 271 | 123 | 49 | 99 | 227 |
+| 1930 | 272 | 126 | 79 | 67 | 152 |
+| 1935 | 271 | 123 | 49 | 99 | 232 |
 | 1939 | 152 | 3 | 9 | 140 | 135 |
 
 > 자료　연도별 통합 관측 집계표에서 발췌. 단위는 관측 수다. 거래량 열의 0은 수량을 수록한 관측이 0건이라는 뜻이다.
@@ -300,6 +300,8 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 ### 원지면 대조와 정정
 
 가림 재판독이 초판과 달랐던 44칸과 보류 3칸을 원지면에서 다시 검토했다. 불일치 중 초판만 틀린 경우는 2칸, 가림 재판독만 틀린 경우는 41칸, 둘 다 틀린 경우는 1칸이었다. 보류 3칸은 기존 값을 유지했다. 10원 차이 16칸은 모두 초판 값을 유지했다.
+
+초판에서는 이웃 시세와 다른 신문의 가격을 일부 판독 후보의 선별에 썼다. 가림 재판독에서는 그 값을 감추고 한 지면씩 읽었으며, 표제와 이웃 열은 확대해 다시 확인했다. 이 조건을 따로 바꾸어 실험하지 않았으므로 41칸과 2칸의 차이를 지면을 잘라 읽은 영향만으로 설명할 수 없다.
 
 두 신문이 같은 값으로 틀린 1927년 사례도 있었다. 정정 후 신문 간 일치는 83/86쌍이다. 일치한 125칸 전체를 재검수하지 않았으므로 이 판정으로 전체 오독률을 추정하지 않았다.
 
@@ -412,13 +414,13 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 |---|---:|---:|---:|---:|
 | 1929.10 | 22 | 24.390 | 19 | 24.400 |
 | 1930.05 | 26 | 26.255 | 5 | 26.150 |
-| 1930.08 | 26 | 23.075 | 9 | 21.750 |
+| 1930.08 | 26 | 22.075 | 9 | 21.750 |
 | 1930.09 | 23 | 17.700 | 19 | 17.700 |
 | 1930.10 | 20 | 13.440 | 11 | 13.550 |
 
 > 자료　『경성일보』·『조선신문』 선한 제1절 월별 집계표. 각 달 첫 절의 원 단위 중앙값이며 결측일을 제외했다.
 
-1929년 10월과 1930년 10월 사이 전체 중앙값은 44.90%, 일치 표본 중앙값은 44.47% 하락했다. 양쪽에서 하락 방향이 같다. 1930년 8월에는 두 중앙값이 1.325원 벌어졌다. 일치 자료만 채택하면 그달의 관측일은 26일에서 9일로 줄어든다.
+1929년 10월과 1930년 10월 사이 전체 중앙값은 44.90%, 일치 표본 중앙값은 44.47% 하락했다. 양쪽에서 하락 방향이 같다. 1930년 8월에는 두 중앙값이 0.325원 벌어졌다. 일치 자료만 채택하면 그달의 관측일은 26일에서 9일로 줄어든다.
 
 ---
 
@@ -484,9 +486,9 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 
 | 처리 방식 | 관측 | 완전 | 부분 | 점 | 캔들 |
 |---|---:|---:|---:|---:|---:|
-| 잠정 연결 유지 | 5,022 | 2,433 | 1,239 | 1,350 | 3,672 |
-| 경성일보로 환원 | 5,022 | 2,299 | 1,162 | 1,561 | 3,461 |
-| 해당 날짜 제외 | 4,733 | 2,296 | 1,159 | 1,278 | 3,455 |
+| 잠정 연결 유지 | 5,022 | 2,432 | 1,240 | 1,350 | 3,672 |
+| 경성일보로 환원 | 5,022 | 2,298 | 1,163 | 1,561 | 3,461 |
+| 해당 날짜 제외 | 4,733 | 2,295 | 1,160 | 1,278 | 3,455 |
 
 > 둘째 행은 잠정 연결분만 보완 전 값으로 대체했다. 셋째 행은 날짜 자체를 제외하므로 분모도 바뀐다. 세 처리 모두 조선신문과 경성일보의 원자료를 보존한다.
 
@@ -522,7 +524,7 @@ Maeda(2026)는 일본의 쌀 현물·선물시장과 식민지산 쌀의 가격 
 
 ## 6. 결론
 
-선한 전장 열 절을 모두 읽은 574쌍 중 486쌍은 제1절부터 제10절까지 가격이 같았다. 그중 거래량을 대조한 317쌍에서는 95쌍의 수량이 달랐다. 두 신문이 같은 가격을 전했다는 근거만으로 한쪽 신문의 수량을 채택할 수는 없다.
+선한 전장 열 절을 모두 읽은 574쌍 중 486쌍은 제1절부터 제10절까지 가격이 같았다. 그중 거래량을 대조한 317쌍에서는 87쌍의 수량이 달랐다. 두 신문이 같은 가격을 전했다는 근거만으로 한쪽 신문의 수량을 채택할 수는 없다.
 
 원지면 대조에서는 두 신문에 같은 오독이 남은 사례를 확인했다. 이에 신문별 전사를 보존하고, 통합 과정에서 보완하거나 제외한 절과 그 출처를 각각 기록했다. 보완으로 가격 범위를 새로 표시한 354일 중 211일은 제1절 한 칸만 대조할 수 있었다. 변동폭을 비교할 때는 이 잠정 연결을 제외한 결과도 함께 검토할 필요가 있다.
 
@@ -532,7 +534,7 @@ Maeda(2026)는 일본의 쌀 현물·선물시장과 식민지산 쌀의 가격 
 
 **The Incheon Rice Futures Archive, 1918–1939**
 
-We transcribed 60,144 rice futures quotations for Incheon from three newspapers published between 1918 and 1939. The archive links 6,755 source records to 5,022 dated observations. Among 574 pairs with all ten morning quotations for the most distant delivery month available, 486 agreed on every price. Of the 317 such pairs reporting readable volumes in both papers, 95 differed in volume. Reconciliation supplied 3,819 missing quotations and withheld 124 conflicting readings. A masked rereading and an extended review of the scans identified shared transcription errors across newspapers. We revised 149 prices and 45 volumes. The archive retains source-specific readings alongside the combined series and links them to the corresponding newspaper images.
+We transcribed 60,143 rice futures quotations for Incheon from three newspapers published between 1918 and 1939. The archive links 6,755 source records to 5,022 dated observations. Among 574 pairs with all ten morning quotations for the most distant delivery month available, 486 agreed on every price. Of the 317 such pairs reporting readable volumes in both papers, 87 differed in volume. Reconciliation supplied 3,819 missing quotations and withheld 124 conflicting readings. A masked rereading and an extended review of the scans identified shared transcription errors across newspapers. We corrected 283 prices and 104 volume readings and withheld one inconsistent high. The archive retains source-specific readings alongside the combined series and links them to the corresponding newspaper images.
 
 **Keywords**　Incheon Rice Exchange, rice futures, digital humanities, historical newspapers, record linkage
 
@@ -601,7 +603,7 @@ Afirework. 『인천 미두 시세록』. 정정판. [웹 아카이브](https://
 | 월물 | 계약 순위 | 결제월이 가까운 순서가 당한·중한·선한이다. 같은 순위라도 달이 바뀌면 다른 계약일 수 있다. |
 | 절 | 장 안의 순서 | 전장 안에서 시세를 매긴 차례다. 빠진 칸은 비우고 나머지 절의 순서를 유지했다. |
 | 절별 가격 | 원·전 | 월물과 절이 같은 칸끼리 대조했다. 원 단위를 생략한 칸은 같은 행의 앞선 표기를 참조했다. |
-| 전장 네 가격 | 원·전 | 지면이 시가·고가·저가·종가를 직접 보도한 경우 네 값을 그대로 기록했다. |
+| 전장 네 가격 | 원·전 | 지면이 시가·고가·저가·종가를 직접 보도한 경우 모순된 고가 한 칸을 제외하고 기록했다. |
 | 관측 가격 범위 | 원·전 | 절별 가격 가운데 판독한 첫값, 최댓값, 최솟값, 끝값이다. 인쇄된 전장 네 가격과 구분했다. |
 | 거래량 | 석 | 거래량 열에 적힌 수량이다. 월물 수만큼 반복해 더하지 않았다. |
 | 결측 | 가격·수량 | 미기재와 판독 보류는 수치 계산에서 제외했다. 원문에 거래 불성립 표시가 있으면 따로 기록했다. |
@@ -618,9 +620,7 @@ Afirework. 『인천 미두 시세록』. 정정판. [웹 아카이브](https://
 
 ### 표본의 구성
 
-두 신문 모두에 시세표가 실린 발행일 1,708일 가운데 86일을 뽑았다. 한 날짜의 두 지면을 한 쌍으로 취급했다. 기사별로 추출하면 같은 날짜의 가격이 두 번 포함되거나 한쪽 지면만 남을 수 있기 때문이다.
-
-발행일마다 고정된 규칙으로 추출 순서를 정하고 앞에서부터 86일을 취했다. 각 지면에는 기사 식별자로 순서를 다시 섞어 번호를 붙였다. 추출 과정에 가격 수준, 변동 폭, 신문 간 일치 여부를 쓰지 않았다. 표본 선정 규칙과 추출 순서는 부속 자료에 남겼다.
+두 신문에 모두 시세표가 실린 1,708일 중 86일을 추출하고 두 지면을 한 쌍으로 취급했다. 발행일을 무작위로 섞어 앞에서부터 86일을 취한 뒤 기사 식별자로 다시 섞어 번호를 붙였다. 가격과 신문 간 일치 여부를 추출에 쓰지 않았다.
 
 ### 판독과 재대조
 
@@ -653,11 +653,81 @@ Afirework. 『인천 미두 시세록』. 정정판. [웹 아카이브](https://
 
 별도로 두 신문의 거래량이 달랐던 344쌍을 대조해 44건을 추가 정정했다. 특히 수량의 첫 글자가 一인 경우와 누계 열이 거래량 바로 옆에 놓인 경우에는 열의 처음과 끝을 함께 확인했다.
 
+### 추가 가림 판독
+
+남은 후보 673칸과 비교용 100칸을 세 차례, 거래량 700건을 두 차례 읽었다. 매일신보 120면의 가격 418칸도 검사했다. 판독이 갈린 곳은 같은 행의 획과 앞뒤 지면을 대조했다. 가격 53칸을 직접 정정하고, 원 단위를 생략한 81칸은 다음 명시 가격 전까지 원 단위만 고쳤다. 거래량은 59건을 정정했다.
+
 ### 검증 범위와 연구 도구
 
-판독 후보 생성과 지면 재판독, 수치 집계, 문헌 검색과 원고 초안에 생성형 인공지능을 사용했다. 재대조는 독립된 판독자의 검수를 거치지 않았다. 기존 전사를 학습에 이용했고 재검토 대상도 선택했으므로, 정정 건수를 전체 관측 수로 나누어 오독률을 추정하지 않았다.
+이 웹 공개본에서 Astra6.3은 판독·집계·문헌 검색·초안 작성에 사용한 생성형 인공지능을 가리킨다. 독립된 사람의 검수는 없었다. 기존 전사를 학습에 쓰고 후보를 선별했으므로 정정 건수로 전체 오독률을 추정하지 않았다.
 
-부속 자료는 신문별 전사, 통합 시세, 표본 지면과 정정 대장, 집계 절차를 포함한다. 이를 이용해 표본과 본문의 집계를 다시 계산할 수 있다. 원지면 전체의 신규 수집과 판독 모형 재학습은 재현 범위에서 제외했다.
+부속 자료로 표본과 본문 집계를 재현할 수 있다. 원지면의 신규 수집과 모형 재학습은 제외했다.
+
+**누적 정정**　가격 3 + 101 + 36 + 9 + 53 + 81 = 283칸, 거래량 1 + 44 + 59 = 104건. 고가 보류 1칸은 별도다.
+
+---
+
+## 부록 C　사례 분석의 원문 식별자
+
+국립중앙도서관의 11자리 식별자는 앞에 CNTS-를 붙인다. 동아일보 두 건은 네이버 뉴스라이브러리 식별자다. 지면은 연결한 기사의 인쇄 면·단이며, 시세표가 인접한 기사 영역에 있는 경우도 포함한다.
+
+|발행일|신문|지면|기사 식별자|
+|---|---|---|---|
+|1919.02.26|매일신보|2면1단|[00094066287](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094066287)|
+|1919.02.27|매일신보|2면6단|[00094066380](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094066380)|
+|1919.02.28|매일신보|2면7단|[00094066453](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094066453)|
+|1919.03.01|매일신보|2면4단|[00135603875](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00135603875)|
+|1919.03.06|매일신보|2면1단|[00094066831](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094066831)|
+|1919.03.07|매일신보|2면2단|[00094066895](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094066895)|
+|1919.03.09|매일신보|2면6단|[00094067063](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094067063)|
+|1919.03.16|매일신보|2면1단|[00094067574](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094067574)|
+|1919.03.18|매일신보|2면2단|[00094067710](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094067710)|
+|1919.03.22|매일신보|2면5단|[00094068004](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094068004)|
+|1919.03.30|매일신보|3면1단|[00094068520](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094068520)|
+|1919.03.31|매일신보|1면1단|[00094068567](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094068567)|
+|1919.06.03|매일신보|2면6단|[00094073367](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094073367)|
+|1919.12.20|매일신보|2면8단|[00094086481](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094086481)|
+|1922.09.16|매일신보|2면9단|[00094168001](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094168001)|
+|1922.09.20|매일신보|2면9단|[00094168221](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094168221)|
+|1922.09.21|매일신보|2면10단|[00094168319](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094168319)|
+|1922.09.22|매일신보|2면10단|[00094168408](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094168408)|
+|1922.09.23|매일신보|2면9단|[00094168494](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094168494)|
+|1922.09.24|매일신보|2면9단|[00094168583](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094168583)|
+|1922.09.26|매일신보|2면9단|[00094168671](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094168671)|
+|1922.09.27|매일신보|2면9단|[00094168752](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094168752)|
+|1922.09.28|매일신보|2면9단|[00094168840](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094168840)|
+|1922.09.29|매일신보|2면10단|[00094168926](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094168926)|
+|1926.06.24|경성일보|6면7단|[00118765198](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00118765198)|
+|1926.06.24|조선신문|6면6단|[00088410092](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00088410092)|
+|1926.06.26|조선신문|6면6단|[00088410532](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00088410532)|
+|1926.07.14|조선신문|6면6단|[00088415161](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00088415161)|
+|1928.06.01|조선신문|4면5단|[00099217890](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099217890)|
+|1928.06.01|경성일보|4면7단|[00120341726](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120341726)|
+|1928.06.02|경성일보|4면7단|[00120341982](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120341982)|
+|1928.11.30|경성일보|4면7단|[00120385458](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120385458)|
+|1928.11.30|조선신문|4면9단|[00099266257](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099266257)|
+|1929.10.26|경성일보|4면7단|[00120621442](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120621442)|
+|1929.10.26|중외일보|2면3단|[00093470444](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00093470444)|
+|1929.10.27|경성일보|4면7단|[00120621715](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120621715)|
+|1929.10.29|경성일보|8면7단|[00120622125](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120622125)|
+|1929.10.30|경성일보|4면7단|[00120622376](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120622376)|
+|1929.10.30|중외일보|4면1단|[00067909963](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00067909963)|
+|1929.10.31|경성일보|4면7단|[00120622629](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120622629)|
+|1930.09.02|조선신문|4면8단|[00099435088](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099435088)|
+|1930.09.02|중외일보|4면6단|[00093509564](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00093509564)|
+|1930.09.02|경성일보|4면8단|[00121058890](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00121058890)|
+|1930.09.03|경성일보|4면8단|[00121059166](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00121059166)|
+|1930.10.08|매일신보|8면3단|[00094446012](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094446012)|
+|1930.10.09|경성일보|8면8단|[00121067900](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00121067900)|
+|1939.09.22|매일신보|2면1단|[00094981202](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094981202)|
+|1939.10.03|경성일보|6면9단|[00129892483](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00129892483)|
+|1939.11.08|매일신보|3면5단|[00094989140](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094989140)|
+|1939.11.29|매일신보|6면5단|[00094993562](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094993562)|
+|1940.01.13|매일신보|6면6단|[00095000737](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00095000737)|
+|1922.09.23|동아일보|2면|[1922092300209202056](https://newslibrary.naver.com/viewer/index.naver?articleId=1922092300209202056&editNo=1&printCount=1&publishDate=1922-09-23&officeId=00020&pageNo=2&printNo=756&publishType=00020)|
+|1922.09.25|동아일보|2면|[1922092500209202038](https://newslibrary.naver.com/viewer/index.naver?articleId=1922092500209202038&editNo=1&printCount=1&publishDate=1922-09-25&officeId=00020&pageNo=2&printNo=758&publishType=00020)|
+
+> 자료　국립중앙도서관 대한민국 신문아카이브 일제강점기 기사 메타데이터, 네이버 뉴스라이브러리. 기사 식별자는 원문 상세 페이지로 연결한다. 부속 자료의 기사 색인에 서지 표제를 함께 기록했다.
 
 ---
 
@@ -666,6 +736,56 @@ Afirework. 『인천 미두 시세록』. 정정판. [웹 아카이브](https://
 표 9의 불일치 44칸과 판독 보류 3칸을 발행일 34일의 두 신문 68면에서 대조했다. 먼저 기사 식별자와 해당 지면을 확인하고 시장·전장·선한 표지에서 제1절을 찾았다. 원과 전의 구분 기호, 가로획 수와 간격, 같은 행의 활자를 비교했다. 인공지능이 양쪽 전사값을 본 상태에서 판정했으며, 사람의 독립 검수는 거치지 않았다.
 
 > 가격 단위는 전이다. 번호를 누르면 원문이 열린다. 경은 경성일보, 조는 조선신문이다. 가림 열의 —는 보류, 채택 열의 굵은 숫자는 초판 정정, 별표는 희미한 획을 이웃 절과 상대지로 보완한 6칸이다. 발행일의 앞 두 자리는 연도 끝 두 자리다.
+
+|번호|발행일|지|초판|가림|채택|
+|---:|---|---|---:|---:|---:|
+|[6](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00109398542)|35.07.25|조|2931|2933|**2932**|
+|[7](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00126301185)|34.06.23|경|2449|1449|2449|
+|[8](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099271340)|28.12.19|조|2412|2422|2412|
+|[10](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00126290848)|34.05.13|경|2340|1340|2340|
+|[23](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120543364)|29.03.27|경|2653|1652|2653|
+|[27](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099480729)|31.02.18|조|1484|2464|1484|
+|[29](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099383816)|30.02.18|조|2626|2636|2626|
+|[30](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00118774176)|26.08.05|경|3570|2570|3570|
+|[33](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120541163)|29.03.16|경|2667|1667|2667|
+|[36](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00125811091)|31.09.29|경|1650|1750|1650|
+|[38](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00118775705)|26.08.12|경|3559|2559|3559|
+|[40](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00126326813)|34.09.22|경|2375|1375|2375|
+|[43](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00126332414)|34.10.17|경|2670|2870|2670|
+|[44](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099296978)|29.03.27|조|2653|2652|2653|
+|[49](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00119997172)|27.10.30|경|2425|2435|2425|
+|[51](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00126338916)|34.11.13|경|2756|2798|2756|
+|[54](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00118763010)|26.06.13|경|3500|2500|3500|
+|[56](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00119941931)|27.04.15|경|3490|—|3490*|
+|[58](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00125882231)|32.03.27|경|2203|3103|2203|
+|[62](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120389593)|28.12.19|경|2412|1422|2412*|
+|[63](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099386539)|30.03.01|조|2602|2603|2602|
+|[71](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00108882085)|32.06.28|조|2110|3110|2110|
+|[72](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120367966)|28.09.14|경|2928|2968|2928|
+|[73](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00126308802)|34.07.24|경|2346|1346|2346|
+|[77](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00108851639)|32.03.19|조|2200|3100|2200|
+|[79](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00125880415)|32.03.19|경|2200|2100|2200|
+|[80](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099494016)|31.04.14|조|1613|1633|1613|
+|[84](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099520503)|31.07.25|조|1919|2919|1919|
+|[86](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00125762761)|31.04.14|경|1613|1633|1613|
+|[88](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00121074086)|30.11.06|경|1305|1326|1305*|
+|[96](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099452165)|30.11.06|조|1305|1302|1305|
+|[97](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00125793652)|31.07.25|경|1919|1619|1919*|
+|[99](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00125911099)|32.06.28|경|2110|2120|2110|
+|[105](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099247071)|28.09.11|조|2996|2696|2996|
+|[116](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099424101)|30.07.23|조|2675|1675|2675*|
+|[117](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00109430963)|34.05.13|조|2340|1340|2340|
+|[120](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099083192)|27.01.22|조|3132|3131|**3131**|
+|[126](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120544071)|29.03.30|경|2654|1654|2654|
+|[127](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120367175)|28.09.11|경|2996|1696|2996|
+|[132](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099516092)|31.07.08|조|1756|—|1756*|
+|[134](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00128722152)|35.07.25|경|2932|—|2932|
+|[135](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120386255)|28.12.04|경|2647|1647|2647|
+|[147](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00119923311)|27.01.22|경|3132|3131|**3131**|
+|[150](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099528784)|31.08.26|조|1940|2940|1940|
+|[152](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00126291461)|34.05.16|경|2335|1335|2335|
+|[166](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00108851645)|32.03.27|조|2203|2103|2203|
+|[170](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00109432030)|34.05.16|조|2335|2325|2335|
 
 ### 정정한 지면
 

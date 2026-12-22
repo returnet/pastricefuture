@@ -13,7 +13,7 @@ SNAP = HERE / "snapshot"
 SOURCE = SNAP if SNAP.exists() else HERE.parent / "public/data"
 OUT = HERE / "results"
 OUT.mkdir(exist_ok=True)
-VERSION = "28fc518e98f0582d"
+VERSION = "71723f8f3d13acb2"
 BASE = "https://www.nl.go.kr/newspaper/detail.do?content_id="
 
 
@@ -142,6 +142,70 @@ def main():
     print(
         "follow-up", len(targets), len(controls), Counter(r["basis"] for r in recheck)
     )
+    with (ledger / "panel-corrections.csv").open() as f:
+        panel = list(csv.DictReader(f))
+    edits = {cell(r): r for r in panel}
+    assert len(edits) == len(panel)
+    assert not edits.keys() & ({cell(r) for r in changes} | revisions.keys())
+    assert Counter(r["field"] for r in panel) == {
+        "direct": 52,
+        "average": 1,
+        "abbreviated": 81,
+        "volume": 59,
+        "withheld": 1,
+    }
+
+    def value(r):
+        key, k, j = cell(r)
+        row = by[key]
+        assert row["hash"] == r["hash"] and pub(row) == r["pub"]
+        if r["field"] == "volume":
+            return row["volume"]
+        col = (
+            row["sessions"][int(k)]
+            if "sessions" in row
+            else row.get("reported", row["sections"])
+        )
+        ticks = col[int(j) - 1]
+        return ticks // 10 if ticks is not None else None
+
+    for r in panel:
+        key, k, j = cell(r)
+        assert r["before"] != r["after"] and r["note"] and r["reading"]
+        assert value(r) == (int(r["after"]) if r["after"] else None)
+        if r["field"] == "abbreviated":
+            row = by[key]
+            assert int(j) in row["abbreviated"]
+            assert int(r["before"]) % 100 == int(r["after"]) % 100
+            assert all(
+                i in row["abbreviated"] or not row["sections"][i - 1]
+                for i in range(2, int(j))
+            )
+            assert int(r["after"]) // 100 == int(edits[key, k, "1"]["after"]) // 100
+        if r["field"] == "withheld":
+            assert by[key]["reported"] == [29520, None, 29300, 29750]
+    with (ledger / "panel-readings.csv").open() as f:
+        reads = list(csv.DictReader(f))
+    cohorts = {}
+    for r in reads:
+        previous = edits.get(cell(r))
+        observed = value(r)
+        assert r["before"] == (previous["before"] if previous else str(observed or ""))
+        bucket = cohorts.setdefault(r["reader"], {})
+        assert cell(r) not in bucket
+        bucket[cell(r)] = r["cohort"]
+    assert (
+        cohorts["A"]
+        == cohorts["B"]
+        == cohorts["D"]
+        == {cell(r): r["cohort"] for r in screened if cell(r) not in revisions}
+    )
+    assert cohorts["C"] == cohorts["E"] and Counter(cohorts["C"].values()) == {
+        "conflict": 600,
+        "control": 100,
+    }
+    assert len(cohorts["F"]) == 418 and len({c[0] for c in cohorts["F"]}) == 120
+    print("panel", len(reads), Counter(r["field"] for r in panel))
     c = {pub(q): q for q in data["quotes"] if q.get("sessions")}
     k = {pub(q): q for q in data["first"]}
     merged = data["merged"]

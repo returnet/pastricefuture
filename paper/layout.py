@@ -96,52 +96,19 @@ def sections():
     yield cols(combine(22, 23))
     yield wide(parts[24])
     yield cols(parts[25])
-    import csv
-
-    rows = list(csv.DictReader((P / "sources.csv").open(encoding="utf-8-sig")))
-
-    def register(rs):
-        t = "|발행일|신문|지면|기사 식별자|\n|---|---|---|---|\n"
-        for q in rs:
-            day = q["pub"]
-            k = q["id"].replace("CNTS-", "")
-            t += f"|{day[:4]}.{day[4:6]}.{day[6:]}|{q['paper']}|{q['position'].replace(' ', '')}|[{k}]({q['url']})|\n"
-        return t
-
-    yield (
-        wide(
-            "## 부록 C　사례 분석의 원문 식별자\n\n국립중앙도서관의 11자리 식별자는 앞에 CNTS-를 붙인다. 동아일보 두 건은 네이버 뉴스라이브러리 식별자다. 지면은 연결한 기사의 인쇄 면·단이며, 시세표가 인접한 기사 영역에 있는 경우도 포함한다."
+    # Keep the full tables visible in Markdown. Split each across two print
+    # columns with repeated headings, preserving the same rows and links.
+    for appendix in (26, 27):
+        intro, table, tail = re.split(
+            r"\n\n(?=\|)|(?<=\|)\n\n", parts[appendix].strip(), maxsplit=2
         )
-        + cols(register(rows[:27]), register(rows[27:]))
-        + wide(
-            "> 자료　국립중앙도서관 대한민국 신문아카이브 일제강점기 기사 메타데이터, 네이버 뉴스라이브러리. 기사 식별자는 원문 상세 페이지로 연결한다. 부속 자료의 기사 색인에 서지 표제를 함께 기록했다."
-        )
-    )
-    decisions = list(
-        csv.DictReader((P / "adjudication.csv").open(encoding="utf-8-sig"))
-    )
+        title, separator, *entries = table.splitlines()
+        mid = (len(entries) + 1) // 2
 
-    def price_table(rows):
-        table = "|번호|발행일|지|초판|가림|채택|\n|---:|---|---|---:|---:|---:|\n"
-        for r in rows:
-            day = r["pub"][2:].replace("-", ".")
-            value = r["final_jeon"]
-            if r["basis"] == "assisted":
-                value += "*"
-            if r["final_jeon"] != r["original_jeon"]:
-                value = f"**{value}**"
-            table += (
-                f"|[{r['blind_id']}]({r['url']})|{day}|{r['paper'][0]}|"
-                f"{r['original_jeon']}|{r['reread_jeon'] or '—'}|{value}|\n"
-            )
-        return table
+        def half(rows, title=title, separator=separator):
+            return "\n".join([title, separator, *rows])
 
-    title, notes = split(26, "### 정정한 지면")
-    yield (
-        wide(title)
-        + cols(price_table(decisions[:24]), price_table(decisions[24:]))
-        + wide(notes)
-    )
+        yield wide(intro) + cols(half(entries[:mid]), half(entries[mid:])) + wide(tail)
 
 
 def build():

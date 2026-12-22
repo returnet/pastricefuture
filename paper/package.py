@@ -17,6 +17,45 @@ dst = root / "output/pdf/incheon-midu-replication.zip"
 snapshot = read()
 with (p / "codebook.csv").open(encoding="utf-8-sig") as f:
     codebook = list(csv.DictReader(f))
+# Check the editorial tables against the independent source and decision ledgers.
+manuscript = (p / "manuscript.md").read_text()
+for title, filename, count in (("C", "sources.csv", 53), ("D", "adjudication.csv", 47)):
+    appendix = manuscript.split("## 부록 " + title + "　", 1)[1].split("\n---\n", 1)[0]
+    actual = [line for line in appendix.splitlines() if line.startswith("|")][2:]
+    with (p / filename).open(encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == len(actual) == count
+    for r, line in zip(rows, actual, strict=True):
+        date = r["pub"].replace("-", "")
+        day = ".".join([date[:4], date[4:6], date[6:]])
+        if title == "C":
+            cols = [
+                day,
+                r["paper"],
+                r["position"].replace(" ", ""),
+                f"[{r['id'].removeprefix('CNTS-')}]({r['url']})",
+            ]
+        else:
+            final = r["final_jeon"]
+            if final != r["original_jeon"]:
+                final = f"**{final}**"
+            if r["basis"] == "assisted":
+                final += "*"
+            cols = [
+                f"[{r['blind_id']}]({r['url']})",
+                day[2:],
+                r["paper"][0],
+                r["original_jeon"],
+                r["reread_jeon"] or "—",
+                final,
+            ]
+        assert line == "|" + "|".join(cols) + "|", (line, cols)
+assert {
+    r["blind_id"]
+    for r in rows
+    if r["final_jeon"] == "3131" and r["original_jeon"] == "3132"
+} == {"120", "147"}
+
 inputs = {}
 for name in (
     "README.md",
@@ -35,6 +74,8 @@ for name in (
 ):
     inputs[name] = p / name
 for name in (
+    "panel-readings.csv",
+    "panel-corrections.csv",
     "price-screen.csv",
     "price-recheck.csv",
     "print-corrections.csv",
@@ -49,6 +90,7 @@ for name in (
     "merge",
     "issue_date",
     "contract_estimates",
+    "restoration",
     "volume_context",
     "volume_scan",
     "volume",
