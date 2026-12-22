@@ -1,4 +1,4 @@
-"""Reproducible blind audit of the second reading, including blank slots.
+"""Reproducible internal audit of the second reading, including blank slots.
 
 Units of analysis are individual newspaper fields. Draw simple random samples
 without replacement separately from the emitted and not-emitted fields.
@@ -14,7 +14,7 @@ from hashlib import sha256
 from math import exp, lgamma
 from pathlib import Path
 
-from pipeline.accuracy import OUT, build, fingerprint
+from pipeline.accuracy import OUT, build, fingerprint, ledger, revised
 
 
 def logchoose(n, r):
@@ -106,14 +106,13 @@ def measure(cells, selected, labels):
     }
 
 
-def report(path):
-    rows = list(csv.DictReader(path.open()))
+def report(path, cells, pilot=False, review_path=None):
+    rows = list(ledger(path))
     seed, stamp = rows[0]["seed"], rows[0]["version"]
-    cells = build()
-    if fingerprint(cells) != stamp:
+    expected = "midu-20261223-audit-01" if pilot else "midu-final-v1-" + stamp
+    if seed != expected or fingerprint(cells) != stamp:
         raise ValueError("audit version mismatch")
-    n = sum(r["stratum"] == "filled" for r in rows)
-    selected = sample(cells, seed, n, len(rows) - n)
+    selected = sample(cells, seed, *((640, 2000) if pilot else (800, 3200)))
     labels = []
     for i, (c, r) in enumerate(zip(selected, rows, strict=True), 1):
         if (
@@ -136,12 +135,76 @@ def report(path):
             "filled" if c.value is not None else "gap",
         ):
             raise ValueError(i)
+        if not pilot:
+            basis = r["blank_basis"]
+            allowed = (
+                {"volume_unreported"}
+                if c.volume
+                else {"dot_leader", "no_numeric_quote"}
+            )
+            if basis not in (allowed if r["decision"] == "-" else {""}):
+                raise ValueError(f"invalid blank basis at {i}")
         labels.append(r["decision"])
     result = measure(cells, selected, labels)
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "audit.json").write_text(json.dumps(result, indent=2) + "\n")
-    print(result)
+    if not pilot:
+        result["blank_basis"] = dict(
+            Counter(r["blank_basis"] for r in rows if r["blank_basis"])
+        )
+    result["audit_sha256"] = stamp
+    result["initial_disagreements"] = sum(
+        c.value is not None and str(c.value) != r["initial"]
+        for c, r in zip(selected, rows, strict=True)
+    )
+    for volume, key in ((False, "price"), (True, "volume")):
+        subset = {k: c for k, c in cells.items() if c.volume == volume}
+        pairs = [
+            (c, label)
+            for c, label in zip(selected, labels, strict=True)
+            if c.volume == volume
+        ]
+        result[key] = measure(subset, *zip(*pairs, strict=True))
+    if review_path:
+        with review_path.open("w", encoding="utf-8-sig", newline="") as stream:
+            out = csv.writer(stream)
+            out.writerow(
+                [
+                    *rows[0],
+                    "paper",
+                    "publication",
+                    "value_at_audit",
+                    "unit",
+                    "sha256",
+                    "rect",
+                    "source",
+                ]
+            )
+            for r, c in zip(rows, selected, strict=True):
+                out.writerow(
+                    [
+                        *r.values(),
+                        c.paper,
+                        c.pub,
+                        c.value,
+                        c.unit,
+                        c.sha,
+                        c.rect,
+                        "https://www.nl.go.kr/newspaper/detail.do?content_id=" + c.key,
+                    ]
+                )
+    return result
 
 
 if __name__ == "__main__":
-    report(Path("records/accuracy-audit.csv"))
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, source, builder in [
+        ("pilot", "accuracy-audit", build),
+        ("audit", "accuracy-followup", revised),
+    ]:
+        result = report(
+            Path(f"records/{source}.csv"),
+            builder(),
+            pilot=name == "pilot",
+            review_path=OUT / "audit-review.csv" if name == "audit" else None,
+        )
+        (OUT / f"{name}.json").write_text(json.dumps(result, indent=2) + "\n")
+        print(name, result)

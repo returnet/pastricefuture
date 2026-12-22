@@ -114,3 +114,38 @@ def test_unresolved_is_not_success():
     assert not result["pass_both"]
     with pytest.raises(ValueError):
         measure(rows, sel, ["+"] * 6)
+
+
+def test_followup_audit_and_corrections(tmp_path):
+    from pipeline.accuracy import correct_after_audit, fingerprint, revised
+    from pipeline.accuracy_audit import report
+
+    cells = revised()
+    review = tmp_path / "review.csv"
+    stats = report(Path("records/accuracy-followup.csv"), cells, review_path=review)
+    assert stats["frame"] == [85208, 27244]
+    assert stats["initial_disagreements"] == 324
+    assert stats["sample"]["omission"] == 365
+    assert stats["sample"]["gap_unknown"] == 74
+    assert stats["rate"] == pytest.approx([14 / 800, 0.0427369739])
+    assert stats["pass_both"] and stats["price"]["pass_both"]
+    assert not stats["volume"]["pass_both"]
+    rows = list(ledger(review))
+    assert len(rows) == 4000
+    changed = [
+        r
+        for r in rows
+        if r["value_at_audit"] and r["decision"] not in ("?", r["value_at_audit"])
+    ]
+    assert len(changed) == 5
+    correct_after_audit(cells)
+    assert sum(c.method == "post_audit" for c in cells.values()) == 11
+    assert all(
+        c.value == c.original for c in cells.values() if c.original and not c.volume
+    )
+    for r in changed:
+        c = cells[r["id"], r["field"], r["month"], int(r["step"])]
+        assert c.value == int(r["decision"])
+    assert fingerprint(cells) != stats["audit_sha256"]
+    with pytest.raises(ValueError, match="version"):
+        report(Path("records/accuracy-followup.csv"), cells)

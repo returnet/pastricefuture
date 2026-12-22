@@ -162,7 +162,7 @@ def run():
     partial = json.loads((ROOT / "partial.json").read_bytes())
     tasks = json.loads(Path(".cache/retry/tasks.json").read_bytes())
     splits = json.loads((ROOT / "split/layout.json").read_bytes())
-    focus=np.load(ROOT/'focus.npy')
+    focus = np.load(ROOT / "focus.npy")
     counts = Counter()
     with (ROOT / "proposals.csv").open("w") as out:
         w = csv.writer(out, lineterminator="\n")
@@ -190,55 +190,92 @@ def run():
                 for v in propose(*args, [extra.get(idx) for idx in range(i, i + 10)])
             }
             focused = {}
-            for n in range(i,i+10):
-                _,_,_,step,_,old,_,visible=rows[n]
-                if old or not visible: continue
+            for n in range(i, i + 10):
+                _, _, _, step, _, old, _, visible = rows[n]
+                if old or not visible:
+                    continue
                 view = preds[n].mean(0)
-                if n in extra: view=(view+extra[n].mean(0))/2
-                prob=(view+focus[n])/2
-                digits=prob.argmax(1)
+                if n in extra:
+                    view = (view + extra[n].mean(0)) / 2
+                prob = (view + focus[n]) / 2
+                digits = prob.argmax(1)
                 # Reject unsupported strings, even when the nearby price looks plausible.
-                if max(digits[2:])>=10 or not np.all(digits==focus[n].argmax(1)):continue
-                if min(prob.max(1))<.56:continue
-                if min(np.take_along_axis(view,digits[:,None],axis=1).flatten())<.19:continue
-                short=keijo and list(digits[:2])==[10,10]
-                if not short and not (0<digits[0]<10 and digits[1]<10):continue
-                focused[step]=(digits,round(float(min(prob.max(1))),5),short)
-            known=[r[5] for r in group_rows if r[5]]
+                if max(digits[2:]) >= 10 or not np.all(digits == focus[n].argmax(1)):
+                    continue
+                if min(prob.max(1)) < 0.56:
+                    continue
+                if (
+                    min(np.take_along_axis(view, digits[:, None], axis=1).flatten())
+                    < 0.19
+                ):
+                    continue
+                short = keijo and list(digits[:2]) == [10, 10]
+                if not short and not (0 < digits[0] < 10 and digits[1] < 10):
+                    continue
+                focused[step] = (digits, round(float(min(prob.max(1))), 5), short)
+            known = [r[5] for r in group_rows if r[5]]
             last = None
             for j in range(1, 11):
                 existing = group_rows[j - 1][5]
                 if existing is not None:
                     last = existing // 100
                     continue
-                candidate=refined.get(j) or base.get(j)
+                candidate = refined.get(j) or base.get(j)
                 if j in base and j in refined and base[j][1] != refined[j][1]:
-                    candidate=None
-                if j not in refined and candidate and candidate[3]<.72: candidate=None
-                if candidate and candidate[2]=='abbreviated' and candidate[1]//100!=last: candidate=None
+                    candidate = None
+                if j not in refined and candidate and candidate[3] < 0.72:
+                    candidate = None
+                if (
+                    candidate
+                    and candidate[2] == "abbreviated"
+                    and candidate[1] // 100 != last
+                ):
+                    candidate = None
                 if candidate:
-                    _,v,unit,conf=candidate
+                    _, v, unit, conf = candidate
                 elif j in focused:
-                    digits,conf,short=focused[j]
+                    digits, conf, short = focused[j]
                     if short:
                         # This is a unit shorthand, not a quote carried forward.
                         # Reject possible unrecognised intervening unit changes.
-                        if last is None:continue
-                        before=next((u for u in range(j-2,-1,-1) if group_rows[u][5] is not None),0)
-                        if any(group_rows[u][5] is None and
-                               (not group_rows[u][-1] or min(preds[i+u].mean(0)[:2,10])<.55)
-                               for u in range(before+1,j-1)) and conf<.82:continue
-                        v=last*100+int(digits[2:]@[10,1])
-                        unit='abbreviated'
+                        if last is None:
+                            continue
+                        before = next(
+                            (
+                                u
+                                for u in range(j - 2, -1, -1)
+                                if group_rows[u][5] is not None
+                            ),
+                            0,
+                        )
+                        if (
+                            any(
+                                group_rows[u][5] is None
+                                and (
+                                    not group_rows[u][-1]
+                                    or min(preds[i + u].mean(0)[:2, 10]) < 0.55
+                                )
+                                for u in range(before + 1, j - 1)
+                            )
+                            and conf < 0.82
+                        ):
+                            continue
+                        v = last * 100 + int(digits[2:] @ [10, 1])
+                        unit = "abbreviated"
                     else:
-                        v=int(digits@[1000,100,10,1])
-                        unit='printed'
-                    center=median(known) if known else far
-                    if abs(v-far)>(.038 if k==2 else .19)*far:continue
-                    if known and abs(v-center)>.032*center:continue
-                    if not known and conf<.72:continue
-                    if j in peer and v!=peer[j] and conf<.68:continue
-                else:continue
+                        v = int(digits @ [1000, 100, 10, 1])
+                        unit = "printed"
+                    center = median(known) if known else far
+                    if abs(v - far) > (0.038 if k == 2 else 0.19) * far:
+                        continue
+                    if known and abs(v - center) > 0.032 * center:
+                        continue
+                    if not known and conf < 0.72:
+                        continue
+                    if j in peer and v != peer[j] and conf < 0.68:
+                        continue
+                else:
+                    continue
                 last = v // 100
                 box = rect
                 kind = rows[i + j - 1][4]

@@ -102,7 +102,17 @@ def ledger(path):
 def put(cell, r, val, method):
     rect = list(map(int, r["rect"].split()))
     x, y, u, v = rect
-    if not (0 <= x < u and 0 <= y < v and val > 0 and 0 <= float(r["confidence"]) <= 1):
+    if not (
+        0 <= x < u
+        and 0 <= y < v
+        and (val is not None and val > 0 or val is None and method == "context_hold")
+        and (
+            "confidence" not in r
+            or r.get("evidence") == "glyph_check"
+            and r["confidence"] == ""
+            or 0 <= float(r["confidence"]) <= 1
+        )
+    ):
         raise ValueError(r)
     if (cell.sha, cell.pub) != (r["hash"], r["pub"]):
         raise ValueError(cell.identity)
@@ -117,7 +127,14 @@ def apply(cells, prices, volumes):
         k, j = int(r["contract"]), int(r["step"])
         if not 0 <= k <= 2 or not 1 <= j <= 10:
             raise ValueError(r)
-        keijo = r["evidence"] in ("aligned", "partial", "continuation")
+        keijo = r["evidence"] in (
+            "aligned",
+            "partial",
+            "continuation",
+            "realigned",
+            "glyph_check",
+            "mark_check",
+        )
         field = f"전장 제{j}절" if keijo else "전장 절별 가격"
         c = cells[r["id"], field, MONTHS[k], j]
         price = int(r["jeon"])
@@ -131,15 +148,7 @@ def apply(cells, prices, volumes):
             raise ValueError(c.identity)
         put(c, r, 10 * price, "reread_" + r["unit"])
         seen.add(c.identity)
-    for c in cells.values():
-        if c.method == "reread_abbreviated":
-            prev = (
-                cells[c.key, f"전장 제{j}절", c.month, j].value
-                for j in range(c.step - 1, 0, -1)
-            )
-            unit = next((v // 1000 for v in prev if v), None)
-            if unit != c.value // 1000:
-                raise ValueError("unconfirmed unit " + str(c.identity))
+    check_units(cells)
     for r in volumes:
         c = cells[r["id"], "거래량", "", 0]
         before = int(r["before"]) if r["before"] else None
@@ -153,6 +162,18 @@ def apply(cells, prices, volumes):
         seen.add(c.identity)
 
 
+def check_units(cells):
+    for c in cells.values():
+        if c.method == "reread_abbreviated":
+            prev = (
+                cells[c.key, f"전장 제{j}절", c.month, j].value
+                for j in range(c.step - 1, 0, -1)
+            )
+            unit = next((v // 1000 for v in prev if v), None)
+            if unit != c.value // 1000:
+                raise ValueError("unconfirmed unit " + str(c.identity))
+
+
 def build():
     version, data = read_release(Path("public/data"))
     if version != BASE:
@@ -163,6 +184,64 @@ def build():
         ledger(Path("records/section-second-pass.csv")),
         ledger(Path("records/volume-second-pass.csv")),
     )
+    return cells
+
+
+def revised():
+    cells = build()
+    apply(cells, ledger(Path("records/section-followup.csv")), [])
+    for r in ledger(Path("records/maeil-followup.csv")):
+        month = int(r["contract"])
+        if not 0 <= month < 3:
+            raise ValueError(r)
+        c = cells[r["id"], "장입가격", MONTHS[month], 0]
+        if c.value is not None or r["basis"] not in ("char_pair", "supported"):
+            raise ValueError(c.identity)
+        put(c, r, int(r["ticks"]), r["basis"])
+    seen = set()
+    for r in ledger(Path("records/section-context.csv")):
+        j = int(r["step"])
+        c = cells[r["id"], f"전장 제{j}절", "선한", j]
+        old = int(r["before"]) if r["before"] else None
+        val = int(r["after"]) if r["after"] else None
+        if (
+            c.identity in seen
+            or old != c.value
+            or c.original is not None
+            or (r["reason"] == "hold") != (val is None)
+            or old == val
+        ):
+            raise ValueError(c.identity)
+        put(c, r, val, "context_hold" if val is None else "context")
+        seen.add(c.identity)
+    return cells
+
+
+def correct_after_audit(cells):
+    """Apply confirmed corrections only after scoring the frozen sample."""
+    seen = set()
+    for r in ledger(Path("records/accuracy-corrections.csv")):
+        j = int(r["step"])
+        field = (
+            "전장 절별 가격"
+            if (r["id"], "전장 절별 가격", "선한", j) in cells
+            else f"전장 제{j}절"
+        )
+        c = cells[r["id"], field, "선한", j]
+        val = int(r["after"])
+        if (
+            c.identity in seen
+            or c.original is not None
+            or c.value != int(r["before"])
+            or c.value == val
+            or not r["reason"].strip()
+            or val % 10
+            or not 10000 <= val < 100000
+        ):
+            raise ValueError(c.identity)
+        put(c, r, val, "post_audit")
+        seen.add(c.identity)
+    check_units(cells)
     return cells
 
 
@@ -226,4 +305,4 @@ def export(cells):
 
 
 if __name__ == "__main__":
-    print(export(build()))
+    print(export(correct_after_audit(revised())))
