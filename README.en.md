@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [Explore the chart](https://www.afire.work/research/pastricefuture/) · [Paper in Korean](output/pdf/incheon-midu.pdf) · [Citation](CITATION.cff) · [Contribute](CONTRIBUTING.md)
 
-What did rice futures trade for in Incheon a century ago? This independent research project reconstructs morning trading sessions from three newspapers preserved by the National Library of Korea. A reader can follow a price on the chart back to the printed table, compare newspapers and challenge a reading.
+This archive reconstructs morning rice futures prices in Incheon from three newspapers preserved by the National Library of Korea. A reader can follow a price on the chart back to the printed table, compare newspapers and challenge a reading.
 
 The [paper](paper/manuscript.md) reports **60,143 price readings** from **6,755 newspaper records**, consolidated into **5,022 observations**. The series mixes trading dates with publication dates when the trading date is unknown. Some observations preserve only part of a session. Check the [field definitions](paper/codebook.csv) before treating observations as daily returns or joining them to another market.
 
@@ -41,13 +41,13 @@ with open("paper/adjudication.csv", encoding="utf-8-sig") as source:
 
 To run the chart locally, use Node.js 26 and run `npm ci`, then `npm run dev`. For a portable offline copy, run `npm run package` and open `artifacts/midu.html`.
 
-## Why the work continues
+## Checking corrections
 
-A correct digit can still belong to the wrong market, month or session. Rechecking an entry means locating its source, verifying the column, and tracing any change through the merged series and published results. Each corrected example can become a regression test for the next release.
+The 3 September 1929 issue of 경성일보 lists the full price only for the first of five consecutive quotations. Correcting 22.35 to 21.35 also lowered each of the next four prices by one won. The [correction log](records/price-recheck.csv) records all five entries under `CNTS-00120609001`.
 
-Continued access to AI coding tools would help a solo maintainer turn disputed readings into tests, compare extraction methods across newspaper layouts and check how corrections affect tables and charts. A reviewer still needs to inspect the print and document uncertainty. The next research question is which Incheon and Osaka contracts can be compared on the same terms. [Research plan](ROADMAP.md)
+Building the archive has taken two full weekly allowances on Pro 100 plus additional credits. Improving transcription accuracy will take further runs across different newspaper layouts. Each correction also needs to be checked against the printed table, the merged series and the paper’s results. The [research plan](ROADMAP.md) describes these checks and a proposed comparison with Osaka.
 
-**Want to help?** Pick one [sample](paper/results/audit.csv), open its image under `public/` using the `crop` column and [report your reading](CONTRIBUTING.md). Even a single illegible cell is worth documenting.
+To check a reading, pick one [sample](paper/results/audit.csv), open its image under `public/` using the `crop` column and [report your reading](CONTRIBUTING.md).
 
 ## Reuse
 

@@ -2,10 +2,10 @@
 
 ## 한 페이지 구성
 
-Vite + React + TypeScript로 단일 index.html을 만들고 JS·CSS·WASM·데이터 파일을 같은 출처에 둔다. 브라우저에서 읽는 파일 이외에 API 서버와 계정은 필요 없다. [Lightweight Charts 5.4](https://tradingview.github.io/lightweight-charts/docs)는 Canvas 확대·이동·십자선·시계열 표시를 담당한다. [확장 API](https://tradingview.github.io/lightweight-charts/docs/plugins/intro)로 근거 마커와 그리기를 확장한다. 공개 화면에 TradingView 링크와 NOTICE를 표시한다.
+Vite + React + TypeScript로 단일 index.html을 만들고 JS·CSS·WASM·데이터 파일을 같은 출처에 둔다. 브라우저가 파일을 직접 읽으므로 별도 API 서버나 계정이 필요 없다. [Lightweight Charts 5.4](https://tradingview.github.io/lightweight-charts/docs)는 Canvas 확대·이동·십자선·시계열 표시를 담당한다. [확장 API](https://tradingview.github.io/lightweight-charts/docs/plugins/intro)로 근거 지면을 가리키는 표식과 그리기 기능을 추가한다. 공개 화면에 TradingView 링크와 NOTICE를 표시한다.
 
-- 상단에서 시장과 시점, 표시 방식을 선택한다. 중앙은 가격과 출처 밀도, 우측은 선택일의 시황·기사와 원문이다. 좁은 화면은 같은 순서로 세로 배치한다. 범례와 축 단위, 키보드 이동, 터치 확대, 표 형식 다운로드를 지원한다.
-- 날짜는 BusinessDay로 전달한다. 장·절은 선택일 상세에 두며 가상의 시각을 만들지 않는다. 계약 경계와 공백은 선을 끊는다. 출처별 가격, 거래량, 기사 건수를 구분한다. 확인된 OHLC가 없으면 일봉 생성을 막는다.
+- 상단에서 시장과 시점, 표시 방식을 선택한다. 가운데에는 가격과 출처 밀도를, 오른쪽에는 선택한 날의 시황과 기사 원문을 표시한다. 화면이 좁으면 같은 순서로 세로로 배치한다. 범례와 축 단위, 키보드 이동, 터치 확대, 표 형식 다운로드를 지원한다.
+- 날짜는 BusinessDay로 전달한다. 장과 절은 날짜별 상세 화면에 표시하고 임의로 시각을 부여하지 않는다. 계약이 바뀌거나 자료가 비는 구간에서는 선을 끊는다. 출처별 가격, 거래량, 기사 건수를 구분한다. OHLC를 확인한 날에만 일봉을 그린다.
 - Rust를 wasm32-unknown-unknown으로 컴파일하고 작은 숫자 함수는 직접 호출한다. 가격 대비 변동, 이동평균, 기간 집계에 쓴다. 타입 배열 전체를 계산할 때는 Web Worker로 옮긴다. 원자료 정수는 유지하고 축 표시만 소수로 변환한다.
 
 | 순서 | 기능 | 합격 기준 |
@@ -18,6 +18,6 @@ Vite + React + TypeScript로 단일 index.html을 만들고 JS·CSS·WASM·데�
 
 ## 품질 목표와 배포
 
-가격이 드문 시기에는 실제 발행량을 별도 축으로 탐색한다. 임의 가격을 채우지 않는다. 실데이터와 합성 테스트를 분리한다. 1만 점 테스트에서 드래그 중 프레임 간격 95백분위 33ms 이내와 데스크톱 첫 조작 2초 이내를 목표로 측정한다. 오류 시 복구 방법을 화면에 표시한다.
+가격 기록이 드문 시기에는 실제 발행량을 별도 축에 표시한다. 빈칸은 그대로 둔다. 실제 자료와 시험용으로 만든 자료는 따로 검사한다. 점 1만 개를 그려 놓고 드래그할 때 프레임 간격의 95백분위가 33ms 이내인지 잰다. 데스크톱에서는 2초 안에 첫 조작이 가능해야 한다. 오류 시 복구 방법을 화면에 표시한다.
 
-로컬 빌드 결과 dist만 [Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)에 보낼 수 있게 한다. [무료 플랜 한도](https://developers.cloudflare.com/pages/platform/limits/) 20,000파일·파일당 25 MiB를 빌드에서 점검한다. [헤더](https://developers.cloudflare.com/pages/configuration/headers/)로 해시 파일만 장기 캐시하고 HTML과 목록은 재검증한다. 공개 전에는 이미지 출처, 데이터 검수 상태, 실행 환경의 비밀값 미포함을 검사한다.
+로컬 빌드 결과 dist만 [Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)에 보낼 수 있게 한다. [무료 플랜 한도](https://developers.cloudflare.com/pages/platform/limits/) 20,000파일·파일당 25 MiB를 빌드에서 점검한다. [헤더](https://developers.cloudflare.com/pages/configuration/headers/)로 해시 파일만 장기 캐시하고 HTML과 목록은 재검증한다. 공개 전에는 이미지 출처와 자료 검수 상태를 확인하고 실행 환경의 비밀값이 배포 파일에 섞이지 않았는지 살핀다.
