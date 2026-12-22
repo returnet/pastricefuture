@@ -1,3 +1,4 @@
+import { PlateImage } from "./PlateImage";
 import { useState, type ReactNode } from "react";
 import { ChartLine, ExternalLink } from "lucide-react";
 import { asset, original, price, type Quote } from "./data";
@@ -169,9 +170,9 @@ function Contracts({ example, visit, cutoff }: Example) {
             </figure>
             {example && (
               <figure>
-                <img
+                <PlateImage
                   loading="lazy"
-                  src={asset("/" + example.image)}
+                  path={example.image}
                   alt="11월 29일 인천기미 전장 가격표의 선한 제1절"
                 />
                 <figcaption>

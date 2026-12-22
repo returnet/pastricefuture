@@ -1,3 +1,4 @@
+import { PlateImage } from "./PlateImage";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -7,14 +8,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import {
-  asset,
-  original,
-  pretty,
-  price,
-  type Dataset,
-  type Quote,
-} from "./data";
+import { original, pretty, price, type Dataset, type Quote } from "./data";
 import { magazine, museum, stories, type Story } from "./stories";
 import "./reader.css";
 
@@ -299,9 +293,7 @@ function Detail({
   const [alternate, change] = useState(false);
   const imageId = alternate ? "CNTS-00094993562" : clip;
   const imageRef = alternate ? data.news.find((r) => r[0] === imageId)! : ref;
-  const image = asset(
-    "/" + (story.clipping ? "clippings/" + imageId + ".webp" : q.image),
-  );
+  const image = story.clipping ? "clippings/" + imageId + ".webp" : q.image;
   const caption = alternate
     ? "해산식은 영업 종료 3주 뒤인 11월 28일 열렸다."
     : story.caption;
@@ -357,7 +349,7 @@ function Detail({
               align();
             }}
           >
-            <img key={imageId} src={image} alt={imageRef[4]} />
+            <PlateImage key={imageId} path={image} alt={imageRef[4]} />
             <Expand />
           </button>
           <figcaption>
@@ -448,7 +440,7 @@ function Detail({
           className={"paper-scroll" + (actual ? " actual" : "")}
           ref={scroll}
         >
-          <img onLoad={align} src={image} alt={imageRef[4]} />
+          <PlateImage onLoad={align} path={image} alt={imageRef[4]} />
         </div>
         <small>이미지 출처: 국립중앙도서관</small>
       </dialog>

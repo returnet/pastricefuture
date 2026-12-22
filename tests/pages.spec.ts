@@ -1,0 +1,117 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import type { Quote, ContractDate } from "../src/data";
+
+const site = "http://127.0.0.1:4173/";
+const manifest = JSON.parse(readFileSync("public/data/manifest.json", "utf8"));
+const data = (key: string) =>
+  JSON.parse(readFileSync("public/data/" + manifest.files[key].path, "utf8"));
+const quotes: Quote[] = data("quotes");
+const first: Quote[] = data("first");
+const contracts: ContractDate[] = data("contracts");
+const btn = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const packs = /\/assets\/plates-[0-9a-f]{24}\.bin$/;
+
+async function matches(img: Locator, hash: string) {
+  await expect
+    .poll(() =>
+      img.evaluate(async (el: HTMLImageElement) => {
+        if (!el.naturalWidth) return "";
+        const data = await (await fetch(el.currentSrc)).arrayBuffer();
+        return Array.from(
+          new Uint8Array(await crypto.subtle.digest("SHA-256", data)),
+          (n) => n.toString(16).padStart(2, "0"),
+        ).join("");
+      }),
+    )
+    .toBe(hash);
+}
+
+test.use({ channel: "chrome" });
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+});
+
+test("첫 화면 원본 유지, 월 안에서 이동·확대 시 묶음 재사용", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (req) => {
+    if (packs.test(req.url())) requests.push(req.url());
+  });
+  await page.goto(site);
+  const scan = page.locator(".scan img");
+  await expect(scan).toHaveAttribute("src", /CNTS-00094086917.webp$/);
+  expect(requests).toHaveLength(0);
+  const month = quotes.filter((q) => q.date.startsWith("1919-12")).reverse();
+  for (const row of month.slice(1)) {
+    await page.keyboard.press("ArrowLeft");
+    await expect(scan).toHaveAttribute("alt", row.date + " 가격표 원문");
+    await matches(scan, row.imageSha);
+  }
+  expect(requests.length).toBeGreaterThan(0);
+  expect(requests.length).toBeLessThanOrEqual(6);
+  const count = requests.length;
+  await btn(page, "지면 확대").click();
+  await matches(page.locator("dialog img"), month.at(-1)!.imageSha);
+  await btn(page, "닫기").click();
+  await page.keyboard.press("ArrowRight");
+  await matches(scan, month.at(-2)!.imageSha);
+  expect(requests).toHaveLength(count);
+});
+
+test("경성일보와 계약별 발췌는 원본과 일치하고 닫힌 기록은 받지 않는다", async ({
+  page,
+}) => {
+  const urls: string[] = [];
+  page.on("request", (req) => {
+    if (packs.test(req.url())) urls.push(req.url());
+  });
+  const date = "1927-03-01";
+  await page.goto(site + "#" + date + "-keijo");
+  await matches(
+    page.locator(".scan img"),
+    first.find((r) => r.date === date)!.imageSha,
+  );
+  expect(urls).toHaveLength(1);
+  await btn(page, "만기·전환").click();
+  await page.getByLabel("만기·전환 연도").selectOption("1927");
+  await page.getByLabel("예상일 포함").uncheck();
+  const details = page.locator(".contract-body details");
+  const record = details.filter({ hasText: "1927.03.01" });
+  await expect(record).not.toHaveAttribute("open", "");
+  await matches(
+    details.first().locator("img").first(),
+    contracts.find((r) => r.date === "1927-02-01")!.proof[0].imageSha,
+  );
+  const before = urls.length;
+  await record.locator("summary").click();
+  const expected = contracts.find((r) => r.date === date)!.proof;
+  for (const [i, proof] of expected.entries())
+    await matches(record.locator("img").nth(i), proof.imageSha);
+  expect(urls.length).toBeLessThanOrEqual(before + 1);
+  expect(urls.length).toBeLessThanOrEqual(4);
+  expect(new Set(urls).size).toBe(urls.length);
+});
+
+test("손상된 전체 응답을 캐시에 넣지 않고 한 번 다시 받는다", async ({
+  page,
+}) => {
+  let count = 0;
+  await page.route(packs, (route) => {
+    expect(route.request().headers().range).toBeUndefined();
+    count++;
+    return count === 1
+      ? route.fulfill({ status: 200, body: "broken" })
+      : route.continue();
+  });
+  await page.goto(site + "#1919-12-01");
+  await matches(
+    page.locator(".scan img"),
+    quotes.find((r) => r.date === "1919-12-01")!.imageSha,
+  );
+  expect(count).toBe(2);
+});

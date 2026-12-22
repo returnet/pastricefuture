@@ -1,3 +1,4 @@
+import { indexPlates, sha256 } from "./plates";
 import url from "./metrics.wasm?url";
 export type Article = [string, string, string, string, string, string];
 export type Quote = {
@@ -8,6 +9,7 @@ export type Quote = {
   raw: string[];
   volume: number | null;
   image: string;
+  imageSha: string;
   hash: string;
   rect: number[];
   quality: string;
@@ -95,6 +97,7 @@ export type ContractDate = {
     pos: string;
     pub: string;
     image: string;
+    imageSha: string;
   }[];
 };
 export type Dataset = {
@@ -126,10 +129,7 @@ export async function load(): Promise<Dataset> {
     const bytes = await (
       await fetch(asset("/data/" + item.path))
     ).arrayBuffer();
-    const hash = Array.from(
-      new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-      (x) => x.toString(16).padStart(2, "0"),
-    ).join("");
+    const hash = await sha256(bytes);
     if (hash !== item.sha256) throw Error("자료 무결성 검사 실패");
     const rows = JSON.parse(new TextDecoder().decode(bytes));
     if (!Array.isArray(rows) || rows.length !== item.count)
@@ -214,6 +214,7 @@ export async function load(): Promise<Dataset> {
     throw Error("경성일보 자료 오류");
   if (!quotes.length || [...quotes, ...notes].some((q) => !ids.has(q.id)))
     throw Error("시세 근거 누락");
+  indexPlates(quotes, first, contracts);
   const priceImages = new Map<string, string>(
     [...quotes, ...first].map((q) => [q.id, q.image]),
   );

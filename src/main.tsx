@@ -1,3 +1,4 @@
+import { PlateImage } from "./PlateImage";
 import {
   aggregate,
   connected,
@@ -1155,10 +1156,10 @@ function App({ data }: { data: Dataset }) {
                     openPanel({ kind: "image" });
                   }}
                 >
-                  <img
+                  <PlateImage
                     alt={row.date + " 가격표 원문"}
                     key={row.id}
-                    src={asset("/" + row.image)}
+                    path={row.image}
                   />
                   <span>
                     <Expand size={17} />
@@ -1498,11 +1499,7 @@ function App({ data }: { data: Dataset }) {
           />
         ) : modal === "image" ? (
           <div className="full">
-            <img
-              key={row.id}
-              src={asset("/" + row.image)}
-              alt="가격표 원문 확대"
-            />
+            <PlateImage key={row.id} path={row.image} alt="가격표 원문 확대" />
             <small>이미지 출처: 국립중앙도서관</small>
           </div>
         ) : null}

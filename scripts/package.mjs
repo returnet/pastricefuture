@@ -4,27 +4,28 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
-  readFileSync,
-  readdirSync,
   renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { resolve, relative } from "node:path";
+import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import {
+  fileLimit,
+  hash,
+  packLimit,
+  packName,
+  plates,
+  read,
+  tag,
+  siteFiles,
+} from "./plates.mjs";
 
 const dest = resolve("artifacts");
-const read = (name) => readFileSync("dist/" + name);
-const files = readdirSync("dist", { recursive: true, withFileTypes: true })
-  .filter((file) => file.isFile())
-  .map((file) =>
-    relative("dist", resolve(file.parentPath, file.name)).replaceAll("\\", "/"),
-  );
-const largest = Math.max(...files.map((name) => statSync("dist/" + name).size));
-if (files.length > 20000 || largest > 25 * 1024 ** 2)
-  throw Error("Pages limits");
+
+const { files, largest } = siteFiles();
+if (files.length > fileLimit) throw Error("Pages dashboard file limit");
 
 const mime = {
   webp: "image/webp",
@@ -34,26 +35,29 @@ const mime = {
 };
 const dataUrl = (name, data) =>
   "data:" + mime[name.split(".").at(-1)] + ";base64," + data.toString("base64");
-const hash = (buf) => createHash("sha256").update(buf).digest("hex");
-const images = new Map();
-const manifest = JSON.parse(read("data/manifest.json"));
-for (const [key, { path, sha256, count, bytes }] of Object.entries(
-  manifest.files,
-)) {
-  const data = read("data/" + path);
-  if (hash(data) !== sha256 || data.length !== bytes) throw Error(path);
-  const rows = JSON.parse(data);
-  if (!Array.isArray(rows) || rows.length !== count) throw Error(path);
-  const proofs =
-    key === "contracts"
-      ? rows.flatMap((r) => r.proof)
-      : key === "quotes" || key === "first"
-        ? rows
-        : [];
-  for (const { image, imageSha } of proofs) {
-    if (images.has(image) && images.get(image) !== imageSha) throw Error(image);
-    images.set(image, imageSha);
-  }
+const refs = plates().flatMap((feed) =>
+  feed.flatMap((row) => row.proof ?? [row]),
+);
+const images = new Map(refs.map((r) => [r.image, r.imageSha]));
+const index = read("index.html").toString();
+const from = index.indexOf(tag);
+const to = index.indexOf("</script>", from);
+if (from < 0 || to < 0)
+  throw Error("Missing plate index. Run npm run build first.");
+const layout = JSON.parse(index.slice(from + tag.length, to));
+// Offline keeps individual resources. Verify every offset against the canonical
+// WebP hash and strip the Pages-only index before embedding the original paths.
+function writeAsset(fd, name, data) {
+  if (images.has(name) && hash(data) !== images.get(name)) throw Error(name);
+  images.delete(name);
+  writeFileSync(
+    fd,
+    '<script type="application/octet-stream" id="asset:' +
+      encodeURI("/" + name) +
+      '">' +
+      dataUrl(name, data) +
+      "</script>\n",
+  );
 }
 for (const [id, source] of Object.entries(
   JSON.parse(read("clippings/sources.json")),
@@ -63,8 +67,7 @@ for (const [id, source] of Object.entries(
 // A single string containing all clippings would exceed V8's string limit
 // as the collection grows. Write each non-executable resource independently.
 const escapeScript = (text) => text.replace(/<\/script/gi, "<\\/script");
-const html = read("index.html")
-  .toString()
+const html = (index.slice(0, from) + index.slice(to + "</script>".length))
   .replace("/seal.svg", dataUrl("seal.svg", read("seal.svg")))
   .replace(
     /<script type="module" crossorigin src="\/(assets\/[^"]+\.js)"><\/script>/,
@@ -98,18 +101,20 @@ try {
     writeFileSync(fd, parts[0]);
     for (const name of files) {
       if (!mime[name.split(".").at(-1)]) continue;
-      const data = read(name);
-      if (images.has(name) && hash(data) !== images.get(name))
-        throw Error(name);
-      images.delete(name);
-      writeFileSync(
-        fd,
-        '<script type="application/octet-stream" id="asset:' +
-          encodeURI("/" + name) +
-          '">' +
-          dataUrl(name, data) +
-          "</script>\n",
-      );
+      writeAsset(fd, name, read(name));
+    }
+    for (const [start, key, ...lengths] of layout) {
+      const pack = read(packName(key));
+      if (pack.length > packLimit || hash(pack).slice(0, 24) !== key)
+        throw Error(packName(key));
+      let offset = 0;
+      for (const [i, length] of lengths.entries()) {
+        const { image } = refs[start + i];
+        if (!images.has(image)) throw Error("Duplicate plate: " + image);
+        writeAsset(fd, image, pack.subarray(offset, offset + length));
+        offset += length;
+      }
+      if (offset !== pack.length) throw Error("Invalid pack length: " + key);
     }
     if (images.size) throw Error("Missing image " + images.keys().next().value);
     writeFileSync(fd, parts[1]);

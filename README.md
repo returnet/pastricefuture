@@ -7,7 +7,7 @@
 | 차트 | `artifacts/midu.html`을 직접 연다. 시세·검색·근거 이미지·WASM이 들어 있다. |
 | 전체 지면 검색 | `artifacts/archive.html`을 이 프로젝트 안에서 연다. 기사 위치를 표시할 때 형제 디렉터리 `.cache/pages`의 원본을 참조한다. |
 | 분석용 CSV | `artifacts/midu-data.zip`에 가격, 단위 검토, 거래량, 시황, 이벤트, 기사 색인과 집계가 들어 있다. |
-| Cloudflare Pages | `artifacts/midu-pages.zip`의 루트에 index.html이 있다. 방문자는 선택한 지면만 불러온다. |
+| Cloudflare Pages | [배포 방법](#cloudflare-pages-배포) · 대시보드에 `artifacts/midu-pages.zip`을 올리거나 빌드 결과인 `dist`를 사용한다. |
 
 ## 미두 읽기
 
@@ -60,6 +60,18 @@ npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
 Node 26과 Chrome에서 시험했다. 패키징 후 `npm run test:e2e`로 브라우저를 검사한다. WASM을 다시 빌드할 때는 wasm32-unknown-unknown 대상이 있는 rustc로 `sh engine/build.sh`를 실행한다. 개발 서버는 `npm run dev`로 시작한다.
+
+### Cloudflare Pages 배포
+
+대시보드 직접 업로드용 ZIP은 `npm run package`로 생성한다. Git 연동 시에는 빌드 명령을 `npm run build`, 출력 디렉터리를 `dist`로 설정한다. 두 명령 모두 Vite 빌드 뒤에 지면을 묶는다. `vite build`만 단독 실행하면 묶는 단계가 빠진다.
+
+[Pages 직접 업로드](https://developers.cloudflare.com/pages/get-started/direct-upload/)의 드래그 앤 드롭 한도는 파일 1,000개, 개당 25 MiB다. [Pages의 파일 응답 방식](https://developers.cloudflare.com/pages/configuration/serving-pages/)에 따르면 Range 요청에도 전체 파일이 반환된다. 큰 파일 하나로 합치면 지면 한 장을 보려고 전체 파일을 내려받게 된다.
+
+- 기본 화면과 경성일보 첫 화면의 가격표, 첫 계약 기록, 기사 발췌는 개별 파일로 둔다. 나머지 가격표는 계열과 월별로, 만기·전환 근거는 연도별로 묶는다. 한 묶음은 최대 640 KiB다. 한 사건의 지면만으로 한도를 넘기면 그 지면은 개별 파일로 둔다.
+- `index.html`에 묶음 이름과 위치 정보를 넣어 별도 색인 요청을 생략한다. 필요한 묶음만 받아 검증하고 최근 12개를 재사용한다. 묶음 이름은 내용에 따라 바뀌며 `/assets/`의 장기 캐시 설정을 따른다. 임의의 날짜 한 장만 열면 같은 묶음의 주변 지면도 내려받는다.
+- 원본 WebP와 JSON은 `public`에 보존한다. 배포판의 JSON에 있는 이미지 경로는 묶음 안에서 원본을 찾는 식별자이므로 개별 WebP 주소로 바로 열리지 않을 수 있다. 패키징 시 모든 지면을 원래 바이트로 복원하고 해시를 검증한다. 단일 HTML에는 이 개별 지면을 내장한다.
+
+릴리스 `0224544e165f8ec6` 기준 배포 파일은 5,865개에서 809개로 줄었다. 최대 파일은 기사 색인 2,741,031바이트다. 로컬 Chrome에서 초기 화면부터 1919년 12월의 18개 관측일을 거꾸로 열었을 때, 지면과 인물 이미지 요청은 19회에서 7회로 줄었고 이미지 본문은 양쪽 모두 2,597,152바이트였다. 이 측정에는 HTML과 스크립트가 포함되지 않는다.
 
 ## 원본과 검토 자료
 

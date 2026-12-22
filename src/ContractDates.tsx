@@ -1,6 +1,7 @@
+import { PlateImage } from "./PlateImage";
 import { useState } from "react";
 import { ChartLine, ExternalLink } from "lucide-react";
-import { asset, original, pretty, type ContractDate } from "./data";
+import { original, pretty, type ContractDate } from "./data";
 import "./contracts.css";
 
 export const eventName = (r: ContractDate) =>
@@ -157,9 +158,9 @@ export function ContractDates({
                   </a>
                 </figcaption>
                 {r.estimate.image && (
-                  <img
+                  <PlateImage
                     loading="lazy"
-                    src={asset("/" + r.estimate.image)}
+                    path={r.estimate.image}
                     alt={pretty(r.date) + " 개장일 참고 시세표"}
                   />
                 )}
@@ -172,9 +173,9 @@ export function ContractDates({
                     {s.paper} {pretty(s.pub)} 발행 · {s.pos} <ExternalLink />
                   </a>
                 </figcaption>
-                <img
+                <PlateImage
                   loading="lazy"
-                  src={asset("/" + s.image)}
+                  path={s.image}
                   alt={
                     pretty(r.date) +
                     " " +
