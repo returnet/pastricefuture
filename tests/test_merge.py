@@ -16,8 +16,8 @@ def test_projection_preserves_the_markets_and_never_adds_turnover():
     assert Counter(q.get("match") for q in rows) == {
         None: 3314,
         "aligned": 1391,
-        "opening": 282,
-        "price": 30,
+        "opening": 283,
+        "price": 29,
         "date": 5,
     }
     by_id = {q["id"]: q for q in data["quotes"] + data["first"]}
@@ -79,3 +79,19 @@ def test_reject_neighboring_markets_and_wrong_dates():
             combine(k, dict(c, market=market), None)
         with pytest.raises(ValueError):
             combine(dict(k, market=market), c, None)
+
+
+def test_reconciled_first_section_and_grain_turnover():
+    _, data = read_release(Path("public/data"))
+    by_id = {q["id"]: q for q in data["quotes"] + data["first"]}
+    merged = {q["date"]: q for q in data["merged"]}
+    for key in ["CNTS-00099083192", "CNTS-00119923311"]:
+        assert by_id[key]["sections"][0] == by_id[key]["ticks"][2] == 31310
+    jan = merged["1927-01-21"]
+    assert jan["sections"] == [31310] + [None] * 9
+    assert jan["turnover"] == "conflict" and jan["volume"] is None
+    july = merged["1935-07-24"]
+    assert july["match"] == "opening" and july["added"] == list(range(2, 11))
+    assert july["sections"] == by_id["CNTS-00109398542"]["sessions"][2]
+    assert july["sections"][0] == 29320
+    assert july["turnover"] == "both" and july["volume"] == 54500

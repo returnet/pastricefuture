@@ -499,6 +499,17 @@ test("통합이 기본이며 거래일과 발행일을 따라 두 원문을 전�
   await expect(page.locator(".intervals [aria-pressed=true]")).toHaveText("M");
 });
 
+test("원지면 대조로 정정한 가격점과 전장 캔들", async ({ page }) => {
+  await page.goto(site + "#1927-01-21-merged-bars");
+  await expect(page.locator(".quote")).toContainText("31.31");
+  await expect(page.locator(".volLabel")).toContainText("미확인");
+  await page.goto(site + "#1935-07-24-merged-bars");
+  await page.reload();
+  for (const price of ["시 29.32", "고 29.53", "저 29.32", "종 29.41"])
+    await expect(page.locator(".quote")).toContainText(price);
+  await expect(page.locator(".volLabel")).toContainText("54,500 석");
+});
+
 test("거래량 충돌 보류와 일별 통합 CSV 원자료 전수 비교", async ({ page }) => {
   await page.goto(site + "#1926-06-23-merged-bars");
   await expect(page.locator(".volLabel")).toContainText("미확인");
