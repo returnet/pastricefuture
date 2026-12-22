@@ -6,7 +6,7 @@ Astra6.3 (제1저자), KM Ryu (제2저자)
 
 ## 분석 고정판
 
-- 자료판 `980df690ac8e2b4e`, 시세록 소스 `a1db594`. [웹 시세록](https://www.afire.work/research/pastricefurture/)의 최신 자료판과 구별한다.
+- 자료판 `49ba537859762e04`, 시세록 소스 `92d74d4`. [웹 시세록](https://www.afire.work/research/pastricefurture/)의 최신 자료판과 구별한다.
 - 논문 PDF와 편집본은 저장소의 `output/pdf/`에 있다. 분석 부속 자료는 `incheon-midu-replication.zip`으로 묶었다.
 - 배포용 ZIP을 독립 폴더에 풀고 그 폴더에서 아래 명령을 실행한다. 분석에는 네트워크 접속이나 별도 패키지가 필요 없다. Python 3.12에서 검사했다.
 
@@ -27,6 +27,18 @@ python3 reproduce.py
 - `methods/`의 판독·날짜 대조 코드는 연구 시점의 구현 사본이다. 이 폴더의 개별 모듈은 프로젝트의 다른 모듈과 로컬 이미지 캐시를 전제로 하며, 배포판에서 통계를 재현하는 독립 진입점은 reproduce.py다.
 - 논문에 인용한 표와 그림의 근거는 manuscript.md, codebook.csv, results, sources.csv에 있다. `demo/`는 차트와 원지면의 관계를 보여 주는 부속 시연 이미지다. 논문 본문에는 흑백 분석 그림을 사용했다.
 
+## 원지면 재대조
+
+- 표 9와 9a는 초판 `980df690ac8e2b4e` 기준의 가림 실험이다. `results/audit.csv`에서 release_jeon과 status는 초판 값과 초판 대비 일치 여부, current_jeon은 정정판 값이다. 125개 일치 칸은 현행 값과 초판 값이 같다. 정정으로 원래 실험의 일치율을 다시 쓰지 않는다.
+- 부록 D의 `adjudication.csv`는 불일치·보류 47칸의 원본 JPEG 해시, 표 좌표, 정규화한 숫자(glyphs), 초판·가림·채택값과 판정 이유를 담는다. direct는 제1절 자체에서 읽은 칸, assisted는 마모된 획을 이웃 절과 상대 신문으로 보완한 칸이다. 자료판의 원본 해시와 웹용 발췌의 해시는 서로 다르다.
+- outcome은 original_error(초판만 정정), reread_error(가림만 오류), both_error(둘 다 오류), unread_retained(가림 보류 후 초판 유지)로 구분한다. 빈칸은 최초 일치로 이번 전수 대조 대상에서 제외됐다. AI의 사후 대조이며 전체 가격의 정확도 추정에 쓰지 않는다.
+- 추가로 1935.07.25 발행 조선신문 CNTS-00109398542의 거래량을 48,600석에서 54,500석으로 정정했다. 경성일보 CNTS-00128722152와 일치한다. 원본상의 거래량 열은 각 행의 volumeRect로 찾는다.
+
+### 확대 검사
+
+- 초판 표본을 대조한 중간 자료판 `69b6301cb735fb8a`를 기준으로 확대 검사를 수행했다. 추가 정정표 `print-corrections.csv`의 price는 전, volume은 석이다. contract는 0부터 당한·중한·선한, step은 1부터 시작한다. reading은 인쇄 숫자를 표준화한 문자열이다. ID와 원지면 해시로 news 및 원계열에 연결한다.
+- `price-flags-69b6301cb735fb8a.csv`에는 위치별 후보를 보존했다. position은 십 원 자리부터 0~3, 숫자 10은 공란 분류다. score는 분류 점수이며 정답 확률로 보정하지 않았다. 810칸 중 정정하지 않은 709칸에는 오탐과 추가 판정 대상이 섞여 있다. methods/stroke_review.py를 재학습하려면 프로젝트의 원본 이미지와 로컬 타일 캐시가 필요하다. ZIP은 저장된 판독 결과와 정정 대장을 검증한다.
+
 ## 재집계 결과
 
 | 결과 | 산출 내용 |
@@ -41,7 +53,7 @@ python3 reproduce.py
 
 ## 편집
 
-Markdown은 자료와 서술의 편집 원본이다. 인쇄판에서는 항목을 2단으로 배치하고, 부록 C는 sources.csv에서 생성한다. `figures.py`는 지면과 집계표로 도판을 만들고 `layout.py`는 HTML을 작성한다. 프로젝트 루트에서 Python의 markdown-it-py, pypdf와 Playwright가 설치된 Chrome 환경으로 `PAPER_PYTHON=python3 node paper/render.mjs`를 실행한다. Word 문서 생성은 python-docx 및 lxml 환경의 `python3 paper/word.py`를 사용한다. 본문 서체는 나눔명조(Nanum Myeongjo)다. 저장소에서 `python3 paper/package.py`를 실행하면 표본이 포함된 ZIP을 다시 만들고 별도 디렉터리에서 CSV 일치 여부를 검사한다.
+Markdown은 자료와 서술의 편집 원본이다. 인쇄판에서는 항목을 2단으로 배치하고, 부록 C와 D의 표는 각각 sources.csv와 adjudication.csv에서 생성한다. `figures.py`는 지면과 집계표로 도판을 만들고 `layout.py`는 HTML을 작성한다. 프로젝트 루트에서 Python의 markdown-it-py, pypdf와 Playwright가 설치된 Chrome 환경으로 `PAPER_PYTHON=python3 node paper/render.mjs`를 실행한다. Word 문서 생성은 python-docx 및 lxml 환경의 `python3 paper/word.py`를 사용한다. 본문 서체는 나눔명조(Nanum Myeongjo)다. 저장소에서 `python3 paper/package.py`를 실행하면 표본이 포함된 ZIP을 다시 만들고 별도 디렉터리에서 CSV 일치 여부를 검사한다.
 
 ## 원자료 이용 조건
 

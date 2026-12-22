@@ -209,6 +209,8 @@ def table(n, num):
         weights = [0.255, 0.22, 0.525]
     if num == 17:
         weights = [0.263, 0.213, 0.194, 0.33]
+    if num == 18:
+        weights = [0.13, 0.24, 0.085, 0.17, 0.17, 0.205]
     if num == 15:
         weights = [0.28, 0.16, 0.56]
     if num == 16 and count == 3:

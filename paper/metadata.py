@@ -23,5 +23,5 @@ writer.add_metadata(
 tmp = pdf.with_suffix(".tmp")
 writer.write(tmp)
 reader = PdfReader(tmp)
-assert len(reader.pages) == 17 and reader.metadata.author == "Astra6.3, KM Ryu"
+assert len(reader.pages) == 18 and reader.metadata.author == "Astra6.3, KM Ryu"
 tmp.replace(pdf)

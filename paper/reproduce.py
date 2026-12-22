@@ -4,7 +4,7 @@ import csv
 import hashlib
 import json
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 from itertools import groupby
 from pathlib import Path
 from statistics import median
@@ -14,7 +14,7 @@ SNAP = HERE / "snapshot"
 SOURCE = SNAP if SNAP.exists() else HERE.parent / "public/data"
 OUT = HERE / "results"
 OUT.mkdir(exist_ok=True)
-VERSION = "980df690ac8e2b4e"
+VERSION = "49ba537859762e04"
 BASE = "https://www.nl.go.kr/newspaper/detail.do?content_id="
 
 
@@ -90,6 +90,28 @@ def main():
 
     raw = data["quotes"] + data["first"]
     by = {q["id"]: q for q in raw}
+    ledger = HERE if SNAP.exists() else HERE.parent / "records"
+    with (ledger / "print-corrections.csv").open() as f:
+        changes = list(csv.DictReader(f))
+    with (ledger / "price-flags-69b6301cb735fb8a.csv").open() as f:
+        flags = {
+            (r["id"], r["contract"], r["step"], r["jeon"]) for r in csv.DictReader(f)
+        }
+    print("screened disagreements", len(flags), Counter(r["field"] for r in changes))
+    for r in changes:
+        q = by[r["id"]]
+        assert pub(q) == r["pub"] and q["hash"] == r["hash"]
+        if r["field"] == "volume":
+            assert q["volume"] == int(r["after"])
+        else:
+            assert (r["id"], r["contract"], r["step"], r["before"]) in flags
+            col = (
+                q["sessions"][int(r["contract"])]
+                if q.get("sessions")
+                else q["sections"]
+            )
+            assert col[int(r["step"]) - 1] == int(r["after"]) * 10
+    assert by["CNTS-00109398542"]["volume"] == by["CNTS-00128722152"]["volume"] == 54500
     c = {pub(q): q for q in data["quotes"] if q.get("sessions")}
     k = {pub(q): q for q in data["first"]}
     t = {q["date"]: q for q in data["first"]}
@@ -138,6 +160,20 @@ def main():
         for a, b in pairs
     )
     print("common(display,issue)", cross, "lag", lag)
+    # Check whether same-issue linkage differs from a one-calendar-day lag.
+    comparable = []
+    for a, b in pairs:
+        previous = (date.fromisoformat(pub(a)) - timedelta(days=1)).isoformat()
+        other = t.get(previous)
+        if other and all(first(r) is not None for r in (a, b, other)):
+            comparable.append(b["id"] == other["id"])
+    print("one-day lag comparable, same records", len(comparable), sum(comparable))
+    conflicts = [r for r in merged if r.get("match") == "date"]
+    print(
+        "date conflicts, same first",
+        len(conflicts),
+        sum(first(by[r["id"]]) == first(by[r["peer"]]) for r in conflicts),
+    )
     comp = []
     for a, b in pairs:
         jointly = [(x, y) for x, y in zip(a["sections"], b["sections"]) if x and y]
@@ -261,15 +297,41 @@ def main():
     )
     with (HERE / "reread.csv").open() as f:
         readings = list(csv.DictReader(f))
+    # Preserve the masked test against the pre-correction release (980df690ac8e2b4e).
+    with (HERE / "adjudication.csv").open(encoding="utf-8-sig") as f:
+        decisions = {int(r["blind_id"]): r for r in csv.DictReader(f)}
+    assert len(decisions) == 47
+    outcomes = Counter()
     audit = []
     for i, (q, r) in enumerate(zip(masked, readings, strict=True), 1):
         assert int(r["blind_id"]) == i and r["id"] == q["id"]
         trial = int(r["first_jeon"]) if r["first_jeon"] else None
         assert first(q) and first(q) % 10 == 0
-        ref = first(q) // 10
+        current = first(q) // 10
+        decision = decisions.get(i)
+        ref = int(decision["original_jeon"]) if decision else current
         status = (
             "unread" if trial is None else ("same" if trial == ref else "different")
         )
+        assert (status != "same") == bool(decision)
+        outcome = ""
+        if decision:
+            assert decision["id"] == q["id"] and decision["pub"] == pub(q)
+            assert decision["reread_jeon"] == r["first_jeon"]
+            assert decision["page_sha256"] == q["hash"]
+            assert list(map(int, decision["rect"].split())) == q["rect"]
+            assert int(decision["final_jeon"]) == current
+            assert decision["basis"] in ("direct", "assisted")
+            if trial is None:
+                outcome = "unread_retained"
+                assert current == ref
+            elif ref == current:
+                outcome = "reread_error"
+            elif trial == current:
+                outcome = "original_error"
+            else:
+                outcome = "both_error"
+            outcomes[outcome] += 1
         audit.append(
             [
                 i,
@@ -282,13 +344,16 @@ def main():
                 BASE + q["id"],
                 q["image"],
                 q["imageSha"],
+                current,
+                outcome,
             ]
         )
     write(
         "audit",
-        "blind_id id pub paper release_jeon reread_jeon status url crop sha256",
+        "blind_id id pub paper release_jeon reread_jeon status url crop sha256 current_jeon outcome",
         audit,
     )
+    print("adjudication", outcomes, Counter(r["basis"] for r in decisions.values()))
     print("blind", Counter((r[3], r[6]) for r in audit))
     print(
         "disagreement >=10 won",
@@ -298,7 +363,11 @@ def main():
         "paired blind",
         Counter(tuple(sorted(r[6] for r in audit if r[2] == d)) for d in sample),
     )
-    print("sample sources", counts([(c[d], k[d]) for d in sample], first))
+    print(
+        "sample sources (original)",
+        sum(len({r[4] for r in audit if r[2] == d}) == 1 for d in sample),
+    )
+    print("sample sources (current)", counts([(c[d], k[d]) for d in sample], first))
     # Preserve pairing when resampling masked readings (one cluster per issue).
     import random
 

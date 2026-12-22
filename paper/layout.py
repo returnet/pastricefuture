@@ -117,6 +117,31 @@ def sections():
             "> 자료　국립중앙도서관 대한민국 신문아카이브 일제강점기 기사 메타데이터, 네이버 뉴스라이브러리. 기사 ID는 원문 상세 페이지로 연결한다. 부속 자료 sources.csv에 서지 표제를 함께 기록했다."
         )
     )
+    decisions = list(
+        csv.DictReader((P / "adjudication.csv").open(encoding="utf-8-sig"))
+    )
+
+    def price_table(rows):
+        table = "|번호|발행일|지|초판|가림|채택|\n|---:|---|---|---:|---:|---:|\n"
+        for r in rows:
+            day = r["pub"][2:].replace("-", ".")
+            value = r["final_jeon"]
+            if r["basis"] == "assisted":
+                value += "*"
+            if r["final_jeon"] != r["original_jeon"]:
+                value = f"**{value}**"
+            table += (
+                f"|[{r['blind_id']}]({r['url']})|{day}|{r['paper'][0]}|"
+                f"{r['original_jeon']}|{r['reread_jeon'] or '—'}|{value}|\n"
+            )
+        return table
+
+    title, notes = split(26, "### 정정한 지면")
+    yield (
+        wide(title)
+        + cols(price_table(decisions[:24]), price_table(decisions[24:]))
+        + wide(notes)
+    )
 
 
 def build():

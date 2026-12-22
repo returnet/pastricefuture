@@ -30,6 +30,7 @@ for name in (
     "sources.csv",
     "codebook.csv",
     "reread.csv",
+    "adjudication.csv",
     "reproduce.py",
     "figures.py",
     "layout.py",
@@ -39,6 +40,8 @@ for name in (
     "word.py",
 ):
     inputs[name] = p / name
+for name in ("print-corrections.csv", "price-flags-69b6301cb735fb8a.csv"):
+    inputs[name] = root / "records" / name
 for folder in ("figures", "demo", "results"):
     for f in (p / folder).iterdir():
         if f.suffix in (".csv", ".txt", ".png", ".jpg"):
@@ -56,6 +59,7 @@ for name in (
     "audit",
     "catalog",
     "market_check",
+    "stroke_review",
 ):
     inputs["methods/" + name + ".py"] = root / "pipeline" / (name + ".py")
 for name in ["merge-volume.csv", "contract-exclusions.csv"]:
