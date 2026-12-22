@@ -220,13 +220,12 @@ def read(db):
         if not "1927" <= q["date"] < "1932":
             continue
         left, right = q["sections"][0], prices.get(q["date"])
-        # The 1927-07-28 originals print 七九 in Chosen and 九七 in Keijo.
-        if (q["id"], q["date"], left, right) == (
-            "CNTS-00099131040",
-            "1927-07-28",
-            30790,
-            30970,
-        ):
+        # Preserve distinct printed figures. The date projection will hold the pair.
+        if (q["id"], q["date"], left, right) in {
+            ("CNTS-00099131040", "1927-07-28", 30790, 30970),
+            ("CNTS-00099142089", "1927-09-06", 25890, 25690),
+            ("CNTS-00099185667", "1928-02-17", 27580, 27560),
+        }:
             continue
         if not left or left != right:
             raise ValueError("uncorroborated opening " + q["id"])

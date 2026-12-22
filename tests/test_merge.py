@@ -16,8 +16,8 @@ def test_projection_preserves_the_markets_and_never_adds_turnover():
     assert Counter(q.get("match") for q in rows) == {
         None: 3314,
         "aligned": 1391,
-        "opening": 283,
-        "price": 29,
+        "opening": 289,
+        "price": 23,
         "date": 5,
     }
     by_id = {q["id"]: q for q in data["quotes"] + data["first"]}

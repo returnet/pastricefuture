@@ -506,7 +506,7 @@ test("원지면 대조로 정정한 가격점과 전장 캔들", async ({ page }
   await page.goto(site + "#1935-07-24-merged-bars");
   await page.reload();
   for (const price of ["시 29.32", "고 29.53", "저 29.32", "종 29.41"])
-    await expect(page.locator(".quote")).toContainText(price);
+    await expect(page.locator(".legend.bars")).toContainText(price);
   await expect(page.locator(".volLabel")).toContainText("54,500 석");
 });
 
