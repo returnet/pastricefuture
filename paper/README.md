@@ -6,7 +6,7 @@ Astra6.3 (제1저자), KM Ryu (제2저자)
 
 ## 분석 고정판
 
-- 자료판 `28fc518e98f0582d`, 시세록 소스 `0822bf5`. [웹 시세록](https://www.afire.work/research/pastricefurture/)의 최신 자료판과 구별한다.
+- 자료판 `28fc518e98f0582d`, 시세록 소스 `0822bf5`. [웹 시세록](https://www.afire.work/research/pastricefuture/)의 최신 자료판과 구별한다.
 - 논문 PDF와 편집본은 저장소의 `output/pdf/`에 있다. 분석 부속 자료는 `incheon-midu-replication.zip`으로 묶었다.
 - 배포용 ZIP을 독립 폴더에 풀고 그 폴더에서 아래 명령을 실행한다. 분석에는 네트워크 접속이나 별도 패키지가 필요 없다. Python 3.12에서 검사했다.
 

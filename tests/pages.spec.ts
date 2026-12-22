@@ -164,7 +164,7 @@ test("묶음 자체가 정상이어도 다른 날짜의 가격표는 표시하�
 test("Research 하위 경로에서 JS·WASM·가격표와 지면 묶음 로드", async ({
   page,
 }) => {
-  const prefix = "/research/pastricefurture/";
+  const prefix = "/research/pastricefuture/";
   const requested: string[] = [];
   await page.route(site + "**", async (route) => {
     const url = new URL(route.request().url());
@@ -177,6 +177,10 @@ test("Research 하위 경로에서 JS·WASM·가격표와 지면 묶음 로드",
   });
   const target = new URL(prefix, site).href;
   await page.goto(target);
+  await expect(page.locator("header .paper-link")).toHaveJSProperty(
+    "href",
+    target + "incheon-midu.pdf",
+  );
   await btn(page, "D · 일봉").click();
   await expect(page.locator(".quote strong")).toHaveText("48.10");
   await expect(page.locator(".scan img")).toHaveJSProperty("naturalWidth", 615);
@@ -203,7 +207,7 @@ test("스크립트를 끈 첫 응답에도 설명·인용 정보·배포 데이�
   const page = await browser.newPage({ javaScriptEnabled: false });
   try {
     await page.goto(site);
-    const url = "https://www.afire.work/research/pastricefurture/";
+    const url = "https://www.afire.work/research/pastricefuture/";
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       url,
@@ -212,6 +216,11 @@ test("스크립트를 끈 첫 응답에도 설명·인용 정보·배포 데이�
       "content",
       url,
     );
+    for (const tag of ['property="og:image"', 'name="twitter:image"'])
+      await expect(page.locator(`meta[${tag}]`)).toHaveAttribute(
+        "content",
+        url + "midu-chart.jpg",
+      );
     await expect(page.locator(".research-note")).toContainText(
       "1918.09.07 – 1939.10.02",
     );

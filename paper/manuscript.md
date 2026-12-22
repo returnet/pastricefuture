@@ -17,7 +17,7 @@
 | 대상 | 인천 쌀 선물의 전장 시세와 시세표 거래량 |
 | 자료판 | 인천 미두 시세록 정정판 |
 | 자료 범위 | 1918.09.07~1939.10.02 (약 21년) |
-| 공개 자료 | [Afirework 인천 미두 시세록](https://www.afire.work/research/pastricefurture/) · [자료 명세](https://www.afire.work/research/pastricefurture/data/manifest.json) |
+| 공개 자료 | [Afirework 인천 미두 시세록](https://www.afire.work/research/pastricefuture/) · [자료 명세](https://www.afire.work/research/pastricefuture/data/manifest.json) |
 | 부속 자료 | 항목 설명서, 대조표, 표본 판독표, 재현용 자료와 분석 코드 |
 
 ---
@@ -317,7 +317,7 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 
 ![두 지면의 절별 가격과 결측](figures/sections.png)
 
-> [통합 시세 1928.05.31](https://www.afire.work/research/pastricefurture/#1928-05-31-bars). 1928년 6월 1일자 [경성일보](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120341726)·[조선신문](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099217890). 원은 경성일보, 십자 표식은 조선신문이다. 제6~8절은 두 표 모두 결측이다. 자료판의 원 단위 환산값.
+> [통합 시세 1928.05.31](https://www.afire.work/research/pastricefuture/#1928-05-31-bars). 1928년 6월 1일자 [경성일보](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00120341726)·[조선신문](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099217890). 원은 경성일보, 십자 표식은 조선신문이다. 제6~8절은 두 표 모두 결측이다. 자료판의 원 단위 환산값.
 
 두 지면에서 공통으로 읽은 제1~5절과 제9절은 일치했다. 경성일보에서 비어 있던 제10절은 조선신문에서 27원 50전으로 읽혔다. 보완 전 마지막 값은 9절 27원 30전, 보완 후 마지막 값은 10절 27원 50전이다. 제6~8절은 양쪽 모두 비어 있어 통합 결과도 7개 절의 부분 캔들이다. 같은 자료판의 원계열을 보존하면 이 20전의 차이가 발생한 위치를 추적할 수 있다.
 
@@ -430,7 +430,7 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 
 ![1930년 9월 선한 가격](figures/september.png)
 
-> [시세록 1930.09.01](https://www.afire.work/research/pastricefurture/#1930-09-01-bars). 경성일보 거래일 23건. 점 하나는 제1절 가격 하나를 뜻한다. 세로 점선은 『중외일보』 발행일이다. 자료　『경성일보』 전장 시세표와 사6.
+> [시세록 1930.09.01](https://www.afire.work/research/pastricefuture/#1930-09-01-bars). 경성일보 거래일 23건. 점 하나는 제1절 가격 하나를 뜻한다. 세로 점선은 『중외일보』 발행일이다. 자료　『경성일보』 전장 시세표와 사6.
 
 『중외일보』 1930년 9월 2일자는 기미가 18원대에 들어섰다고 보도했다. 인천의 9월 1일 제1절은 18원 80전, 2일 제1절은 18원 69전이었다. 10월 8일 『매일신보』에는 미가 폭락 방지 대책이 실렸고 인천 제1절은 13원 10전이었다.[사6] 기사 발행일과 거래일을 맞췄다. 10월 8일 거래분은 이튿날 경성일보에 실렸다. 각 월의 선한은 결제월이 달라 표 12의 변화율은 고정 계약을 보유한 투자수익률과 구별된다.
 
@@ -446,7 +446,7 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 
 ![전장 가격 범위와 보도일](figures/ban.png)
 
-> [시세록 1922.09.22](https://www.afire.work/research/pastricefurture/#1922-09-22-bars). 세로선은 매일신보의 전장 저가~고가, 검은 점은 종가, 삼각형은 동아일보 발행일이다. 자료　『매일신보』 전장 시세표와 사7.
+> [시세록 1922.09.22](https://www.afire.work/research/pastricefuture/#1922-09-22-bars). 세로선은 매일신보의 전장 저가~고가, 검은 점은 종가, 삼각형은 동아일보 발행일이다. 자료　『매일신보』 전장 시세표와 사7.
 
 매일신보의 전장 종가는 19일 23원 28전, 20일 21원 40전, 21일 20원 68전, 22일 20원 41전이다. 19~22일 하락 폭은 2원 87전(12.33%)이다. 23일과 25일에는 각각 20원 59전과 20원 64전이었다. 첫 보도 직전까지의 급락과 두 보도일 사이의 움직임을 구분할 수 있다.
 
@@ -464,7 +464,7 @@ Hill과 Hengchen(2019)은 역사 텍스트의 광학문자인식 오류가 분�
 
 ![1919년 2~6월 관측과 휴회](figures/halt.png)
 
-> [시세록 1919년 휴회 구간](https://www.afire.work/research/pastricefurture/#1919-halt-1919-06-02-bars). ○ 4월물·● 5월물 제5절 평균가격, ■ 6월 2일 선한 전장 종가. 회색은 3월 20일~6월 1일이다. 자료　『매일신보』 시세표와 사8.
+> [시세록 1919년 휴회 구간](https://www.afire.work/research/pastricefuture/#1919-halt-1919-06-02-bars). ○ 4월물·● 5월물 제5절 평균가격, ■ 6월 2일 선한 전장 종가. 회색은 3월 20일~6월 1일이다. 자료　『매일신보』 시세표와 사8.
 
 3월 1일의 시세 관측은 없다. 직전 관측인 [2월 27일](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094066453)의 제5절 평균가격 36원 77전은 4월물이고, 다음 관측인 [3월 5일](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094066831)의 35원 78전은 5월물이다. 두 값의 차이 99전에는 계약 변경이 포함된다. 같은 5월물에서 제5절 평균가격은 3월 5일 35.78원에서 [17일](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094067710) 31.76원으로 11.24% 내렸다.
 
@@ -580,7 +580,7 @@ Maeda, Kiyotaka. 2026. “Rice as a Financialized Food in the Japanese Empire: C
 
 ### 자료판과 이용 조건
 
-Afirework. 『인천 미두 시세록』. 정정판. [웹 아카이브](https://www.afire.work/research/pastricefurture/). 분석 시점의 파일 목록과 데이터 사본은 부속 자료에 수록했다.
+Afirework. 『인천 미두 시세록』. 정정판. [웹 아카이브](https://www.afire.work/research/pastricefuture/). 분석 시점의 파일 목록과 데이터 사본은 부속 자료에 수록했다.
 
 **이미지 출처: 국립중앙도서관.** 국립중앙도서관의 [기사 메타데이터](https://www.nl.go.kr/newspaper/dataset.do)에는 공공누리 제1유형(출처 표시)이 적용된다. 지면 이미지는 [신문아카이브 이용 조건](https://www.nl.go.kr/newspaper/introduce.do)을, 외부 기사·문헌은 각 원출처의 이용 조건을 따른다.
 
