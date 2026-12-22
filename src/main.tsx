@@ -1,3 +1,4 @@
+import { VolumeProof } from "./VolumeProof";
 import { SourceCredit } from "./SourceCredit";
 import { PlateImage } from "./PlateImage";
 import {
@@ -1397,10 +1398,20 @@ function App({ data }: { data: Dataset }) {
                             </div>
                           ))}
                     <div>
-                      <span>거래량</span>
-                      <b>{row.volume?.toLocaleString() ?? "—"} 석</b>
+                      <span>{daily ? "거래량" : "확인 거래량 합계"}</span>
+                      {!daily && (
+                        <span>
+                          {group.volumeDays}/{group.members.length}일
+                        </span>
+                      )}
+                      <b>
+                        {group.volume == null
+                          ? "미확인"
+                          : group.volume.toLocaleString() + " 석"}
+                      </b>
                     </div>
                   </div>
+                  {daily && <VolumeProof key={row.id} row={row} />}
                   {row.sessions && (
                     <details className="extra-series">
                       <summary>월물별 절 가격 전체 보기</summary>

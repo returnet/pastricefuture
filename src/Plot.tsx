@@ -750,7 +750,13 @@ export function Plot({
           style={{ bottom: `calc(${volumeTop} + 25px)` }}
         >
           {unit === "D" ? "거래량" : "확인 거래량 합계"}{" "}
-          <b>{rows[chosen].volume?.toLocaleString() ?? "—"}</b> 석
+          <b>
+            {rows[chosen].volume == null
+              ? "미확인"
+              : rows[chosen].volume.toLocaleString() + " 석"}
+          </b>
+          {unit !== "D" &&
+            ` · ${rows[chosen].volumeDays}/${rows[chosen].members.length}일`}
         </div>
       )}
       <div className="zoom">

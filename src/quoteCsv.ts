@@ -53,6 +53,7 @@ export function downloadQuotes(
         "부분 관측",
         "기준 혼합",
         "마지막 관측 지면",
+        "거래량 확인일 수",
       ],
       ...visibleGroups.map((g) => [
         g.date,
@@ -66,6 +67,7 @@ export function downloadQuotes(
         g.partial ? "예" : "",
         g.mixed ? "예" : "",
         original(g.source.id),
+        g.volumeDays,
       ]),
     ]);
     return;
@@ -85,6 +87,7 @@ export function downloadQuotes(
         "제1절 상태",
         "출처",
         ...coverageLabels,
+        "거래량(석)",
       ],
       ...visible.map((q) => [
         q.date,
@@ -95,6 +98,7 @@ export function downloadQuotes(
         q.quality,
         original(q.id),
         ...coverage(q),
+        q.volume,
       ]),
     ]);
     return;
@@ -159,10 +163,17 @@ export function downloadQuotes(
                 : q.kind === "reopen"
                   ? "선한 전장"
                   : "전장 원문 시세",
+              undefined,
+              null,
+              q.volume,
             ),
           ];
-        if (q.sessions) return q.sessions.map((s, j) => make(s, names[j]));
-        if (q.basis === "average") return [make(q.sections, "평균가격")];
+        if (q.sessions)
+          return q.sessions.map((s, j) =>
+            make(s, names[j], undefined, null, j === 2 ? q.volume : null),
+          );
+        if (q.basis === "average")
+          return [make(q.sections, "평균가격", undefined, null, q.volume)];
         return [
           make(q.sections, "공정가격", q.status?.slice(3), null, q.volume),
           ...q.ticks.map((x, j) =>
@@ -199,6 +210,7 @@ export function downloadQuotes(
         "단위 문맥 복원",
         "지면 출처",
         ...coverageLabels,
+        "거래량(석)",
       ],
       ...visible.map((q) => {
         const b = candle(q),
@@ -219,6 +231,7 @@ export function downloadQuotes(
             .join(" ") ?? "",
           original(q.id),
           ...coverage(q),
+          q.volume,
         ];
       }),
     ]);

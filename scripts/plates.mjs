@@ -37,6 +37,26 @@ export function plates() {
       throw Error(meta.path);
     data[key] = rows;
   }
+  const sheets = new Set();
+  for (const row of [...data.quotes, ...data.first]) {
+    if (!row.volumeProof) continue;
+    const [sheet, cell] = row.volumeProof;
+    if (
+      !Number.isInteger(cell) ||
+      cell < 0 ||
+      cell >= 600 ||
+      row.volume == null
+    )
+      throw Error("Invalid volume proof " + row.id);
+    sheets.add(sheet);
+  }
+  for (const key of sheets) {
+    if (
+      !/^[a-f0-9]{16}$/.test(key) ||
+      hash(read("data/volume-" + key + ".webp")).slice(0, 16) !== key
+    )
+      throw Error("Volume sheet mismatch " + key);
+  }
   const feeds = [data.quotes, data.first, data.contracts];
   const refs = feeds.flatMap((feed) =>
     feed.flatMap((row) => row.proof ?? [row]),

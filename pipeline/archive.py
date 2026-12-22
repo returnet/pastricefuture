@@ -229,7 +229,17 @@ def export(db, public, out):
                 ]
             )
         if q.get("volume") is not None:
-            volumes.append([*common, q["volume"], q.get("volumeRaw"), BASE + key])
+            volumes.append(
+                [
+                    *common,
+                    q["volume"],
+                    q.get("volumeRaw"),
+                    BASE + key,
+                    q["hash"],
+                    json.dumps(q.get("volumeRect", q["rect"])),
+                    q.get("volumeMethod", "draft"),
+                ]
+            )
     columns = ["기사ID", "신문", "발행일", "차트 기준", "표시일", "거래일"]
     write(
         out / "prices.csv",
@@ -247,7 +257,12 @@ def export(db, public, out):
         ],
         prices,
     )
-    write(out / "volume.csv", columns + ["거래량(석)", "원문 표기", "원문"], volumes)
+    write(
+        out / "volume.csv",
+        columns
+        + ["거래량(석)", "원문 표기", "원문", "지면 해시", "영역 좌표", "판독 근거"],
+        volumes,
+    )
     write(
         out / "events.csv",
         [
@@ -395,6 +410,8 @@ def export(db, public, out):
 prices.csv의 한 행은 한 월물 가격, 전장의 시·고·저·종 중 한 값 또는 한 절의 관측이다. 다른 월물이나 다른 절의 값을 같은 가격으로 합산하지 않는다.
 차트에서 절반 이상이면서 최소 세 절을 확인한 불완전한 표는 부분 캔들로 표시한다. 첫값·고점·저점·끝값은 확인한 관측 범위에 한정한다. 결측 칸은 추정하지 않는다.
 조선신문 가격은 발행일 기준이다. 거래일을 확인한 경우에만 거래일을 별도로 남겼다. 경성일보는 표제 거래일의 선한 전장 표에서 읽힌 절만 기록한다. 약식 표기는 같은 줄의 원 단위를 적용한다.
+volume.csv는 같은 표의 거래량(出來高)을 석 단위로 한 번만 기록한다. 다른 신문에서 같은 거래를 보도할 수 있어 신문 간에 합산하지 않는다.
+paired는 두 신문의 같은 발행일에 판독값이 일치한 경우, digits는 숫자열·자릿수 판독이 일치한 경우, review는 지면 재판독, draft는 기존 전사다. 모두 독립 검수 전이다.
 unit-review.csv는 매일신보의 두 OCR 결과와 재검토를 나란히 기록했다. 판독 문자열에는 오류가 남아 있다. 차트에 사용한 값은 당시 원 열에서 확인할 수 있다.
 □는 손상되거나 읽지 못한 글자, ?는 보류, ·는 판독기 공백이다. 월물 표지 자체를 읽지 못한 경우 첫 두 OCR 열이 비어 있을 수 있다.
 cross_read는 1925년 9월 15일자 조선신문에서 경성일보와 대조한 두 월물의 전장 가격이다.

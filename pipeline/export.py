@@ -252,7 +252,9 @@ def export(db, cache, public, workers=2):
     from pipeline.contract_dates import publish_dates
     from pipeline.contract_estimates import estimate
     from pipeline.independence import read as independence
+    from pipeline.volume import attach
 
+    attach(q + extra, news, out)
     content = {
         "ban": ban_sources(),
         "independence": independence(q + extra),

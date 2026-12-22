@@ -37,10 +37,12 @@ def audit(db, root):
             raise ValueError(e["id"])
     from pipeline.morning import read as morning
     from pipeline.restoration import load
+    from pipeline.volume import attach
 
     bulletins, first = morning(db)
     expected_sessions = {q["id"]: q for q in bulletins + first}
     recovered = {q["id"]: q for q in load(db)}
+    attach(data["quotes"] + data["first"], data["news"], root / "data", check=True)
     counts = Counter()
     images = set()
     for group in ("quotes", "first"):
@@ -56,6 +58,10 @@ def audit(db, root):
             images.add(q["image"])
             if "1919-03-20" <= q["date"] < "1919-06-02":
                 raise ValueError("price inside suspension " + key)
+            # Keep the original price-only ledgers independent from the volume overlay.
+            if "volumeProof" in q:
+                q = {k: v for k, v in q.items() if not k.startswith("volume")}
+                q["volume"] = None
             if q.get("sessions") or group == "first":
                 original = expected_sessions.pop(key)
                 if original != {

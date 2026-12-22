@@ -8,6 +8,9 @@ export type Quote = {
   ticks: (number | null)[];
   raw: string[];
   volume: number | null;
+  volumeRect?: [number, number, number, number];
+  volumeProof?: [sheet: string, index: number];
+  volumeMethod?: "paired" | "digits" | "review";
   image: string;
   imageSha: string;
   hash: string;

@@ -1363,6 +1363,19 @@ dialog::backdrop {
 .extra-series summary {
   cursor: pointer;
 }
+.volume-proof > div {
+  display: flex;
+  gap: 18px;
+  padding: 12px 0;
+  line-height: 1.65;
+}
+.volume-proof canvas {
+  flex: none;
+  align-self: flex-start;
+  width: 64px;
+  height: auto;
+  mix-blend-mode: multiply;
+}
 .extra-series table {
   width: 100%;
   text-align: right;

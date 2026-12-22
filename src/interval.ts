@@ -68,6 +68,7 @@ function summarize(date: string, members: Quote[], unit: Interval) {
   const daily = unit === "D";
   let bar = candle(source);
   let volume: number | null = null;
+  let volumeDays = 0;
   let partial = false;
   const ticks: (number | null)[] = [null, null, null];
   const tickDates: string[] = [];
@@ -77,7 +78,10 @@ function summarize(date: string, members: Quote[], unit: Interval) {
   let mixed = false;
   let previousBasis = members[0].basis;
   for (const q of members) {
-    if (q.volume !== null) volume = (volume ?? 0) + q.volume;
+    if (q.volume != null) {
+      volume = (volume ?? 0) + q.volume;
+      volumeDays++;
+    }
     if (previousBasis !== q.basis) {
       previousBasis = q.basis;
       mixed = true;
@@ -114,6 +118,7 @@ function summarize(date: string, members: Quote[], unit: Interval) {
     last,
     bar,
     volume,
+    volumeDays,
     ticks,
     tickDates,
     partial,

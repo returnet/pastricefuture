@@ -416,3 +416,49 @@ test("작은 화면에서 라이선스 열기와 닫기가 차트 날짜를 유�
   await expect(page.locator(".step")).toContainText("1926.02.18");
   await expect(page.locator(".legend")).toContainText("부분 5/10절");
 });
+
+test("거래량 지면을 요청할 때만 받고 거래일과 발행일을 분리", async ({
+  page,
+}) => {
+  const sheets: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/data/volume-")) sheets.push(r.url());
+  });
+  await page.goto(site + "#1928-06-01-bars");
+  await expect(page.locator(".volLabel")).toContainText("13,500 석");
+  expect(sheets).toHaveLength(0);
+  await page.locator(".volume-proof summary").click();
+  const canvas = page.getByRole("img", { name: "해당 지면의 거래량 열" });
+  await expect
+    .poll(() =>
+      canvas.evaluate(
+        (c: HTMLCanvasElement) =>
+          c.getContext("2d")!.getImageData(24, 50, 1, 1).data[3],
+      ),
+    )
+    .toBe(255);
+  expect(sheets).toHaveLength(1);
+  await page.goto(site + "#1928-06-01-keijo-bars");
+  await page.reload();
+  await expect(page.locator(".volLabel")).toContainText("17,400 석");
+  const saved = page.waitForEvent("download");
+  await btn(page, "시세 CSV 저장").click();
+  const [head, ...rows] = readFileSync(await (await saved).path(), "utf8")
+    .replace(/^\uFEFF/, "")
+    .split("\r\n")
+    .map((r) => r.slice(1, -1).split('","'));
+  expect(
+    rows.find((r) => r[0] === "1928-06-01")![head.indexOf("거래량(석)")],
+  ).toBe("17400");
+  await btn(page, "M · 월봉").click();
+  const days = first.filter((q) => q.date.startsWith("1928-06"));
+  const volumes = days.flatMap((q) => (q.volume == null ? [] : [q.volume]));
+  await expect(page.locator(".volLabel")).toContainText(
+    volumes.reduce((a, b) => a + b, 0).toLocaleString("en-US") +
+      " 석 · " +
+      volumes.length +
+      "/" +
+      days.length +
+      "일",
+  );
+});
