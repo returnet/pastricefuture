@@ -99,6 +99,7 @@ test("경성일보 단일값과 오프라인 월봉·연봉, 작은 화면", asy
   await page.goto(
     pathToFileURL("artifacts/midu.html").href + "#1939-10-02-keijo-M-bars",
   );
+  await click(page, "경성일보 · 전장");
   await expect(page.locator(".legend")).toContainText("마지막 관측가 35.90");
   await page.getByLabel("차트 조회 기간").selectOption("1926");
   await click(page, "가격표");
@@ -123,6 +124,7 @@ test("통합 및 두 신문 계열의 모든 주·월·연봉 CSV를 원자료�
   ).files;
   await page.goto(site + "#1919-12-26-bars");
   for (const source of ["quotes", "first", "merged"]) {
+    if (source === "quotes") await click(page, "매일신보 · 조선신문");
     if (source === "merged") await click(page, "통합");
     if (source === "first") await click(page, "경성일보 · 전장");
     const raw: import("../src/data").Quote[] = JSON.parse(
@@ -237,6 +239,7 @@ test("연도 기준이 바뀌는 선과 캔들은 같은 관측가로 끝난다"
   page,
 }) => {
   await page.goto(site + "#1923-12-04-Y");
+  await click(page, "매일신보 · 조선신문");
   await expect(page.locator(".change-key")).toHaveText("기준 변경");
   await expect(page.locator(".legend")).toContainText("마지막 관측가 28.29원");
   const file = JSON.parse(readFileSync("public/data/manifest.json", "utf8"))
@@ -273,11 +276,15 @@ test("연도 기준이 바뀌는 선과 캔들은 같은 관측가로 끝난다"
   await click(page, "월물 비교");
   await expect(page.locator(".change-key")).toHaveCount(0);
   await expect(page.locator(".legend")).toContainText("선한 —");
-  await page.reload();
   await expect(page.getByRole("button", { name: "월물 비교" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "통합", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".intervals [aria-pressed=true]")).toHaveText("Y");
   await click(page, "캔들 차트");
   await expect(page.locator(".quote strong")).toHaveText("28.29");
 });
@@ -286,6 +293,7 @@ test("경성일보 5/10절은 부분 캔들, 4/10절은 점으로 남기고 CSV�
   page,
 }) => {
   await page.goto(site + "#1926-02-18-keijo-bars");
+  await click(page, "경성일보 · 전장");
   await expect(page.locator(".legend")).toContainText(
     "첫 33.44고 33.54저 33.44끝 33.48",
   );

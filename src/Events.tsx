@@ -81,14 +81,9 @@ export function EventList({
         </>
       )}
       <p className="hint">
-        {day && shown.some((e) => e.chartDate) ? (
-          "시장 전환을 다룬 기사를 차트의 마지막 시세일에 연결했습니다. 각 기사에 적힌 날짜는 발행일입니다."
-        ) : (
-          <>
-            발행일 기준 {shown.length}건 · 본문을 확인한 기사는 따로
-            표시했습니다.
-          </>
-        )}
+        {day && shown.some((e) => e.chartDate)
+          ? "마지막 시세일 1939.10.02 · 기사 날짜는 발행일"
+          : `발행일 기준 ${shown.length}건`}
       </p>
       {shown.map((e) => (
         <article key={e.id}>

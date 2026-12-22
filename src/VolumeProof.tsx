@@ -3,9 +3,9 @@ import { asset, type Quote } from "./data";
 import { sha256 } from "./plates";
 
 const methods = {
-  paired: "같은 발행일의 조선신문과 경성일보에서 같은 수량을 읽었습니다.",
-  digits: "숫자열과 자릿수를 따로 판독해 대조했습니다.",
-  review: "거래량 열을 확대해 다시 읽었습니다.",
+  paired: "조선신문·경성일보 판독 일치",
+  digits: "숫자열·자릿수 판독 일치",
+  review: "거래량 열 재판독",
 };
 
 export function VolumeProof({ row, label }: { row: Quote; label?: string }) {
@@ -31,7 +31,7 @@ export function VolumeProof({ row, label }: { row: Quote; label?: string }) {
             <strong>{row.volume?.toLocaleString()} 석</strong>
             <br />
             <br />
-            {methods[row.volumeMethod]} 독립 검수 전입니다.
+            {methods[row.volumeMethod]}
           </p>
         </div>
       )}

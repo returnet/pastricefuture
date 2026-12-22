@@ -17,7 +17,14 @@ import {
   type Bucket,
 } from "./interval";
 import { haltPeriod, suspension } from "./halt";
-import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
+import {
+  useState,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   ChevronLeft,
@@ -80,6 +87,40 @@ const chartModes = [
   ["points", "점 차트", ChartScatter],
 ] as const;
 type ChartMode = (typeof chartModes)[number][0];
+
+// Only explicit chart controls write preferences. Links and article jumps
+// can temporarily show a different view without replacing the saved one.
+function initialView(hash: string): { unit: Interval; mode: ChartMode } {
+  if (/^#(?:1919-halt-|\d{4}-\d{2}-\d{2})/.test(hash)) {
+    return {
+      unit: readInterval(hash),
+      mode: hash.endsWith("-bars")
+        ? "bars"
+        : hash.endsWith("-points")
+          ? "points"
+          : "line",
+    };
+  }
+  try {
+    const unit = localStorage.getItem("midu.chart.unit");
+    const mode = localStorage.getItem("midu.chart.mode");
+    return {
+      unit: unit === "D" || unit === "M" || unit === "Y" ? unit : "W",
+      mode: mode === "line" || mode === "points" ? mode : "bars",
+    };
+  } catch {
+    return { unit: "W", mode: "bars" };
+  }
+}
+function rememberView(
+  ...[key, value]: ["unit", Interval] | ["mode", ChartMode]
+) {
+  try {
+    localStorage.setItem("midu.chart." + key, value);
+  } catch {
+    // The offline edition and private browsing may disable storage.
+  }
+}
 
 function PeriodTable({
   groups,
@@ -168,7 +209,7 @@ const panelInfo = {
   independence: ["ind-dialog", "독립운동과 그날의 신문"],
   contracts: ["contract-dialog", "만기와 월물 전환"],
   ban: ["ban-dialog", "미두왕 반복창"],
-  about: ["guide-dialog", "자료 안내"],
+  about: ["guide-dialog", "거래 제도"],
   license: ["license-dialog", "출처 및 라이선스"],
   events: [],
   image: [],
@@ -176,18 +217,13 @@ const panelInfo = {
 
 function App({ data }: { data: Dataset }) {
   const { news } = data;
-  // Dated links predating the integrated chart keep their original feed.
-  const [feed, chooseFeed] = useState<Feed>(() =>
-    location.hash.includes("-keijo")
-      ? "first"
-      : !location.hash || location.hash.includes("-merged")
-        ? "merged"
-        : "quotes",
-  );
+  // Newspaper selection lives only in the current document, never in a link.
+  const [feed, chooseFeed] = useState<Feed>("merged");
   const first = feed === "first";
   const merged = feed === "merged";
   const all = data[feed];
-  const [unit, setUnit] = useState(() => readInterval(location.hash));
+  const [initial] = useState(() => initialView(location.hash));
+  const [unit, setUnit] = useState(initial.unit);
   const daily = unit === "D";
   const { periods, publicationMonths } = useMemo(() => {
     const periods = new Set<string>();
@@ -205,9 +241,7 @@ function App({ data }: { data: Dataset }) {
       location.hash.match(/\d{4}-\d{2}-\d{2}/)?.[0] ??
       (location.hash.startsWith("#1919-halt")
         ? suspension.reopened
-        : first
-          ? all[0].date
-          : "1919-12-26"),
+        : "1919-12-26"),
   );
   const [period, periodTo] = useState(() => {
     if (location.hash.includes("-all")) return "";
@@ -232,13 +266,7 @@ function App({ data }: { data: Dataset }) {
     setCursor(groups[n].source.date);
   }
   const [eventsOn, toggle] = useState(true);
-  const [mode, setMode] = useState<ChartMode>(
-    location.hash.endsWith("-bars")
-      ? "bars"
-      : location.hash.endsWith("-points")
-        ? "points"
-        : "line",
-  );
+  const [mode, setMode] = useState(initial.mode);
   const candles = mode === "bars";
   const [compareMonths, setCompareMonths] = useState(
     location.hash.includes("-delivery"),
@@ -353,7 +381,20 @@ function App({ data }: { data: Dataset }) {
     }
     switchSeries(next);
   }
+  // A back/forward cache restoration skips React initialization.
+  const restoreDefault = useEffectEvent(() => {
+    setPaperId("");
+    changeFeed("merged");
+  });
+  useEffect(() => {
+    function onShow(event: PageTransitionEvent) {
+      if (event.persisted) restoreDefault();
+    }
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   function changeUnit(nextUnit: Interval) {
+    rememberView("unit", nextUnit);
     if (nextUnit === unit) return;
     const date = index < 0 ? row.date : cursor;
     setPlay(false);
@@ -388,7 +429,7 @@ function App({ data }: { data: Dataset }) {
     [data.ban, replay, cutoff],
   );
   const [contractsOn, setContractsOn] = useState(true);
-  const [showEstimates, setShowEstimates] = useState(true);
+  const [showEstimates, setShowEstimates] = useState(false);
   const publishedContracts = useMemo(
     () =>
       data.contracts.filter((r) =>
@@ -587,13 +628,12 @@ function App({ data }: { data: Dataset }) {
           ? "#news"
           : (period === haltPeriod ? "#1919-halt-" : "#") +
             (index < 0 ? row.date : cursor) +
-            (first ? "-keijo" : merged ? "-merged" : "") +
             (daily ? "" : "-" + unit) +
             (!period && unit !== "Y" ? "-all" : "") +
             (single ? "" : "-delivery") +
             (mode === "line" ? "" : "-" + mode),
     );
-  }, [row, archive, reading, mode, feed, period, unit, cursor, index, single]);
+  }, [row, archive, reading, mode, period, unit, cursor, index, single]);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
     else dialog.current?.close();
@@ -729,10 +769,10 @@ function App({ data }: { data: Dataset }) {
             onClick={() => {
               openPanel({ kind: "about" });
             }}
-            title="자료 안내"
+            title="거래 제도"
           >
             <Info />
-            <span>자료 안내</span>
+            <span>거래 제도</span>
           </button>
           {!archive && !reading && (
             <button
@@ -856,30 +896,14 @@ function App({ data }: { data: Dataset }) {
                     }
                   </button>
                 ))}
-                <div className="feed-layers">
-                  <button
-                    className="ban-open"
-                    aria-haspopup="dialog"
-                    onClick={() => openBan([])}
-                  >
-                    <BanFace /> 미두왕
-                  </button>
-                  <button
-                    className="ind-open"
-                    aria-haspopup="dialog"
-                    onClick={() => openIndependence([])}
-                  >
-                    <Taegeuk /> 독립운동
-                  </button>
-                  <button
-                    className="contract-open"
-                    aria-haspopup="dialog"
-                    onClick={() => openContracts([])}
-                  >
-                    <CalendarDays />
-                    만기·전환
-                  </button>
-                </div>
+                <button
+                  className="contract-open"
+                  aria-haspopup="dialog"
+                  onClick={() => openContracts([])}
+                >
+                  <CalendarDays />
+                  만기·전환
+                </button>
               </div>
             )}
             <div className="chart-controls">
@@ -993,6 +1017,7 @@ function App({ data }: { data: Dataset }) {
                       aria-label={name}
                       aria-pressed={mode === key}
                       onClick={() => {
+                        rememberView("mode", key);
                         setMode(key);
                         if (key === "bars") setCompareMonths(false);
                       }}
@@ -1212,20 +1237,24 @@ function App({ data }: { data: Dataset }) {
                     경
                   </b>{" "}
                   경제
-                  {banMarkers.length > 0 && (
-                    <>
-                      <BanFace />
-                      미두왕
-                    </>
-                  )}
+                  <button
+                    className="ban-open"
+                    aria-haspopup="dialog"
+                    onClick={() => openBan([])}
+                  >
+                    <BanFace />
+                    미두왕
+                  </button>
                 </span>
                 <span className="key-group">
-                  {historyMarkers.length > 0 && (
-                    <>
-                      <Taegeuk />
-                      독립운동
-                    </>
-                  )}
+                  <button
+                    className="ind-open"
+                    aria-haspopup="dialog"
+                    onClick={() => openIndependence([])}
+                  >
+                    <Taegeuk />
+                    독립운동
+                  </button>
                   <b className="society" aria-hidden="true">
                     사
                   </b>{" "}
@@ -1238,7 +1267,7 @@ function App({ data }: { data: Dataset }) {
                   <button
                     className="opening-key"
                     aria-pressed={compare}
-                    title="1927~1931년 경성일보 거래일 기준 · 점을 누르면 해당 지면으로 이동"
+                    title="경성일보 선한 제1절 · 1927~1931년 거래일"
                     onClick={() => setCompare(!compare)}
                   >
                     ● 경성일보 · {daily ? "거래일" : "기간 내 마지막 거래일"}{" "}
@@ -1247,56 +1276,18 @@ function App({ data }: { data: Dataset }) {
                 )}
                 {!period &&
                   feed === "quotes" &&
-                  "매일신보는 거래일, 조선신문은 발행일 기준입니다. "}
-                {merged &&
-                  (isIssue(row)
-                    ? "거래일 미확인 · 조선신문 발행일로 표시합니다. "
-                    : row.compare?.match === "opening"
-                      ? "제1절만 일치한 잠정 연결입니다. "
-                      : row.compare?.added
-                        ? "두 신문의 선한 전장을 대조했습니다. "
-                        : !period
-                          ? "통합 · 거래일 미확인 구간은 발행일을 표시합니다. "
-                          : "")}
-                {!single ? (
-                  "월물 비교 · 매일신보 장입가격과 조선신문 월물별 마지막 판독가입니다. 월물이 없는 칸은 비워 둡니다."
-                ) : !daily ? (
-                  <>
-                    {intervals[unit]} {visibleGroups.length}개 ·{" "}
-                    {unit === "W" && "월요일 시작 · "}
-                    {candles
-                      ? "확인된 값의 처음·최고·최저·마지막 가격입니다. 연한 캔들은 일부만 판독한 날이 포함된 기간입니다."
-                      : "기간 안에서 마지막으로 판독한 값을 표시합니다."}{" "}
-                    거래량은 확인분만 합산합니다. 월물·기준이 바뀔 수 있어 연속
-                    계약의 수익률과 다릅니다.
-                  </>
-                ) : period === haltPeriod && !replay ? (
-                  "3월 20일 휴회 확인 · 6월 2일 거래 재개. 회색은 거래가 중단된 구간입니다. 원형 표시를 누르면 해당 발행일 기사가 열립니다."
-                ) : report ? (
-                  singlePrint ? (
-                    bulletin ? (
-                      "조선신문 발행일 기준입니다. 선한 제1절의 시가만 판독해 점으로 표시합니다."
-                    ) : (
-                      "전장 기사에서 확인한 선한 제1절 시가입니다."
-                    )
-                  ) : (
-                    "신문의 시가·고가·저가·종가를 직접 판독한 전장 시세입니다. 라인은 종가를 표시합니다."
-                  )
-                ) : portion ? (
-                  "부분 캔들 · " +
-                  steps.join("·") +
-                  "절만 집계했습니다. 첫값과 끝값은 관측 구간의 양 끝이며 실제 전장 시세의 고점·저점은 다를 수 있습니다."
-                ) : tradeSession ? (
-                  "거래일 기준 선한 전장입니다. 10절 중 5개 이상 읽으면 캔들로, 나머지는 마지막 관측가를 점으로 표시합니다."
-                ) : average ? (
-                  "해당 월물의 전장 1~5절 평균가격입니다. 장입가격과 구분해 표시합니다."
-                ) : bulletin ? (
-                  (isIssue(row) ? "조선신문 발행일" : "조선신문 표제 거래일") +
-                  " 기준입니다. 선한 전장의 마지막 관측가를 표시하며, 절반 이상을 판독한 날에 캔들을 만듭니다."
-                ) : candles ? (
-                  "각 지면에 실린 전장 5절 또는 6절의 공정가격을 요약했습니다. 3개 절 미만이면 마지막 관측가를 점으로 표시합니다."
-                ) : (
-                  "전장 공정가격의 마지막 관측가입니다. 월물별 장입가격은 ‘월물 비교’에서 확인합니다."
+                  "매일신보 거래일 · 조선신문 발행일"}
+                {!daily && (
+                  <span>
+                    {intervals[unit]} {visibleGroups.length}개
+                  </span>
+                )}
+                {daily && row.compare?.match === "opening" && (
+                  <span>제1절 일치 · 잠정 연결</span>
+                )}
+                {daily && portion && <span>판독 {steps.join("·")}절</span>}
+                {period === haltPeriod && !replay && (
+                  <span>1919.03.20 휴회 · 06.02 재개</span>
                 )}
               </div>
             </div>
@@ -1313,7 +1304,7 @@ function App({ data }: { data: Dataset }) {
                   openPanel({ kind: "about" });
                 }}
               >
-                {row.quality === "machine" ? "자동 판독 · 미검수" : "초벌 판독"}
+                {row.quality === "machine" ? "자동 판독" : "지면 판독"}
               </button>
             </div>
             <div className="sidetabs">
@@ -1545,7 +1536,7 @@ function App({ data }: { data: Dataset }) {
                   </p>
                   {row.status?.includes("unit_context") && (
                     <p className="unitnote">
-                      * 일부 단위를 같은 표와 전후 시세로 복원했습니다.
+                      * 단위 복원 근거 · 같은 표와 전후 시세
                     </p>
                   )}
                   <a
@@ -1640,7 +1631,7 @@ function App({ data }: { data: Dataset }) {
                     단위 원 ·{" "}
                     {candles
                       ? "◇ 부분 판독 · ● 관측 부족"
-                      : "미기재와 판독 보류는 빈 값으로 표시"}
+                      : "빈칸 · 미기재 또는 판독 보류"}
                   </small>
                 </div>
               )}
@@ -1805,7 +1796,7 @@ function scrollIndicators(node: HTMLDivElement | null) {
   return () => node.removeEventListener("wheel", wheel);
 }
 const root = createRoot(document.getElementById("root")!);
-root.render(<p className="loading">시세 자료를 불러오는 중입니다.</p>);
+root.render(<p className="loading">시세 자료 로딩 중</p>);
 load()
   .then((data) => {
     researchNote.remove();

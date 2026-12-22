@@ -166,15 +166,17 @@ def estimate(contracts, quotes, news, events):
                 rule = "4월 납회 사례에 따라 29일을 제외한 월말 두 번째 개장 후보일"
             else:
                 rule = "월말에서 거꾸로 센 두 번째 개장 후보일"
-            note = f"{rule}을 기준으로 계산했습니다."
+            note = f"산출 기준 · {rule}"
             if kind == "expiry" and (mo, "listing") in confirmed:
                 start_day = confirmed[mo, "listing"]
-                note += f" 이달 {start_day.day}일에 확인된 월물 전환에서 {(day - start_day).days}일 뒤입니다."
+                note += (
+                    f" · {start_day.day}일 월물 전환에서 {(day - start_day).days}일 뒤"
+                )
             if kind == "listing" and (mo, "expiry") in confirmed:
                 end_day = confirmed[mo, "expiry"]
-                note += f" 이달 {end_day.day}일에 확인된 당한 만기에서 {(end_day - day).days}일 전입니다."
+                note += f" · {end_day.day}일 당한 만기에서 {(end_day - day).days}일 전"
             if kind == "expiry" and year < 1925:
-                note += " 이 시기에는 확인된 만기일이 없어 1925년 이후의 패턴을 적용했습니다."
+                note += " · 1925년 이후 납회 기준 적용"
             results.append(
                 {
                     "date": day.isoformat(),

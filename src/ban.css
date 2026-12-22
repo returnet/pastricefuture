@@ -12,11 +12,6 @@
   background-color: #ecddbd;
   pointer-events: none;
 }
-.feeds .ban-open {
-  margin-left: auto;
-  color: #59544b;
-  gap: 5px;
-}
 .ban-row {
   position: absolute;
   z-index: 4;
@@ -279,8 +274,5 @@
   }
   .feeds button {
     padding: 7px 4px;
-  }
-  .feeds .ban-open {
-    gap: 3px;
   }
 }

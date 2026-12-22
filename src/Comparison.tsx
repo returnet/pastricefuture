@@ -57,14 +57,7 @@ export function Comparison({
             </tr>
           </tbody>
         </table>
-        <p>
-          위 두 열은 신문별 초벌 판독입니다.{" "}
-          {pair.match === "opening"
-            ? "공통으로 읽힌 제1절만 일치해 다른 절의 연결은 잠정적입니다."
-            : pair.disputed?.length
-              ? "서로 다른 절은 통합 시세에서 비웠습니다."
-              : ""}
-        </p>
+        {pair.match === "opening" && <p>제1절 일치 · 잠정 연결</p>}
       </details>
     </div>
   );

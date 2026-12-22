@@ -92,6 +92,7 @@ test("작은 화면에서 28개 발행일 전체와 확대·축소 후의 묶음
 }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto(site);
+  await page.getByRole("button", { name: "D · 일봉" }).click();
   const picker = page.getByLabel("차트 조회 기간");
   await expect(picker).toHaveValue("1919-12");
   const direct = sources.filter((s) => s.timeline);

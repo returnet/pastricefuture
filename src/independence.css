@@ -4,7 +4,6 @@
   display: block;
   flex: none;
 }
-.feeds .ind-open,
 .ind-dialog .modalhead strong,
 .ind-tools,
 .ind-tools label,
@@ -15,14 +14,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.feeds .ind-open {
-  color: #574c3e;
-}
-.feed-layers {
-  display: flex;
-  margin-left: auto;
-  gap: 5px;
 }
 .ind-row {
   height: 22px;
@@ -175,15 +166,6 @@
 @media (max-width: 620px) {
   .feeds {
     flex-wrap: wrap;
-  }
-  .feed-layers {
-    margin: 0;
-    width: 100%;
-    justify-content: space-between;
-  }
-  .feeds .feed-layers button {
-    margin: 0;
-    padding-inline: 5px;
   }
   .ind-pair {
     grid-template-columns: 1fr;

@@ -46,6 +46,7 @@ test("첫 화면 원본 유지, 월 안에서 이동·확대 시 묶음 재사�
   const scan = page.locator(".scan img");
   await expect(scan).toHaveAttribute("src", /CNTS-00094086917.webp$/);
   expect(requests).toHaveLength(0);
+  await btn(page, "D · 일봉").click();
   const month = quotes.filter((q) => q.date.startsWith("1919-12")).reverse();
   for (const row of month.slice(1)) {
     await page.keyboard.press("ArrowLeft");
@@ -176,6 +177,7 @@ test("Research 하위 경로에서 JS·WASM·가격표와 지면 묶음 로드",
   });
   const target = new URL(prefix, site).href;
   await page.goto(target);
+  await btn(page, "D · 일봉").click();
   await expect(page.locator(".quote strong")).toHaveText("48.10");
   await expect(page.locator(".scan img")).toHaveJSProperty("naturalWidth", 615);
   await page.keyboard.press("ArrowLeft");
@@ -210,7 +212,9 @@ test("스크립트를 끈 첫 응답에도 설명·인용 정보·배포 데이�
       "content",
       url,
     );
-    await expect(page.locator(".research-note")).toContainText("독립 검수 전");
+    await expect(page.locator(".research-note")).toContainText(
+      "1918.09.07 – 1939.10.02",
+    );
     const graph = JSON.parse(
       (await page.locator('script[type="application/ld+json"]').textContent())!,
     );
@@ -273,7 +277,8 @@ test("근거 지면의 출처 요약과 라이선스 팝업이 같은 이용 조
 test("조선신문 발행일과 경성일보 비교점의 거래일·가격을 분리한다", async ({
   page,
 }) => {
-  await page.goto(site + "#1927-06-01-bars");
+  await page.goto(site + "#1927-05-31-bars");
+  await btn(page, "매일신보 · 조선신문").click();
   const key = page.locator(".opening-key");
   const dots = first.filter((q) => q.date.startsWith("1927-06"));
   await expect(key).toContainText(dots.length + "점");
@@ -332,6 +337,7 @@ test("조선신문 발행일과 경성일보 비교점의 거래일·가격을 �
   await expect(key).toHaveCount(0);
   await page.goto(site + "#1927-05-31-keijo-bars");
   await page.reload();
+  await btn(page, "경성일보 · 전장").click();
   await expect(page.locator(".legend")).toContainText(
     "시 34.79고 34.79저 34.64종 34.67",
   );
@@ -424,7 +430,8 @@ test("거래량 지면을 요청할 때만 받고 거래일과 발행일을 분�
   page.on("request", (r) => {
     if (r.url().includes("/data/volume-")) sheets.push(r.url());
   });
-  await page.goto(site + "#1928-06-01-bars");
+  await page.goto(site + "#1928-05-31-bars");
+  await btn(page, "매일신보 · 조선신문").click();
   await expect(page.locator(".volLabel")).toContainText("13,500 석");
   expect(sheets).toHaveLength(0);
   await page.locator(".volume-proof summary").click();
@@ -440,6 +447,7 @@ test("거래량 지면을 요청할 때만 받고 거래일과 발행일을 분�
   expect(sheets).toHaveLength(1);
   await page.goto(site + "#1928-06-01-keijo-bars");
   await page.reload();
+  await btn(page, "경성일보 · 전장").click();
   await expect(page.locator(".volLabel")).toContainText("17,400 석");
   const saved = page.waitForEvent("download");
   await btn(page, "시세 CSV 저장").click();
@@ -484,10 +492,10 @@ test("통합이 기본이며 거래일과 발행일을 따라 두 원문을 전�
   await btn(page, "매일신보 · 조선신문").click();
   await expect(page).toHaveURL(/#1928-06-01-bars$/);
   await btn(page, "통합").click();
-  await expect(page).toHaveURL(/#1928-05-31-merged-bars$/);
+  await expect(page).toHaveURL(/#1928-05-31-bars$/);
   await btn(page, "M · 월봉").click();
   await page.reload();
-  await expect(page).toHaveURL(/#1928-05-31-merged-M-bars$/);
+  await expect(page).toHaveURL(/#1928-05-31-M-bars$/);
   await expect(page.locator(".intervals [aria-pressed=true]")).toHaveText("M");
 });
 
@@ -515,4 +523,136 @@ test("거래량 충돌 보류와 일별 통합 CSV 원자료 전수 비교", asy
       ),
     ]),
   );
+});
+
+test("신문 선택은 현재 화면에서만 유지하고 모든 재접속은 통합으로 시작", async ({
+  page,
+  context,
+}) => {
+  await page.goto(site + "#1928-05-31-keijo-M-bars");
+  const active = page.locator(".feeds > button[aria-pressed=true]");
+  await expect(active).toHaveText("통합");
+  await expect(page).toHaveURL(/#1928-05-31-M-bars$/);
+  const stored = () =>
+    page.evaluate(() => [
+      JSON.stringify(localStorage),
+      JSON.stringify(sessionStorage),
+      document.cookie,
+    ]);
+  const cookies = await context.cookies();
+  for (const paper of ["경성일보 · 전장", "매일신보 · 조선신문"]) {
+    const initial = await stored();
+    await btn(page, paper).click();
+    expect(await stored()).toEqual(initial);
+    await expect(active).toHaveText(paper);
+    await btn(page, "라인 차트").click();
+    await expect(active).toHaveText(paper);
+    await btn(page, "캔들 차트").click();
+    await expect(page).toHaveURL(/#\d{4}-\d{2}-\d{2}-M-bars$/);
+    expect(await context.cookies()).toEqual(cookies);
+    const fresh = await context.newPage();
+    await fresh.goto(page.url());
+    await expect(btn(fresh, "통합")).toHaveAttribute("aria-pressed", "true");
+    await fresh.close();
+    await expect(active).toHaveText(paper);
+    await page.reload();
+    await expect(active).toHaveText("통합");
+    await expect(page.locator(".intervals [aria-pressed=true]")).toHaveText(
+      "M",
+    );
+  }
+  await btn(page, "경성일보 · 전장").click();
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    ),
+  );
+  await expect(active).toHaveText("통합");
+});
+
+test("첫 방문은 통합 주봉 캔들이며 차트 주기와 종류만 다음 방문에 복원", async ({
+  page,
+  context,
+}) => {
+  const view = async (unit: string, mode: string) => {
+    await expect(btn(page, "통합")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".intervals [aria-pressed=true]")).toHaveText(
+      unit,
+    );
+    await expect(btn(page, mode)).toHaveAttribute("aria-pressed", "true");
+  };
+  await page.goto(site);
+  await view("W", "캔들 차트");
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await btn(page, "경성일보 · 전장").click();
+  await btn(page, "M · 월봉").click();
+  await btn(page, "라인 차트").click();
+  expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({
+    "midu.chart.unit": "M",
+    "midu.chart.mode": "line",
+  });
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+  expect(await context.cookies()).toEqual([]);
+  await page.goto("about:blank");
+  await page.goto(site);
+  await view("M", "라인 차트");
+  await page.goto("about:blank");
+  await page.goto(site + "#1939-10-02-keijo-bars");
+  await view("D", "캔들 차트");
+  await page.goto("about:blank");
+  await page.goto(site);
+  await view("M", "라인 차트");
+  await btn(page, "Y · 연봉").click();
+  await btn(page, "점 차트").click();
+  await page.goto("about:blank");
+  await page.goto(site);
+  await view("Y", "점 차트");
+});
+
+test("저장소를 사용할 수 없어도 주봉 캔들과 선택 전환이 동작", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("disabled", "SecurityError");
+      },
+    }),
+  );
+  await page.goto(site);
+  await expect(btn(page, "W · 주봉")).toHaveAttribute("aria-pressed", "true");
+  await expect(btn(page, "캔들 차트")).toHaveAttribute("aria-pressed", "true");
+  await btn(page, "D · 일봉").click();
+  await btn(page, "라인 차트").click();
+  await expect(btn(page, "D · 일봉")).toHaveAttribute("aria-pressed", "true");
+  await expect(btn(page, "라인 차트")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("하단 범례에서만 미두왕과 독립운동을 열고 표식을 끈 뒤에도 다시 연다", async ({
+  page,
+}) => {
+  await page.goto(site);
+  await expect(page.locator(".feeds .ban-open, .feeds .ind-open")).toHaveCount(
+    0,
+  );
+  for (const [label, selector] of [
+    ["미두왕", ".ban-dialog"],
+    ["독립운동", ".ind-dialog"],
+  ]) {
+    const control = page
+      .locator(".eventkey")
+      .getByRole("button", { name: label, exact: true });
+    await expect(control).toBeVisible();
+    await control.click();
+    const dialog = page.locator(selector);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("checkbox").uncheck();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await control.focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("checkbox").check();
+    await page.keyboard.press("Escape");
+  }
 });

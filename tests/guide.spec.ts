@@ -6,9 +6,9 @@ const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 test("월물 교체와 실제 인수도 지면에서 선한 차트로 이동", async ({ page }) => {
   await page.goto("http://127.0.0.1:4173/");
-  await button(page, "자료 안내").click();
-  const guide = page.getByRole("dialog", { name: "자료 안내" });
-  await expect(guide).toContainText("차트 주기");
+  await button(page, "거래 제도").click();
+  const guide = page.getByRole("dialog", { name: "거래 제도" });
+  await expect(guide).toContainText("시세 산출");
   await button(page, "만기와 실물 인수").click();
   await expect(guide.locator("mark")).toHaveText([
     "10월물",
@@ -38,15 +38,15 @@ test("월물 교체와 실제 인수도 지면에서 선한 차트로 이동", a
   );
 });
 
-test("좁은 화면과 오프라인 자료 안내의 지면 세 건, 비교표, 리플레이", async ({
+test("좁은 화면과 오프라인 거래 제도의 지면 세 건, 비교표, 리플레이", async ({
   page,
   context,
 }) => {
   await context.setOffline(true);
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto(pathToFileURL("artifacts/midu.html").href);
-  await button(page, "자료 안내").click();
-  const guide = page.getByRole("dialog", { name: "자료 안내" });
+  await button(page, "거래 제도").click();
+  const guide = page.getByRole("dialog", { name: "거래 제도" });
   await button(page, "만기와 실물 인수").click();
   for (const summary of await guide.locator("summary").all())
     await summary.click();
@@ -75,7 +75,7 @@ test("좁은 화면과 오프라인 자료 안내의 지면 세 건, 비교표, 
   await page.keyboard.press("Escape");
   await button(page, "리플레이").click();
   await button(page, "일시 정지").click();
-  await button(page, "자료 안내").click();
+  await button(page, "거래 제도").click();
   await button(page, "만기와 실물 인수").click();
   await expect(guide.locator("img")).toHaveCount(0);
   await expect(guide).not.toContainText("26.11원");
@@ -94,7 +94,7 @@ test("오프라인에서도 라이선스와 인용 안내를 연다", async ({
   await expect(notice).toContainText(
     "데이터 활용은 각 원출처의 이용 정책을 따릅니다.",
   );
-  await expect(notice).toContainText("시세는 독립 검수 전");
+  await expect(notice).toContainText("시세 자료 · 1918.09.07 – 1939.10.02");
   await expect(
     notice.getByRole("link", { name: /TradingView Lightweight Charts/ }),
   ).toHaveAttribute("href", "https://www.tradingview.com/");

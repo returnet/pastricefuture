@@ -873,9 +873,6 @@ dialog::backdrop {
   .feeds button {
     padding-inline: 5px;
   }
-  .feed-layers {
-    margin-left: 0;
-  }
   .heading {
     gap: 6px;
   }
@@ -1410,6 +1407,24 @@ dialog::backdrop {
 }
 .key-group > :not(:first-child) {
   margin-left: 6px;
+}
+.key-group button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 21px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+.key-group button:hover,
+.key-group button:focus-visible {
+  color: var(--red);
+  text-decoration-color: currentColor;
+  outline-offset: -1px;
 }
 .key-group b,
 .key-group .ban-face,
@@ -2000,7 +2015,7 @@ dialog::backdrop {
   padding: 6px 9px;
   color: var(--sub);
 }
-.switch-paper [aria-pressed=true] {
+.switch-paper [aria-pressed="true"] {
   color: var(--ink);
   background: var(--control);
   box-shadow: inset 0 -2px var(--ink);
@@ -2012,6 +2027,6 @@ dialog::backdrop {
 .comparison .extra-series {
   margin: 9px 0 13px;
 }
-.comparison tr[data-held=true] {
+.comparison tr[data-held="true"] {
   background: #b7372a16;
 }

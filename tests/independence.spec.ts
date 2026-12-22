@@ -27,9 +27,7 @@ test("시세가 없는 3·1운동과 휴회 구간에서도 사건일 보존", a
   await pin.click();
   const panel = page.getByRole("dialog", { name: "독립운동과 그날의 신문" });
   await expect(panel).toContainText("쌀값 전망");
-  await expect(panel.locator(".ind-market")).toContainText(
-    "수록되지 않았습니다",
-  );
+  await expect(panel.locator(".ind-market")).toContainText("당일 시세 미수록");
   await expect(panel.locator(".ind-pair a").last()).toHaveAttribute(
     "href",
     /CNTS-00135603875$/,
@@ -50,6 +48,7 @@ test("작은 화면과 일·주·월·연봉의 독립운동 사건 행", async 
   test.setTimeout(40000);
   await page.setViewportSize({ width: 320, height: 795 });
   await page.goto(site);
+  await page.getByRole("button", { name: "D · 일봉" }).click();
   const picker = page.getByLabel("차트 조회 기간");
   await expect(picker).toHaveValue("1919-12");
   const pins = page.locator(".ind-row button");

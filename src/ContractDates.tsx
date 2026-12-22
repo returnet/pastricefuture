@@ -98,9 +98,7 @@ export function ContractDates({
         key={String(all) + year + filter + showEstimates}
       >
         <p>
-          <b>만기</b>는 가장 가까운 월물의 마지막 거래일입니다. <b>전환</b>은 새
-          월물이 거래를 시작한 날입니다. 같은 달이라도 두 표식은 서로 다른
-          월물을 가리킵니다. 실물 인도일과 개인의 롤오버 날짜는 별개입니다.
+          <b>만기</b> 당한의 마지막 거래일　<b>전환</b> 새 월물의 첫 거래일
         </p>
         {all && !filter && (
           <p className="contract-counts">
@@ -119,12 +117,8 @@ export function ContractDates({
         )}
         <small>
           확인 {list.length - estimated.length}건
-          {estimated.length > 0 && ` · 예상 ${estimated.length}건`}.
-          {toggleEstimates
-            ? " 예상일은 개장 기록과 거래 간격으로 계산하며, 휴회·파탄 위험 구간은 제외합니다. "
-            : " 리플레이에서는 원문 확인 기록만 표시합니다. "}
-          조선신문 시세는 발행일에 표시되어 표식과 어긋날 수 있습니다. 숫자는
-          묶인 기록 수입니다.
+          {estimated.length > 0 && ` · 예상 ${estimated.length}건`}
+          {!toggleEstimates && " · 발행일 기준"}
         </small>
         {list.map((r, i) => (
           <details
@@ -143,11 +137,10 @@ export function ContractDates({
             {r.estimate && (
               <figure>
                 <figcaption>
+                  개장 근거 ·{" "}
                   {r.estimate.basis === "price"
-                    ? "시세 기록은"
-                    : "기미란의 거래일 표제는"}{" "}
-                  개장일을 추정하는 데만 사용했습니다. 당일의
-                  {r.kind === "expiry" ? " 납회" : " 신보 발회"}는 미확인입니다.
+                    ? "시세표"
+                    : "기미란 거래일 표제"}
                   <br />
                   <a
                     href={original(r.estimate.source)}

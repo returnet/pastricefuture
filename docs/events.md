@@ -41,4 +41,4 @@ python -m pytest tests/test_events.py -q
 
 - ZIP의 SHA-256과 원본 행 수를 검사하고 392건의 기사 번호, 발행일, 신문, 지면, 표제, 부제를 모두 대조해 일치를 확인했다. 원문 URL의 실시간 응답 여부는 전수 검사하지 않았다.
 - 13개 테스트 통과. 자료와 산출물 일치, 중복·날짜·분류·필수 필드·발행일당 최대 3건, 기사 시점과 발행일 구별을 검사했다.
-- `public/data/events.json` SHA-256은 `f1b6a8719814add7b01fec24dbf7d0d194e81996d3f671d2884ad5ff3e901ba7`이다.
+- `public/data/events.json` SHA-256은 `af6a5aac4fe5c40b7620c4dae4773f16d976f6b0b02e93587e443be48a227ff2`이다.

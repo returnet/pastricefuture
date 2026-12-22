@@ -44,11 +44,6 @@ export function Archive({
   return (
     <main className="archive">
       <h1>신문 기사 색인</h1>
-      <p>
-        표제에서 찾은 후보와 날짜 공백을 대조한 지면입니다. 추가 검토 목록에는
-        다른 시장과 비시세 기사도 있습니다. 발행일과 실제 거래일은 다를 수
-        있습니다.
-      </p>
       <SourceCredit kind="metadata" />
       <div className="kind">
         {Object.entries({

@@ -41,13 +41,11 @@ function MarketDay({ day, quote }: { day: string; quote?: Quote }) {
   if (day >= suspension.from && day <= suspension.through)
     return <p>인천 미두시장 휴회 중 · 당일 시세 없음</p>;
   const last = quote && lastSection(quote);
-  if (!quote || !last)
-    return <p>이날의 거래일 기준 시세는 수록되지 않았습니다.</p>;
+  if (!quote || !last) return <p>당일 시세 미수록</p>;
   if (quote.basis === "publication" && !quote.trade)
     return (
       <p>
-        거래일 미확인 · 조선신문 발행일 기준 선한 제{last.step}절{" "}
-        <b>{price(last.value)}원</b>
+        조선신문 발행일 기준 선한 제{last.step}절 <b>{price(last.value)}원</b>
       </p>
     );
   const label =
@@ -150,9 +148,7 @@ export function IndependencePanel({
       </div>
       <section className="ind-content" key={String(all) + kind + query}>
         <small>
-          사건일 기준 {list.length}건 · 같은 날 발행된 신문의 경제·민생 기사
-          제목을 현대어로 풀었습니다. 두 기록의 시점이 같아도 인과관계는 알 수
-          없습니다.
+          사건일 기준 {list.length}건 · 같은 날 발행된 경제·민생 기사
         </small>
         {list.map((e, i) => (
           <details key={e.date + e.title} open={!all || i === 0}>

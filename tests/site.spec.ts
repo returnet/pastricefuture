@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => {
     throw e;
   });
-  await page.goto("http://127.0.0.1:4173/");
+  await page.goto("http://127.0.0.1:4173/#1919-12-26");
   await expect(page.locator("h1")).toHaveText("인천 미두");
 });
 test("가격점, 5절 캔들 및 저장", async ({ page }) => {
@@ -82,6 +82,7 @@ test("단일 HTML 오프라인 실행", async ({ page, context }) => {
   const { pathToFileURL } = await import("node:url");
   await context.setOffline(true);
   await page.goto(pathToFileURL("artifacts/midu.html").href);
+  await page.getByRole("button", { name: "D · 일봉" }).click();
   await expect(page.locator("h1")).toHaveText("인천 미두");
   await page.getByRole("button", { name: "캔들 차트" }).click();
   await expect(page.getByText("시 48.28")).toBeVisible();
@@ -146,9 +147,9 @@ test("초기 평균가격, 선한 제1절, 발행일, 전체 기간 전환", asy
   await expect(page.locator(".quote")).toContainText("34.67");
   await expect(page.locator(".reading")).toContainText("34.79");
   await page.getByRole("button", { name: "매일신보 · 조선신문" }).click();
-  await expect(page.locator(".step")).toContainText("1919.12.26");
+  await expect(page.locator(".step")).toContainText("1927.06.01");
   await picker.selectOption("");
-  await expect(page.locator(".footnote")).toContainText("조선신문은 발행일");
+  await expect(page.locator(".footnote")).toContainText("조선신문 발행일");
   await page.getByRole("button", { name: "라인 차트" }).click();
   await page.getByRole("button", { name: "확대", exact: true }).click();
   await page.getByRole("button", { name: "전체 보기" }).click();
@@ -220,6 +221,7 @@ test("전체 일봉 CSV에서 장입가격·절별 가격·거래량을 분리",
   await page.getByLabel("차트 조회 기간").selectOption("");
   await expect(page).toHaveURL(/-all-points$/);
   await page.reload();
+  await page.getByRole("button", { name: "매일신보 · 조선신문" }).click();
   await expect(
     page.getByRole("button", { name: "점 차트", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
