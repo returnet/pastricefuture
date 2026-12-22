@@ -125,15 +125,21 @@ function summarize(date: string, members: Quote[], unit: Interval) {
   };
 }
 export type Bucket = ReturnType<typeof summarize>;
-export function aggregate(rows: Quote[], unit: Interval) {
-  const groups = new Map<string, Quote[]>();
+export function groupByPeriod<T extends { date: string }>(
+  rows: T[],
+  unit: Interval,
+) {
+  const groups = new Map<string, T[]>();
   for (const q of rows) {
     const key = start(q.date, unit);
     const group = groups.get(key);
     if (group) group.push(q);
     else groups.set(key, [q]);
   }
-  return Array.from(groups, ([date, members]) =>
+  return groups;
+}
+export function aggregate(rows: Quote[], unit: Interval) {
+  return Array.from(groupByPeriod(rows, unit), ([date, members]) =>
     summarize(date, members, unit),
   );
 }

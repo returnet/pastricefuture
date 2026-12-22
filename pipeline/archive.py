@@ -9,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from pipeline import mods
+from pipeline.catalog import read_release
 from pipeline.export import rows as csv_rows
 from pipeline.inventory import inventory
 
@@ -121,12 +122,8 @@ def unit_audit(quotes):
 
 def export(db, public, out):
     out.mkdir(exist_ok=True, parents=True)
-    meta = json.loads((public / "data/manifest.json").read_text())
-
-    def rows(name):
-        return json.loads((public / "data" / meta["files"][name]["path"]).read_text())
-
-    index = {r[0]: r for r in rows("news")}
+    release, data = read_release(public / "data")
+    index = {r[0]: r for r in data["news"]}
     articles = db.execute("""select a.id,a.pub,a.paper,a.pos,a.title,a.category,e.page,s.hash,e.polygon,s.verified
       from article a left join evidence e on a.id=e.id left join scans s on e.path=s.path order by pub,a.id""").fetchall()
     write(
@@ -151,7 +148,7 @@ def export(db, public, out):
     )
     template = Path("scripts/archive.html").read_text()
     (out.parent / "archive.html").write_text(template.replace("__DATA__", embedded))
-    checked_units = list(unit_audit(rows("quotes")))
+    checked_units = list(unit_audit(data["quotes"]))
     write(
         out / "unit-review.csv",
         [
@@ -175,7 +172,7 @@ def export(db, public, out):
     compared = {
         (r["source"], r["contract"]) for r in csv_rows("records/comparison.csv")
     }
-    for q in rows("quotes") + rows("first"):
+    for q in data["quotes"] + data["first"]:
         key = q["id"]
         pub, paper = index[key][1:3]
         common = [
@@ -256,7 +253,7 @@ def export(db, public, out):
                     "url",
                 ]
             ]
-            for r in rows("events")
+            for r in data["events"]
         ),
     )
     write(
@@ -273,7 +270,7 @@ def export(db, public, out):
                 r["kind"],
                 BASE + r["id"],
             ]
-            for r in rows("notes")
+            for r in data["notes"]
         ),
     )
     checked = {a[7] for a in articles if a[9]}
@@ -327,7 +324,7 @@ def export(db, public, out):
     )
 
     stats = {
-        "release": meta["releaseId"],
+        "release": release,
         "articles": len(articles),
         "located": sum(a[7] is not None for a in articles),
         "verified_pages": len(checked),
@@ -337,17 +334,17 @@ def export(db, public, out):
         "pending_with_mods": len(details),
         "unit_review_rows": len(checked_units),
         "first_publication_matches": sum(
-            r.get("comparison", False) for r in rows("first")
+            r.get("comparison", False) for r in data["first"]
         ),
         "observed_prices": sum(counts.values()),
-        "complete_candles": sum(complete(q) for q in rows("quotes")),
+        "complete_candles": sum(complete(q) for q in data["quotes"]),
         "quoted_by_newspaper": counts,
         "reading_status": coverage,
         "volumes": len(volumes),
-        "events": len(rows("events")),
-        "chart_rows": len(rows("quotes")),
-        "first_rows": len(rows("first")),
-        "partial": sum(not complete(q) for q in rows("quotes")),
+        "events": len(data["events"]),
+        "chart_rows": len(data["quotes"]),
+        "first_rows": len(data["first"]),
+        "partial": sum(not complete(q) for q in data["quotes"]),
     }
     (out / "summary.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2))
     (

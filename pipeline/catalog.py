@@ -56,6 +56,25 @@ def index(db):
     ).fetchall()
 
 
+def read_release(directory):
+    """Verify a single snapshot before either auditing it or exporting CSVs."""
+    manifest = json.loads((directory / "manifest.json").read_bytes())
+    files = manifest["files"]
+    release = digest(dump(files))[:16]
+    if manifest["schemaVersion"] != "1-preview" or manifest["releaseId"] != release:
+        raise ValueError("invalid release manifest")
+    data = {}
+    for name, meta in files.items():
+        raw = (directory / meta["path"]).read_bytes()
+        if len(raw) != meta["bytes"] or digest(raw) != meta["sha256"]:
+            raise ValueError(name)
+        rows = json.loads(raw)
+        if not isinstance(rows, list) or len(rows) != meta["count"]:
+            raise ValueError(name)
+        data[name] = rows
+    return release, data
+
+
 def publish(out, name, data):
     encoded = dump(data)
     key = digest(encoded)

@@ -15,6 +15,7 @@ import {
 import { colors, metric } from "./data";
 import {
   connected,
+  groupByPeriod,
   intervals,
   label,
   slots,
@@ -70,8 +71,7 @@ import type {
   IndependenceEvent,
 } from "./data";
 import { Taegeuk } from "./Independence";
-type Cluster<T> = { center: number; items: T[] };
-type ContractMarker = { center: number; x: number; items: ContractDate[] };
+type Cluster<T> = { center: number; x: number; items: T[] };
 type Props = {
   independence: IndependenceEvent[];
   openIndependence: (items: IndependenceEvent[]) => void;
@@ -117,21 +117,15 @@ export function Plot({
   select,
   chosen,
 }: Props) {
-  const [contractPins, setContractPins] = useState<ContractMarker[]>([]);
+  const [contractPins, setContractPins] = useState<Cluster<ContractDate>[]>([]);
   const [clusters, setClusters] = useState<Cluster<BanSource>[]>([]);
   const [historyPins, setHistoryPins] = useState<Cluster<IndependenceEvent>[]>(
     [],
   );
   const historyRow = useRef<HTMLDivElement>(null);
   const banRow = useRef<HTMLDivElement>(null);
-  const byDay = useMemo(
-    () =>
-      events.reduce((m, e) => {
-        const key = start(e.date, unit);
-        return m.set(key, [...(m.get(key) ?? []), e]);
-      }, new Map<string, NewsEvent[]>()),
-    [events, unit],
-  );
+  const byDay = useMemo(() => groupByPeriod(events, unit), [events, unit]);
+  const markerStyle = { bottom: volume ? "calc(19% + 33px)" : "78px" };
   const halt = useMemo(
     () =>
       unit === "Y"
@@ -202,59 +196,52 @@ export function Plot({
         coord !== null && coord >= 0 && coord < axis.width() && lane >= 0;
       button.hidden = !visible;
       if (visible) {
-        button.style.left =
-          Math.max(13, Math.min(axis.width() - 13, coord)) + "px";
+        button.style.left = center + "px";
         occupied = Math.max(occupied, lane + 1);
         lanes[lane] = center + 22;
         button.style.bottom = lane * 24 + "px";
       }
     });
-    if (contracts.length) {
-      const pins: ContractMarker[] = [];
-      const radius = contracts.some((r) => r.estimate) ? 42 : 19;
-      for (const r of contracts) {
-        const x = axis.timeToCoordinate(start(r.date, unit));
-        if (x === null || x < 0 || x >= axis.width()) continue;
-        const center = Math.max(radius, Math.min(axis.width() - radius, x));
+    const width = axis.width();
+    const clamp = (x: number, half: number) =>
+      Math.max(half, Math.min(width - half, x));
+    function cluster<T extends { date: string }>(
+      items: T[],
+      radius: number,
+      gap: number,
+    ) {
+      const pins: Cluster<T>[] = [];
+      for (const item of items) {
+        const x = axis.timeToCoordinate(start(item.date, unit));
+        if (x === null || x < 0 || x >= width) continue;
+        const center = clamp(x, radius);
         const prev = pins.at(-1);
-        if (prev && center - prev.center < radius * 2 + 1) prev.items.push(r);
-        else pins.push({ center, x, items: [r] });
+        if (prev && center - prev.center < gap) prev.items.push(item);
+        else pins.push({ center, x, items: [item] });
       }
-      // Keep a single tag near its stem even when another group needs more room.
+      return pins;
+    }
+    if (contracts.length) {
+      const radius = contracts.some((r) => r.estimate) ? 42 : 19;
+      const pins = cluster(contracts, radius, radius * 2 + 1);
       for (const p of pins) {
-        if (p.items.length !== 1) continue;
-        const half = p.items[0].estimate ? 28 : 16;
-        p.center = Math.max(half, Math.min(axis.width() - half, p.x));
+        if (p.items.length === 1)
+          p.center = clamp(p.x, p.items[0].estimate ? 28 : 16);
       }
       setContractPins(pins);
     }
-    function cluster<T extends { date: string }>(
-      items: T[],
+    function placeRow<T extends { date: string }>(
       row: HTMLDivElement,
-      lane: number,
+      items: T[],
     ) {
-      const next: Cluster<T>[] = [];
-      for (const s of items) {
-        const coord = axis.timeToCoordinate(start(s.date, unit));
-        if (coord === null || coord < 0 || coord >= axis.width()) continue;
-        const center = Math.max(13, Math.min(axis.width() - 13, coord));
-        const prev = next.at(-1);
-        if (prev && center - prev.center < 25) prev.items.push(s);
-        else next.push({ center, items: [s] });
-      }
-      row.style.width = axis.width() + "px";
-      row.style.transform = "translateY(-" + (lane * 24 + 2) + "px)";
-      return next;
+      row.style.width = width + "px";
+      row.style.transform = "translateY(-" + (occupied * 24 + 2) + "px)";
+      occupied++;
+      return cluster(items, 13, 25);
     }
-    if (banRow.current) setClusters(cluster(ban, banRow.current, occupied));
+    if (banRow.current) setClusters(placeRow(banRow.current, ban));
     if (historyRow.current)
-      setHistoryPins(
-        cluster(
-          independence,
-          historyRow.current,
-          occupied + (ban.length ? 1 : 0),
-        ),
-      );
+      setHistoryPins(placeRow(historyRow.current, independence));
     pin.current.style.display =
       x != null && x >= 0 && x < axis.width() ? "block" : "none";
     if (x != null) pin.current.style.left = x + "px";
@@ -390,9 +377,13 @@ export function Plot({
         run = [];
       }
       values.forEach((v, i) => {
-        if (i && !connected(rows[i - 1], rows[i], unit)) flush();
-        if (v == null) flush();
-        else run.push({ time: rows[i].date, value: v / 1000 });
+        // Points have no connecting stroke, so one series can span gaps.
+        if (
+          !points &&
+          (v == null || (i && !connected(rows[i - 1], rows[i], unit)))
+        )
+          flush();
+        if (v != null) run.push({ time: rows[i].date, value: v / 1000 });
       });
       flush();
     }
@@ -596,7 +587,7 @@ export function Plot({
           ref={historyRow}
           role="group"
           aria-label="독립운동 사건"
-          style={{ bottom: volume ? "calc(19% + 33px)" : "78px" }}
+          style={markerStyle}
         >
           {historyPins.map(({ center, items }) => {
             const label = items.map((e) => e.date + " " + e.title).join(" / ");
@@ -623,7 +614,7 @@ export function Plot({
           className="ban-row"
           role="group"
           aria-label="미두왕 발행 기사"
-          style={{ bottom: volume ? "calc(19% + 33px)" : "78px" }}
+          style={markerStyle}
         >
           {clusters.map(({ center, items }) => {
             const label =
@@ -646,11 +637,7 @@ export function Plot({
           })}
         </div>
       )}
-      <div
-        className="marks"
-        ref={marks}
-        style={{ bottom: volume ? "calc(19% + 33px)" : "78px" }}
-      >
+      <div className="marks" ref={marks} style={markerStyle}>
         {[...byDay.entries()].map(([date, items]) => (
           <button
             type="button"

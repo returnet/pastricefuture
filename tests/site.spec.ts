@@ -200,3 +200,36 @@ test("거래소 휴회 음영, 발행일 기사와 6월 2일 재개", async ({ p
   await expect(page.locator(".eyebrow")).toContainText("발행일");
   await expect(page.locator(".reading")).toContainText("선한 제1절");
 });
+
+test("전체 일봉 CSV에서 장입가격·절별 가격·거래량을 분리", async ({ page }) => {
+  await page.getByRole("button", { name: "점 차트", exact: true }).click();
+  await page.getByLabel("차트 조회 기간").selectOption("");
+  await expect(page).toHaveURL(/-all-points$/);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "점 차트", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "시세 CSV 저장" }).click();
+  const [head, ...rows] = readFileSync(await (await saved).path(), "utf8")
+    .replace(/^\uFEFF/, "")
+    .split("\r\n")
+    .map((line) => line.slice(1, -1).split('","'));
+  const day = rows.filter((cols) => cols[1] === "1919-12-26");
+  const column = (name: string) => day.map((row) => row[head.indexOf(name)]);
+  expect(column("1절(원)")).toEqual(["48.28", "", "", ""]);
+  expect(column("장입가격(원)")).toEqual(["", "", "47.20", "47.95"]);
+  expect(column("거래량(석)")).toEqual(["192500", "", "", ""]);
+  const manifest = JSON.parse(
+    readFileSync("public/data/manifest.json", "utf8"),
+  );
+  const raw: import("../src/data").Quote[] = JSON.parse(
+    readFileSync("public/data/" + manifest.files.quotes.path, "utf8"),
+  );
+  const volumes = raw.flatMap((q) =>
+    q.volume === null ? [] : [String(q.volume)],
+  );
+  expect(
+    rows.map((r) => r[head.indexOf("거래량(석)")]).filter(Boolean),
+  ).toEqual(volumes);
+});

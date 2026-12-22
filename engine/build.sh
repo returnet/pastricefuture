@@ -8,3 +8,4 @@ mkdir -p .cache
 rustc --test engine/lib.rs -o .cache/engine-tests
 .cache/engine-tests
 rustc --target wasm32-unknown-unknown --crate-type=cdylib -C opt-level=z -C panic=abort -C strip=symbols engine/lib.rs -o src/metrics.wasm
+chmod 644 src/metrics.wasm

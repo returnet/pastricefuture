@@ -120,6 +120,17 @@ def read():
         return list(csv.DictReader(fp))
 
 
+def publish(events, path=PUBLIC):
+    raw = (
+        json.dumps(events, ensure_ascii=False, separators=(",", ":")) + "\n"
+    ).encode()
+    path.parent.mkdir(exist_ok=True, parents=True)
+    part = path.with_suffix(".tmp")
+    part.write_bytes(raw)
+    part.replace(path)
+    return raw
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--verify", type=Path, metavar="ERA_ZIP")
@@ -128,11 +139,5 @@ if __name__ == "__main__":
     events = build(rows)
     if args.verify:
         verify(rows, args.verify)
-    PUBLIC.parent.mkdir(exist_ok=True, parents=True)
-    part = PUBLIC.with_suffix(".tmp")
-    part.write_text(
-        json.dumps(events, ensure_ascii=False, separators=(",", ":")) + "\n",
-        encoding="utf-8",
-    )
-    part.replace(PUBLIC)
+    publish(events)
     print(len(events), Counter(e["category"] for e in events))

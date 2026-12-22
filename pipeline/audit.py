@@ -1,26 +1,27 @@
 """Check source-to-release links without promoting OCR results to confirmed prices."""
 
-import json
 import sqlite3
 from collections import Counter
 from pathlib import Path
 
-from pipeline.catalog import digest
+from pipeline import ban, contract_dates, events
+from pipeline.catalog import digest, read_release
 from pipeline.contract_estimates import estimate
 from pipeline.export import ticks
 from pipeline.independence import read as independence
 
 
 def audit(db, root):
-    manifest = json.loads((root / "data/manifest.json").read_text())
-    data = {}
-    for name, meta in manifest["files"].items():
-        raw = (root / "data" / meta["path"]).read_bytes()
-        if digest(raw) != meta["sha256"]:
-            raise ValueError(name)
-        data[name] = json.loads(raw)
-        if len(data[name]) != meta["count"]:
-            raise ValueError(name)
+    release, data = read_release(root / "data")
+    if data["events"] != events.build(events.read()) or data["ban"] != ban.build():
+        raise ValueError("published sources differ from reviewed records")
+    verified = contract_dates.read()
+    for expected, row in zip(verified, data["contracts"], strict=True):
+        for source, proof in zip(expected["proof"], row["proof"], strict=True):
+            image = proof["image"]
+            source.update(image=image, imageSha=digest((root / image).read_bytes()))
+        if expected != row:
+            raise ValueError("contract date evidence " + row["date"])
     keys = {r[0]: r[1:] for r in data["news"]}
     sources = dict(
         db.execute(
@@ -96,7 +97,7 @@ def audit(db, root):
     select distinct hash,bytes from evidence join scans using(path) where verified=1)""").fetchone()
     print(
         "release",
-        manifest["releaseId"],
+        release,
         "pages",
         pages,
         "bytes",

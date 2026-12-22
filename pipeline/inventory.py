@@ -24,29 +24,38 @@ def inventory(db, cache=DEFAULT, verify=False):
         for r in db.execute("select path,stamp,verified,hash,bytes from scans")
     }
     changed = 0
+    checked = set()
     linked_ids = {row[0] for row in db.execute("select id from evidence")}
     for p in sorted(cache.glob("CNTS-*.json")):
         stamp = p.stat().st_mtime_ns
-        prev = existing.get(p.stem)
+        prev = existing.pop(p.stem, None)
+        r = json.loads(p.read_text())
+        if "areas" not in r:
+            if verify and prev:
+                raise ValueError(f"missing page index: {p}")
+            continue
+        image = cache / (r["hash"] + ".jpg")
+        if not image.is_file():
+            if verify:
+                raise FileNotFoundError(image)
+            continue
+        # Recheck the actual JPEG once per hash, even when the index did not
+        # change. Only the database update can be skipped on a verified run.
+        if verify and image not in checked:
+            with image.open("rb") as file:
+                if hashlib.file_digest(file, "sha256").hexdigest() != r["hash"]:
+                    raise ValueError(image)
+            checked.add(image)
+        size = image.stat().st_size
         if (
             prev
             and prev[0] == stamp
             and (not verify or prev[1])
+            and prev[2] == r["hash"]
+            and prev[3] == size
             and p.stem.rsplit("-", 1)[0] in linked_ids
         ):
-            old = cache / (prev[2] + ".jpg")
-            if old.exists() and old.stat().st_size == prev[3]:
-                continue
-        r = json.loads(p.read_text())
-        if "areas" not in r:
             continue
-        image = cache / (r["hash"] + ".jpg")
-        if not image.is_file():
-            continue
-        if verify:
-            with image.open("rb") as file:
-                if hashlib.file_digest(file, "sha256").hexdigest() != r["hash"]:
-                    raise ValueError(image)
         db.execute("delete from evidence where path=?", (p.stem,))
         db.execute(
             "insert or replace into scans values(?,?,?,?,?,?)",
@@ -55,7 +64,7 @@ def inventory(db, cache=DEFAULT, verify=False):
                 stamp,
                 r["hash"],
                 r["viewerPage"],
-                image.stat().st_size,
+                size,
                 int(verify),
             ),
         )
@@ -95,6 +104,8 @@ def inventory(db, cache=DEFAULT, verify=False):
         changed += 1
         if changed % 100 == 0:
             db.commit()
+    if verify and existing:
+        raise FileNotFoundError(cache / (min(existing) + ".json"))
     # Some issue indexes return an empty table of contents. Use the reviewed
     # coordinates only for the exact image, leaving supplied polygons intact.
     reviews = Path("records/page-review.csv")

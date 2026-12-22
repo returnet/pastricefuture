@@ -111,10 +111,10 @@ export type Dataset = {
 };
 type Metric = (values: number[], mode: number) => number;
 export let metric: Metric;
-const embedded: Record<string, string> = JSON.parse(
-  document.getElementById("embedded")?.textContent ?? "{}",
-);
-export const asset = (path: string) => embedded[path] ?? path;
+// In the offline edition the browser already holds the bytes in inert script
+// nodes. Look up only the requested resource instead of parsing all images.
+export const asset = (path: string) =>
+  document.getElementById("asset:" + encodeURI(path))?.textContent ?? path;
 export async function load(): Promise<Dataset> {
   const manifest = await (
     await fetch(asset("/data/manifest.json"), { cache: "no-cache" })

@@ -138,3 +138,63 @@ def test_snapshot():
         next(q["date"] for q in files["quotes"] if q["id"] == files["notes"][0]["id"])
         == "1919-12-19"
     )
+
+
+def test_full_verification_does_not_trust_previous_size(tmp_path):
+    from pipeline.inventory import inventory
+
+    db = sqlite3.connect(":memory:")
+    db.execute("create table article(id text, category text)")
+    db.execute("insert into article values ('CNTS-123', '시세')")
+    raw = b"original"
+    page = tmp_path / (digest(raw) + ".jpg")
+    page.write_bytes(raw)
+    meta = tmp_path / "CNTS-123-2.json"
+    meta.write_text(
+        json.dumps(
+            {
+                "id": "CNTS-123",
+                "hash": digest(raw),
+                "viewerPage": 2,
+                "width": 15,
+                "height": 15,
+                "areas": {"CNTS-123": [2, [[0, 0], [1, 5], [6, 1]]]},
+            }
+        )
+    )
+    inventory(db, tmp_path, verify=True)
+    page.write_bytes(b"modified")
+    assert page.stat().st_size == len(raw)
+    with pytest.raises(ValueError):
+        inventory(db, tmp_path, verify=True)
+    page.unlink()
+    with pytest.raises(FileNotFoundError):
+        inventory(db, tmp_path, verify=True)
+    meta.unlink()
+    with pytest.raises(FileNotFoundError):
+        inventory(db, tmp_path, verify=True)
+
+
+def test_release_reader_rejects_corruption(tmp_path):
+    from pipeline.catalog import publish, read_release
+
+    files = {"sample": publish(tmp_path, "sample", [1])}
+    manifest = tmp_path / "manifest.json"
+    manifest.write_bytes(
+        dump(
+            {
+                "files": files,
+                "releaseId": digest(dump(files))[:16],
+                "schemaVersion": "1-preview",
+            }
+        )
+    )
+    assert read_release(tmp_path)[1]["sample"] == [1]
+    (tmp_path / files["sample"]["path"]).write_text("[2]")
+    with pytest.raises(ValueError, match="sample"):
+        read_release(tmp_path)
+    manifest.write_bytes(
+        dump({"files": files, "releaseId": "stale", "schemaVersion": "1-preview"})
+    )
+    with pytest.raises(ValueError, match="manifest"):
+        read_release(tmp_path)

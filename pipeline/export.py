@@ -11,6 +11,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from pipeline import events
 from pipeline.catalog import digest, dump, publish
 
 DIGITS = "〇一二三四五六七八九"
@@ -190,7 +191,7 @@ def export(db, cache, public, workers=2):
         desc = src_crop.with_suffix(".json")
         if src_crop.exists() and desc.exists():
             record = json.loads(desc.read_text())
-            if item["hash"] == record["hash"] and record["rect"] == item["rect"]:
+            if all(item.get(k) == record.get(k) for k in ("hash", "rect", "parts")):
                 with Image.open(src_crop) as crop:
                     crop.convert("L").save(photos / name, quality=74, method=2)
                 return dict(
@@ -220,22 +221,20 @@ def export(db, cache, public, workers=2):
             imageSha=digest((photos / name).read_bytes()),
         )
 
-    early = Path("records/averages.json")
-    if early.exists():
-        with ThreadPoolExecutor(workers) as pool:
-            q.extend(pool.map(evidence, json.loads(early.read_text())))
-    proposals = Path("records/observations.json")
-    if proposals.exists():
-        with ThreadPoolExecutor(workers) as pool:
-            q.extend(pool.map(evidence, json.loads(proposals.read_text())))
-    later = Path("records/bulletins.json")
-    if later.exists():
-        with ThreadPoolExecutor(workers) as pool:
-            q.extend(pool.map(evidence, json.loads(later.read_text())))
     from pipeline.restoration import load
 
     with ThreadPoolExecutor(workers) as pool:
+        for name in ("averages", "observations", "bulletins"):
+            path = Path("records") / (name + ".json")
+            if path.exists():
+                q.extend(pool.map(evidence, json.loads(path.read_bytes())))
         q.extend(pool.map(evidence, load(db)))
+        first = Path("records/first.json")
+        extra = (
+            list(pool.map(evidence, json.loads(first.read_bytes())))
+            if first.exists()
+            else []
+        )
     q.sort(key=lambda x: x["date"])
     if len({q1["id"] for q1 in q}) != len(q):
         raise ValueError("duplicate price source")
@@ -248,13 +247,6 @@ def export(db, cache, public, workers=2):
     days = [r["date"] for r in q]
     if not days or sorted(set(days)) != days:
         raise ValueError("duplicate or unsorted day")
-    first = Path("records/first.json")
-    with ThreadPoolExecutor(workers) as pool:
-        extra = (
-            list(pool.map(evidence, json.loads(first.read_text())))
-            if first.exists()
-            else []
-        )
     if sorted({row["date"] for row in extra}) != [row["date"] for row in extra]:
         raise ValueError("first quote date collision")
     from pipeline.ban import build as ban_sources
@@ -271,19 +263,17 @@ def export(db, cache, public, workers=2):
         "notes": notes(articles),
         "first": extra,
     }
-    events = Path("public/data/events.json").read_bytes()
-    content["estimates"] = estimate(
-        content["contracts"], q + extra, news, json.loads(events)
-    )
+    headlines = events.build(events.read())
+    content["estimates"] = estimate(content["contracts"], q + extra, news, headlines)
     previous = out / "manifest.json"
     old = json.loads(previous.read_text())["files"] if previous.exists() else {}
     files = {k: publish(out, k, v) for k, v in content.items()}
-    (out / "events.json").write_bytes(events)
+    raw = events.publish(headlines, out / "events.json")
     files["events"] = {
         "path": "events.json",
-        "sha256": digest(events),
-        "bytes": len(events),
-        "count": len(json.loads(events)),
+        "sha256": digest(raw),
+        "bytes": len(raw),
+        "count": len(headlines),
     }
     release = {
         "schemaVersion": "1-preview",

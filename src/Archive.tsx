@@ -6,21 +6,22 @@ import {
   ExternalLink,
   ChartNoAxesCombined,
 } from "lucide-react";
-import { type Dataset, original, pretty, csv } from "./data";
+import { type Dataset, type Quote, original, pretty, csv } from "./data";
 export function Archive({
   data,
   open,
 }: {
   data: Dataset;
-  open: (index: number) => void;
+  open: (item: Quote) => void;
 }) {
   const [search, query] = useState(""),
     [year, chooseYear] = useState(""),
     [paper, choosePaper] = useState(""),
     [page, move] = useState(0);
   const [scope, setScope] = useState("main");
+  const lookup = search.trim().normalize("NFKC");
   const map = useMemo(
-    () => new Map([...data.quotes, ...data.first].map((q, i) => [q.id, i])),
+    () => new Map([...data.quotes, ...data.first].map((q) => [q.id, q])),
     [data],
   );
   const items = useMemo(
@@ -33,12 +34,9 @@ export function Archive({
               : map.has(a[0]))) &&
           (!paper || a[2] === paper) &&
           a[1].startsWith(year) &&
-          a
-            .join(" ")
-            .normalize("NFKC")
-            .includes(search.trim().normalize("NFKC")),
+          a.join(" ").normalize("NFKC").includes(lookup),
       ),
-    [year, paper, search, data, scope, map],
+    [year, paper, lookup, data, scope, map],
   );
 
   const pages = Math.max(1, Math.ceil(items.length / 15));

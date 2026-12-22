@@ -2,7 +2,7 @@
 
 import json
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
@@ -57,6 +57,9 @@ def output(folder):
     res = []
     import datetime as dt
 
+    comparisons = defaultdict(list)
+    for row in rows("records/comparison.csv"):
+        comparisons[row["source"]].append(row)
     for i, r in enumerate(data):
         key = r["id"]
         day = r["pub"]
@@ -98,10 +101,9 @@ def output(folder):
         }
         if "parts" in r:
             item["parts"] = r["parts"]
-        for row in rows("records/comparison.csv"):
-            if row["source"] != key:
-                continue
-            assert row["issue"] == day
+        for row in comparisons[key]:
+            if row["issue"] != day:
+                raise ValueError(f"comparison issue mismatch: {key}")
             j = ["당한", "중한", "선한"].index(row["contract"])
             manual = list(map(int, row["ticks"].split()))
             if len(manual) != len(sections[j]):
