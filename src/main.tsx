@@ -51,6 +51,7 @@ import {
   type Dataset,
 } from "./data";
 import "./style.css";
+import { Guide } from "./Guide";
 import { BanFace } from "./BanFace";
 import { BanPanel } from "./BanPanel";
 import { Reader } from "./Reader";
@@ -1490,8 +1491,20 @@ function App({ data }: { data: Dataset }) {
         </a>
       </footer>
       <dialog
-        className={modal === "ban" ? "ban-dialog" : undefined}
-        aria-label={modal === "ban" ? "미두왕 반복창" : undefined}
+        className={
+          modal === "ban"
+            ? "ban-dialog"
+            : modal === "about"
+              ? "guide-dialog"
+              : undefined
+        }
+        aria-label={
+          modal === "ban"
+            ? "미두왕 반복창"
+            : modal === "about"
+              ? "자료 안내"
+              : undefined
+        }
         ref={dialog}
         onClose={() => setModal("")}
         onClick={(e) => {
@@ -1551,14 +1564,30 @@ function App({ data }: { data: Dataset }) {
             }}
           />
         ) : modal === "about" ? (
-          <div className="info">
+          <Guide
+            cutoff={cutoff}
+            example={data.first.find((q) => q.id === "CNTS-00120385458")}
+            visit={
+              replay
+                ? undefined
+                : (date) => {
+                    switchSeries(true, date);
+                    setModal("");
+                    switchTab(false);
+                    read("");
+                    window.scrollTo(0, 0);
+                  }
+            }
+          >
             <h3>무엇을 보여주나요?</h3>
             <p>
               신문에서 복원한 쌀 선물 가격입니다. 매일신보는 표의 거래일,
               조선신문은 발행일을 가로축에 씁니다. 조선신문의 朝取期米는 표의
               원래 시장명으로 표시하며 계약의 연속성을 가정하지 않습니다. 당시
               1원(圓)은 100전(錢)입니다. 당한·중한·선한은 원문 순서대로 가까운
-              월물부터 표시합니다. 실제 결제월은 아직 대조 중입니다.
+              월물부터 표시합니다. 각 날짜의 실제 결제월은 아직 대조 중입니다.
+              D·W·M·Y는 차트의 집계 주기이고, 만기는 개별 계약이 끝나는
+              시점입니다.
             </p>
             <p>
               매일신보의 라인과 점 차트는 월물별 장입가격입니다. 조선신문은
@@ -1610,7 +1639,7 @@ function App({ data }: { data: Dataset }) {
             >
               국립중앙도서관 대한민국 신문아카이브 · 공공누리 제1유형
             </a>
-          </div>
+          </Guide>
         ) : modal === "image" ? (
           <div className="full">
             <img

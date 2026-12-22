@@ -1,0 +1,206 @@
+.guide-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(690px, 94vw);
+  overflow: hidden;
+}
+.guide-dialog .modalhead {
+  flex: none;
+}
+.guide-pages {
+  display: flex;
+  padding: 0 20px;
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.guide-pages button {
+  color: var(--sub);
+  font-size: 13px;
+  padding: 13px 2px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.guide-pages button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--red);
+  font-weight: 700;
+}
+.guide-dialog .info {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.guide-dialog .info:focus-visible {
+  outline: 2px solid var(--edge);
+  outline-offset: -2px;
+}
+.guide-dialog h3 {
+  font: bold 19px/1.4 var(--headline);
+  margin-top: 24px;
+}
+.guide-dialog h3:first-child {
+  margin-top: 0;
+}
+.guide-dialog p {
+  color: #4d473f;
+}
+.guide-dialog b {
+  color: var(--ink);
+}
+.guide-dialog table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.guide-dialog th,
+.guide-dialog td {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 4px;
+  text-align: center;
+}
+.guide-dialog th {
+  color: var(--sub);
+}
+.month-example,
+.delivery-case {
+  margin: 16px 0;
+  padding: 15px 18px;
+  background: var(--wash);
+  border-block: 1px solid var(--edge);
+}
+.month-options {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.month-options strong {
+  margin-right: auto;
+}
+.month-options button {
+  color: var(--sub);
+}
+.month-options button[aria-pressed="true"],
+.guide-jump {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.guide-jump:hover:not(:disabled) {
+  background: #524b40;
+}
+.month-example mark {
+  display: block;
+  background: #a8322514;
+  color: var(--red);
+  font-weight: 700;
+  border-radius: 3px;
+}
+.month-example p {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.guide-dialog .guide-note {
+  font-size: 13px;
+  color: var(--sub);
+  padding-left: 12px;
+  border-left: 2px solid var(--edge);
+}
+.guide-dialog details {
+  margin: 14px 0;
+  font-size: 13px;
+}
+.guide-dialog summary {
+  cursor: pointer;
+  color: var(--red);
+  font-weight: 650;
+  padding-block: 4px;
+}
+.guide-dialog figure {
+  margin: 12px 0;
+}
+.guide-dialog .info img {
+  display: block;
+  max-width: 100%;
+  margin: 8px auto;
+}
+.delivery-case h4 {
+  margin: 0;
+  font-size: 16px;
+}
+.guide-jump {
+  font-size: 13px;
+  padding: 9px 12px;
+}
+.guide-refs {
+  padding-top: 14px;
+  margin-top: 22px;
+  border-top: 3px double var(--edge);
+}
+.guide-refs small {
+  display: block;
+  line-height: 1.6;
+  margin-top: 10px;
+}
+.guide-dialog .info a {
+  margin-top: 8px;
+  line-height: 1.55;
+}
+.guide-dialog .info svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+}
+.guide-dialog .contract-compare {
+  table-layout: fixed;
+  margin: 17px 0 20px;
+}
+.contract-compare th:first-child {
+  width: 16%;
+}
+.contract-compare thead {
+  background: var(--wash);
+  border-top: 1px solid var(--edge);
+}
+.guide-dialog .contract-compare td {
+  text-align: left;
+  vertical-align: top;
+  padding: 12px 10px;
+}
+.contract-compare td + td {
+  border-left: 1px solid var(--line);
+}
+@media (max-width: 520px) {
+  .guide-pages {
+    gap: 0;
+    padding: 0 6px;
+    justify-content: space-between;
+  }
+  .guide-pages button {
+    font-size: 12px;
+    padding: 11px 3px;
+    letter-spacing: -0.04em;
+  }
+  .guide-dialog .info {
+    padding: 15px 12px;
+  }
+  .month-example,
+  .delivery-case {
+    padding: 12px 8px;
+  }
+  .month-options,
+  .month-options button {
+    font-size: 12px;
+  }
+  .month-options button {
+    padding: 7px 4px;
+  }
+  .guide-dialog .contract-compare td {
+    padding: 9px 5px;
+  }
+  .contract-compare th:first-child {
+    width: 19%;
+  }
+}

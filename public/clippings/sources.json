@@ -138,5 +138,25 @@
       3083
     ],
     "imageSha": "1a08e9271babcf4ee2ed0c2ffa9503aa3b962aaa028b4e2e60895c70d45be952"
+  },
+  "CNTS-00094225332": {
+    "hash": "b37b65e257e33faa28dd7c2bab760256e629a0ad4a233f52fe514e701e5053f3",
+    "rect": [
+      2484,
+      5267,
+      3657,
+      5793
+    ],
+    "imageSha": "d4c6a55075210cb6729bb416b339ace3a7ec52f8bb855cc6887dafd5d008a64b"
+  },
+  "CNTS-00099266257": {
+    "hash": "845b8df7ffc06af5bac1a5474e6ee167966173ea593e4fe31b08c49d3b57c7c8",
+    "rect": [
+      5350,
+      5407,
+      5820,
+      6032
+    ],
+    "imageSha": "e863bf3475a741a1effa340d4f4bc948dbfd25549de9c3ff280e3ef905c8d4ac"
   }
 }

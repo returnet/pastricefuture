@@ -1,0 +1,349 @@
+import { useState, type ReactNode } from "react";
+import { ChartLine, ExternalLink } from "lucide-react";
+import { asset, original, price, type Quote } from "./data";
+import { magazine } from "./stories";
+import "./guide.css";
+
+const book = (page: number) =>
+  "https://www.isi.or.kr/data/b_data/인천학자료총서제13호원고.pdf#page=" + page;
+const pages = ["차트 읽기", "만기와 실물 인수", "현대 선물과 비교"] as const;
+type Example = {
+  example?: Quote;
+  visit?: (date: string) => void;
+  cutoff: string;
+};
+function Reference({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer">
+      {children} <ExternalLink aria-hidden="true" />
+    </a>
+  );
+}
+
+function MonthExample() {
+  const [follow, setFollow] = useState(true);
+  return (
+    <div className="month-example">
+      <div className="month-options" role="group" aria-label="월물 이동 예시">
+        <strong>시세표 예시</strong>
+        <button aria-pressed={follow} onClick={() => setFollow(true)}>
+          10월물 추적
+        </button>
+        <button aria-pressed={!follow} onClick={() => setFollow(false)}>
+          선한 열 추적
+        </button>
+      </div>
+      <table aria-label="세 달의 월물 교체 예시">
+        <thead>
+          <tr>
+            <th scope="col">거래 시점</th>
+            <th scope="col">당한</th>
+            <th scope="col">중한</th>
+            <th scope="col">선한</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[8, 9, 10].map((month) => (
+            <tr key={month}>
+              <th scope="row">{month}월</th>
+              {[0, 1, 2].map((offset) => (
+                <td key={offset}>
+                  {(follow ? month + offset === 10 : offset === 2) ? (
+                    <mark>{month + offset}월물</mark>
+                  ) : (
+                    month + offset + "월물"
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p aria-live="polite">
+        {follow
+          ? "10월물은 선한에서 중한을 거쳐 당한이 됩니다. 표에서 자리가 바뀌어도 계약의 결제월은 10월 그대로입니다."
+          : "선한만 따라가면 10월물에서 11월물, 12월물로 바뀝니다. 월 경계의 가격 차이에는 서로 다른 계약의 가격 차이도 섞입니다."}
+      </p>
+    </div>
+  );
+}
+
+function Contracts({ example, visit, cutoff }: Example) {
+  return (
+    <>
+      <h3>미두도 만기가 있었을까?</h3>
+      <p>
+        인천미두취인소 초기 정관은 쌀 정기거래의 기한을 3개월로 정하고
+        결제월별로 거래하도록 했습니다. 가장 가까운 월물의 마지막 장을{" "}
+        <b>당한납회(當限納會)</b>, 새로 거래를 시작한 월물이나 그 첫 시세를{" "}
+        <b>신보(新甫)</b>라고 불렀습니다.
+      </p>
+      <MonthExample />
+      <p>
+        예를 들어 10월물 매수를 11월물로 옮기려면 10월물을 팔아 정리하고
+        11월물을 새로 사야 합니다. 오늘날의 <b>롤오버</b>입니다. 1931년
+        『인취성쇠기』에도 매도자가 계약을 갈아타거나 손절한 사례가 나옵니다.
+      </p>
+      <p className="guide-note">
+        위 표는 월물 교체를 설명하는 예시입니다. 선한 열이 바뀐다고 내 계약이
+        자동으로 연장되는 것은 아닙니다. 차트는 월물이 바뀔 때의 가격 차이를
+        보정하지 않습니다.
+      </p>
+      {cutoff >= "1924-09-02" && (
+        <details>
+          <summary>1924년 9월, 새로 등장한 11월물</summary>
+          <p>
+            『매일신보』 9월 2일자 인천기미 시황에는 ‘新甫十一月限’이 보입니다.
+            9월 장에 새로 나온 계약이 11월물이라는 뜻입니다.
+          </p>
+          <img
+            loading="lazy"
+            src={asset("/clippings/CNTS-00094225332.webp")}
+            alt="매일신보 인천기미 기사 중 신보 십일월한이 적힌 대목"
+          />
+          <Reference href={original("CNTS-00094225332")}>
+            매일신보 1924.09.02 · 2면 11단
+          </Reference>
+        </details>
+      )}
+      <h3>쌀을 사기로 했다면 실제로 받았을까?</h3>
+      <p>
+        <b>만기 전에 정리할 때</b>는 같은 월물을 같은 수량만큼 반대로 거래해
+        차액을 정산할 수 있었습니다. 매수자는 되팔고, 매도자는 되삽니다.
+      </p>
+      <p>
+        <b>실물로 결제할 때</b>는 수도(受渡), 곧 인수도 절차를 밟았습니다. 초기
+        정관 제100조에 따르면 매도자는 인도할 쌀의 종류와 보관 장소를 신고하고
+        매수자는 증거금 등을 뺀 잔금을 냈습니다. 취인소는 양쪽이 입회한 가운데
+        현품을 검사해 넘긴 뒤 매도자에게 대금을 지급했습니다.
+      </p>
+      <p>
+        <b>마지막 거래일과 인도일은 구별됩니다.</b> 초기 정관 제83조는 해당
+        월물의 거래를 약정 기일 전날 본장에서 마치도록 했습니다.
+        『인취성쇠기』는 결제월 말일에 대금을 내고 다음 달 1일부터 쌀을 넘기던
+        옛 방식과 1931년 당시의 미권(米券) 인수도를 구분합니다. 미권은 쌀을
+        인수할 권리를 나타내는 증서입니다.
+      </p>
+      {cutoff >= "1928-11-30" && (
+        <section className="delivery-case">
+          <h4>1928년 11월 29일 · 인천의 당한납회</h4>
+          <p>
+            『조선신문』은 11월 30일자에 전날 오전장으로 당한 거래를 마쳤다고
+            보도했습니다. 인수도 물량은 <b>1,900석</b>, 가격은 <b>24원 80전</b>
+            이었습니다. 이 물량은 하루 전체 거래량과 구별됩니다.
+          </p>
+          {example && (
+            <p>
+              같은 날 『경성일보』 시세표의 <b>선한 제1절</b>은 차트에서{" "}
+              <b>{price(example.ticks[2])}원</b>으로 판독했습니다. 월물과 가격을
+              정한 시점이 달라 두 가격을 빼서 하루 손익을 계산할 수 없습니다.
+            </p>
+          )}
+          <details>
+            <summary>
+              당한 인수도 기사{example ? "와 선한 가격표" : ""} 펼치기
+            </summary>
+            <figure>
+              <img
+                loading="lazy"
+                src={asset("/clippings/CNTS-00099266257.webp")}
+                alt="인천기미 당한수도고 기사에 적힌 1,900석과 24원 80전"
+              />
+              <figcaption>
+                <Reference href={original("CNTS-00099266257")}>
+                  조선신문 1928.11.30 · 4면 9단
+                </Reference>
+              </figcaption>
+            </figure>
+            {example && (
+              <figure>
+                <img
+                  loading="lazy"
+                  src={asset("/" + example.image)}
+                  alt="11월 29일 인천기미 전장 가격표의 선한 제1절"
+                />
+                <figcaption>
+                  <Reference href={original(example.id)}>
+                    경성일보 1928.11.30 · 4면 7단
+                  </Reference>
+                </figcaption>
+              </figure>
+            )}
+            <small>지면 제공 · 국립중앙도서관 대한민국 신문아카이브</small>
+          </details>
+          {example && visit && (
+            <button className="guide-jump" onClick={() => visit(example.date)}>
+              <ChartLine />
+              11월 29일 선한 시세 보기
+            </button>
+          )}
+        </section>
+      )}
+      <p className="guide-note">
+        1931년 조선취인소령 제35조는 인수도와 결제, 그 연기를 거래소 업무규정에
+        따르도록 했습니다. 시기별 규정이 달라 차트 전체에 같은 만기일을 적용하지
+        않았습니다.
+      </p>
+      <div className="guide-refs">
+        <strong>당시 기록과 규정</strong>
+        <Reference href={magazine}>
+          별건곤 1928년 8월호 · 미두취인소의 비밀내막
+        </Reference>
+        <Reference href={book(425)}>
+          인천미두취인소 초기 정관 · 제83조, 제92~96조, 제100조
+        </Reference>
+        <Reference href={book(88)}>
+          인취성쇠기 제16·17회 · 갈아타기, 납회와 미권
+        </Reference>
+        <Reference href={book(174)}>
+          인취성쇠기 제37회 · 1929년 인천의 인도미 검사
+        </Reference>
+        <Reference href={book(443)}>
+          조선취인소령 제35·36조 · 결제와 연기
+        </Reference>
+        <small>
+          정관과 연재 기사는 김명수 편역 『인취성쇠기』(인천학연구원, 2015)에
+          수록된 자료입니다.
+        </small>
+      </div>
+    </>
+  );
+}
+
+function Comparison() {
+  return (
+    <>
+      <h3>인천 미두와 오늘날의 선물</h3>
+      <p>
+        두 시장 모두 미래에 주고받을 상품의 가격을 미리 정하고, 증거금을 맡기며,
+        만기 전에 반대매매로 거래를 끝낼 수 있습니다. 가격 변동에 대비할 수도
+        있고 시세 차익을 노릴 수도 있습니다.
+      </p>
+      <table
+        className="contract-compare"
+        aria-label="인천 미두와 현대 선물 비교"
+      >
+        <thead>
+          <tr>
+            <th scope="col">항목</th>
+            <th scope="col">인천 미두</th>
+            <th scope="col">현대 선물의 예</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">계약 단위</th>
+            <td>
+              초기 정관은 쌀·콩 한 계약을 50석으로 정하고 1석당 값을 불렀습니다.
+            </td>
+            <td>
+              시카고상품거래소(CBOT)의 벼 선물은 장립종 벼 20만 파운드가 한
+              계약의 기준입니다.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">월물과 만기</th>
+            <td>
+              초기 정관은 3개월 기한을 정하고 결제월별로 거래하도록 했습니다.
+            </td>
+            <td>
+              CBOT 벼 선물은 홀수 달이 결제월입니다. 그달 15일 직전 영업일에
+              거래가 끝납니다.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">주문과 증거금</th>
+            <td>
+              중매점을 통해 장내에서 거래했습니다. 처음 내는 증거금과 시세
+              변동에 따른 추가 증거금이 있었습니다.
+            </td>
+            <td>
+              CME 청산소가 매도자와 매수자 사이에서 양쪽의 거래 상대가 됩니다.
+              정산에 따라 증거금이 부족하면 추가 납입이 필요할 수 있습니다.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">최종 결제</th>
+            <td>
+              쌀의 품질을 검사하고 실물을 넘겼으며, 미권을 주고받은 기록도
+              있습니다.
+            </td>
+            <td>
+              CBOT 벼 선물은 지정 창고가 발행한 출하증서로 인도합니다.
+              한국거래소 코스피200 선물은 현금으로 결제합니다.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h3>차액만 주고받으면 모두 현금결제일까?</h3>
+      <p>
+        쌀을 인수할 수 있는 계약도 <b>만기 전에 반대매매</b>하면 차액만
+        남습니다. 반면 코스피200 선물은 만기까지 보유해도 지수 자체를 주고받지
+        않고 <b>최종 결제금액을 현금</b>으로 정산합니다.
+      </p>
+      <p className="guide-note">
+        인천의 수치는 1899년 6월을 영업 기산일로 적은 초기 정관의 예입니다. 차트
+        전 기간에 50석을 일괄 적용해 거래 건수나 손익을 계산할 수 없습니다.
+      </p>
+      <div className="guide-refs">
+        <strong>비교 근거</strong>
+        <Reference href={book(426)}>
+          인천미두취인소 정관 · 제92~96조와 제100조
+        </Reference>
+        <Reference href={magazine}>별건곤 · 중매점과 증거금</Reference>
+        <Reference href="https://www.cmegroup.com/rulebook/CBOT/II/17/17.pdf">
+          CBOT 규정 제17장 · 벼 선물의 만기와 출하증서
+        </Reference>
+        <Reference href="https://www.cmegroup.com/education/courses/introduction-to-futures/understanding-futures-expiration-contract-roll">
+          CME · 반대매매와 롤오버
+        </Reference>
+        <Reference href="https://www.cmegroup.com/education/courses/clearing/what-is-clearing">
+          CME · 청산소의 역할
+        </Reference>
+        <Reference href="https://www.cmegroup.com/education/courses/introduction-to-futures/margin-know-what-is-needed">
+          CME · 증거금과 추가 납입
+        </Reference>
+        <Reference href="https://www.krx.co.kr/contents/OPN/01/01040201/OPN01040201.jsp">
+          한국거래소 · 코스피200 선물
+        </Reference>
+      </div>
+    </>
+  );
+}
+
+export function Guide({
+  children,
+  ...props
+}: Example & { children: ReactNode }) {
+  const [page, select] = useState(0);
+  return (
+    <>
+      <div className="guide-pages" role="group" aria-label="안내 항목">
+        {pages.map((item, i) => (
+          <button
+            key={item}
+            aria-pressed={page === i}
+            onClick={() => select(i)}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+      <div
+        className="info"
+        key={page}
+        tabIndex={0}
+        role="region"
+        aria-label={pages[page]}
+      >
+        {page === 0 ? (
+          children
+        ) : page === 1 ? (
+          <Contracts {...props} />
+        ) : (
+          <Comparison />
+        )}
+      </div>
+    </>
+  );
+}
