@@ -2,6 +2,7 @@ import { Comparison, TurnoverEvidence } from "./Comparison";
 import { isIssue, type Feed } from "./merged";
 import { SourceCredit } from "./SourceCredit";
 import { PlateImage } from "./PlateImage";
+import paperUrl from "../output/pdf/incheon-midu.pdf?url";
 import {
   aggregate,
   start,
@@ -30,6 +31,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  FileText,
   Download,
   Expand,
   CalendarDays,
@@ -80,6 +82,13 @@ import { BanPanel } from "./BanPanel";
 import { IndependencePanel, Taegeuk } from "./Independence";
 import { Reader } from "./Reader";
 import { stories, storyFor } from "./stories";
+
+// Browsers block opening a data URL in a new tab. The single-file edition
+// carries the PDF inline, so give it a document-scoped blob URL.
+const embeddedPaper = document.getElementById("asset:/incheon-midu.pdf");
+const paperHref = embeddedPaper
+  ? URL.createObjectURL(await (await fetch(embeddedPaper.textContent!)).blob())
+  : paperUrl;
 
 const chartModes = [
   ["line", "라인 차트", ChartLine],
@@ -786,6 +795,16 @@ function App({ data }: { data: Dataset }) {
               <span>CSV 저장</span>
             </button>
           )}
+          <a
+            className="paper-link"
+            href={paperHref}
+            target="_blank"
+            rel="noopener"
+            aria-label="논문 PDF 열기 (새 탭)"
+            title="논문 PDF 열기 (새 탭)"
+          >
+            <FileText aria-hidden="true" />
+          </a>
         </div>
       </header>
       {reading ? (

@@ -26,6 +26,7 @@ const { files, largest } = siteFiles();
 if (files.length > fileLimit) throw Error("Pages dashboard file limit");
 
 const mime = {
+  pdf: "application/pdf",
   webp: "image/webp",
   svg: "image/svg+xml",
   json: "application/json",
@@ -95,7 +96,8 @@ try {
     writeFileSync(fd, parts[0]);
     for (const name of files) {
       if (!mime[name.split(".").at(-1)]) continue;
-      writeAsset(fd, name, read(name));
+      const key = name.endsWith(".pdf") ? "incheon-midu.pdf" : name;
+      writeAsset(fd, key, read(name));
     }
     const tail = verifyPacks(parts[1], release, refs, (name, bytes) => {
       if (!images.delete(name)) throw Error("Duplicate plate: " + name);

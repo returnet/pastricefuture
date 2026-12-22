@@ -1,5 +1,30 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import type { Page } from "@playwright/test";
+
+async function checkPaper(page: Page) {
+  const link = page.getByRole("link", { name: "논문 PDF 열기 (새 탭)" });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("target", "_blank");
+  const digest = await link.evaluate(async (el: HTMLAnchorElement) => {
+    const response = await fetch(el.href);
+    const bytes = await response.arrayBuffer();
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    return [
+      response.headers.get("content-type")?.split(";")[0],
+      Array.from(new Uint8Array(hash), (v) =>
+        v.toString(16).padStart(2, "0"),
+      ).join(""),
+    ];
+  });
+  expect(digest).toEqual([
+    "application/pdf",
+    createHash("sha256")
+      .update(readFileSync("output/pdf/incheon-midu.pdf"))
+      .digest("hex"),
+  ]);
+}
 test.use({ channel: "chrome" });
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => {
@@ -7,6 +32,12 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto("http://127.0.0.1:4173/#1919-12-26");
   await expect(page.locator("h1")).toHaveText("인천 미두");
+});
+test("상단 오른쪽 논문 링크와 PDF 원본", async ({ page }) => {
+  await checkPaper(page);
+  const popup = page.waitForEvent("popup");
+  await page.locator("header .actions > a:last-child").click();
+  await expect(await popup).toHaveURL(/\.pdf$/);
 });
 test("가격점, 5절 캔들 및 저장", async ({ page }) => {
   const click = (name: string) =>
@@ -82,6 +113,7 @@ test("단일 HTML 오프라인 실행", async ({ page, context }) => {
   const { pathToFileURL } = await import("node:url");
   await context.setOffline(true);
   await page.goto(pathToFileURL("artifacts/midu.html").href);
+  await checkPaper(page);
   await page.getByRole("button", { name: "D · 일봉" }).click();
   await expect(page.locator("h1")).toHaveText("인천 미두");
   await page.getByRole("button", { name: "캔들 차트" }).click();

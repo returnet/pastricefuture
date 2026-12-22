@@ -186,6 +186,22 @@ nav button:hover,
   font-size: 13px;
   color: #504b43;
 }
+.paper-link {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 5px;
+  color: var(--sub);
+}
+.paper-link:hover {
+  background: var(--pressed);
+  color: var(--ink);
+}
+.paper-link svg {
+  width: 17px;
+  height: 17px;
+}
 .actions .dark {
   background: var(--ink);
   color: white;
