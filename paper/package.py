@@ -17,7 +17,7 @@ root = p.parent
 dst = root / "output/pdf/incheon-midu-replication.zip"
 snapshot = read()
 assert f'version: "{VERSION}"' in (root / "CITATION.cff").read_text(), (
-    "Update CITATION.cff to match the paper dataset"
+    "Update CITATION.cff to match the dataset version"
 )
 with (p / "codebook.csv").open(encoding="utf-8-sig") as f:
     codebook = list(csv.DictReader(f))

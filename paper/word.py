@@ -20,7 +20,7 @@ root = Path(__file__).resolve().parents[1]
 out = root / "output/pdf"
 tree = html.fromstring((out / "incheon-midu.html").read_text())
 d = Document()
-d.core_properties.author = "Astra6.3, KM Ryu"
+d.core_properties.author = "KM Ryu"
 d.core_properties.title = tree.xpath("//title")[0].text
 d.core_properties.subject = "1918~1939년 인천 미두 시세록의 구축과 검증"
 d.core_properties.comments = ""
@@ -77,7 +77,7 @@ sec.header_distance = Mm(10)
 sec.footer_distance = Mm(9)
 p = sec.header.paragraphs[0]
 p.alignment = Align.CENTER
-font(p.add_run("근대 고신문 시세표의 정량화와 시계열 시각화     Astra6.3, KM Ryu"), 8.5)
+font(p.add_run("근대 고신문 시세표의 정량화와 시계열 시각화     KM Ryu"), 8.5)
 p = sec.footer.paragraphs[0]
 p.alignment = Align.CENTER
 p._p.append(el("fldSimple", instr="PAGE"))

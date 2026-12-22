@@ -28,9 +28,9 @@ Open a GitHub issue using **지면 판독 제보 / Source reading**. Include the
 | 변경 범위 / Change | 확인 방법 / Local check |
 | --- | --- |
 | Python | Python 3.12 · `python -m pip install -r requirements.txt` · `python -m pytest -q` |
-| 논문 집계 / Paper | `python3 paper/package.py` |
+| 개발기록 집계 / Development notes | `python3 paper/package.py` |
 | 차트 / Chart | Node.js 26 + Chrome · `npm ci` · `npm run package` · `npm run test:e2e` |
 
-PR에는 실행한 검사와 확인하지 못한 부분을 적습니다. 논문 수치는 분석 당시의 자료판으로 검산합니다. 새 자료판에서 결과가 달라지면 변경 이유를 먼저 설명해 주세요.
+PR에는 실행한 검사와 확인하지 못한 부분을 적습니다. 개발기록 수치는 분석 당시의 자료판으로 검산합니다. 새 자료판에서 결과가 달라지면 변경 이유를 먼저 설명해 주세요.
 
 In your pull request, list the checks you ran and any limitations. Explain changes to the frozen research results before updating the expected values.

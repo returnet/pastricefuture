@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 async function checkPaper(page: Page) {
-  const link = page.getByRole("link", { name: "논문 PDF 열기 (새 탭)" });
+  const link = page.getByRole("link", { name: "개발기록 PDF 열기 (새 탭)" });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("target", "_blank");
   const digest = await link.evaluate(async (el: HTMLAnchorElement) => {
@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("http://127.0.0.1:4173/#1919-12-26");
   await expect(page.locator("h1")).toHaveText("인천 미두");
 });
-test("상단 오른쪽 논문 링크와 PDF 원본", async ({ page }) => {
+test("상단 오른쪽 개발기록 링크와 PDF 원본", async ({ page }) => {
   await checkPaper(page);
   const popup = page.waitForEvent("popup");
   await page.locator("header .actions > a:last-child").click();

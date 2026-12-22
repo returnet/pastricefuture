@@ -1,47 +1,20 @@
 # 인천 미두 시세 복원
 
-**[인천 미두 시세록 바로가기 ↗](https://www.afire.work/research/pastricefuture/)**
+**인천 미두 시세록**은 옛 신문에 실린 쌀 선물 시세를 모아 차트로 만든 개인 연구 프로젝트다. 1918년부터 1939년까지 매일신보·조선신문·경성일보에 실린 인천 미두시장의 오전장 시세표에서 가격과 거래량을 옮겼다.
+
+차트에서 날짜를 고르면 그날의 시세와 신문 지면을 나란히 볼 수 있다. 이 저장소에는 신문에서 옮긴 자료와 판독 프로그램, 웹 차트 소스 코드, 집계 결과를 다시 계산하는 스크립트가 들어 있다.
+
+**[인천 미두 시세록 바로가기 ↗](https://www.afire.work/research/pastricefuture/)** · [English](README.en.md) · [수록 자료](#수록-자료와-저장소-구성) · [로컬 실행](#정적-앱-빌드) · [판독 제보](CONTRIBUTING.md) · [![Verify](https://github.com/returnet/pastricefuture/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/returnet/pastricefuture/actions/workflows/verify.yml)
 
 [![1928년 5월 인천 미두 통합 시세와 경성일보에 실린 시세표](docs/incheon-midu.png)](https://www.afire.work/research/pastricefuture/#1928-05-31-merged-bars)
 
-[English · Incheon rice futures, 1918–1939](README.en.md) · [논문 PDF](output/pdf/incheon-midu.pdf) · [재현 절차](paper/README.md) · [검증 참여](CONTRIBUTING.md)
+## 시세록 둘러보기
 
-매일신보·조선신문·경성일보에 실린 시세표를 바탕으로 1918~1939년 인천 미두시장의 전장(오전장) 시세를 복원했다. 차트에서 날짜를 고르면 그날의 쌀 선물 가격과 신문 지면을 나란히 볼 수 있다.
+[1928년 5월 31일](https://www.afire.work/research/pastricefuture/#1928-05-31-merged-bars)을 열면 위 화면이 나온다. 오른쪽 ‘사료 대조’에서 ‘두 지면 대조’를 펼치면 경성일보와 조선신문에 실린 가격을 비교하고 통합 차트에 어느 쪽 값을 썼는지 확인할 수 있다.
 
-[논문](paper/manuscript.md)에 쓴 자료는 신문 세 종의 시세표 6,755건에서 읽은 가격 60,143개다. 같은 날의 기록을 대조해 관측치 5,022건으로 정리했다. 거래일을 알 수 없을 때는 신문 발행일을 썼다. 오전장 시세가 일부만 남은 날도 있다. [수집 범위와 한계](docs/collection-results.md) · [자료 목록](public/data/manifest.json)
-
-## 두 신문에서 같은 숫자를 잘못 읽은 사례
-
-1927년 1월 22일자 조선신문과 경성일보에서 선한(결제월이 가장 먼 계약)의 제1절 가격을 둘 다 31원 32전으로 읽었다. 두 표의 맨 아래에서 先限 바로 왼쪽을 세로로 읽어 보면 마지막 글자는 한 획뿐이다. 마지막 一을 二로 잘못 옮긴 것이다. 두 기록을 모두 **31원 31전**으로 바로잡았다.
-
-| [조선신문 · 표본 120](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099083192) | [경성일보 · 표본 147](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00119923311) |
-| --- | --- |
-| ![조선신문의 선한 제1절 三一·三一](public/evidence/CNTS-00099083192.webp) | ![경성일보의 선한 제1절과 이웃한 절별 가격](public/evidence/CNTS-00119923311.webp) |
-
-이미지 출처: 국립중앙도서관 · [초판과 가림 재판독 비교](paper/results/audit.csv) · [정정 근거](paper/adjudication.csv)
-
-## 다음 연구와 참여 방법
-
-시세표에는 첫 가격에만 원 단위를 쓰고 그다음부터는 전 단위만 적은 곳이 있다. 이때 원 단위를 잘못 읽으면 뒤의 가격도 같은 만큼 틀린다. [정정 기록](records/price-recheck.csv)에는 이런 경우에 어느 절까지 값을 고쳤는지 남겼다.
-
-기존 판독값을 가린 채 같은 지면을 여러 차례 다시 읽는 데는 대규모 언어 모델(LLM)의 연산 자원이 많이 든다. 다음 검수에서는 숫자를 자주 혼동하는 지면 양식부터 대조하고, 값을 고친 뒤에는 통합 시세와 논문 집계표를 다시 검산할 계획이다.
-
-아직 독립 검수를 마치지 못했다. 원문과 다르게 옮긴 숫자나 흐려서 읽기 어려운 칸을 발견했다면 [판독 제보 방법](CONTRIBUTING.md)을 참고해 주시기 바란다. 인천과 오사카의 시세를 비교하려면 어떤 조건을 맞춰야 하는지도 [후속 연구 계획](ROADMAP.md)에 정리했다.
-
-## 차트와 연구 자료 이용법
-
-- 웹 차트에서 기간과 계열을 고르면 CSV 파일을 내려받을 수 있다. 각 항목의 뜻은 [화면과 CSV 대조](#화면과-csv-대조)에 정리했다. 로컬에서 실행하려면 [정적 앱 빌드](#정적-앱-빌드)를 참고한다. 저장소에 지면 이미지가 많아 최신 파일만 받을 때는 `git clone --depth 1 <저장소 URL>`을 권장한다.
-- 오프라인에서는 `npm run package`로 만든 `artifacts/midu.html`을 연다. 시세와 지면 이미지, 검색 기능, WASM을 한 파일에 담았다.
-- 논문 수치를 검산하려면 저장소 루트에서 Python 3.12로 `python3 paper/package.py`를 실행한다. 부록과 집계 결과를 검증하고 `output/pdf/incheon-midu-replication.zip`을 만든다. 표준 라이브러리만 사용한다.
-- 전체 지면 검색과 수집용 CSV에는 원본 지면과 SQLite DB가 필요하다. [수집 환경](docs/collection-results.md)에서 `python -m pipeline.archive`를 실행하면 `artifacts/archive.html`과 `artifacts/midu-data.zip`이 생성된다. 원본과 DB는 저장소에 포함하지 않는다.
-
-## 인용과 재사용
-
-Astra6.3·KM Ryu (2026). 「근대 고신문 시세표의 정량화와 시계열 시각화 — 1918~1939년 인천 미두 시세록의 구축과 검증」. [논문](https://www.afire.work/research/pastricefuture/incheon-midu.pdf) · [인용 정보](CITATION.cff)
-
-논문 제1저자로 표기한 Astra6.3은 판독·집계·문헌 검색·초안 작성에 사용한 생성형 AI다.
-
-데이터를 인용할 때는 Afirework, [인천 미두 시세록](https://www.afire.work/research/pastricefuture/)과 사용한 자료판 ID를 함께 적는다. 논문 분석 자료판은 `75b1e30b0bca8518`이다. [과거 원고의 검토 기록](paper/reviews/README.md)은 AI 모의 심사와 자체 검산 자료다.
+- **시세와 거래량**은 일·주·월·연 단위로 볼 수 있다. ‘월물 비교’를 선택하면 결제월에 따른 가격 차이가 보인다.
+- **기사 색인**에서 당시의 시장 소식과 경제 기사를 찾을 수 있다. 가격 기록이 없는 날의 기사도 검색할 수 있다.
+- **CSV 저장**을 누르면 선택한 기간과 계열의 자료를 내려받는다. 파일에 담기는 항목은 [화면과 CSV 대조](#화면과-csv-대조)에 정리했다.
 
 <details>
 <summary>차트 사용법 · 미두 읽기 · CSV 대조</summary>
@@ -99,27 +72,63 @@ Astra6.3·KM Ryu (2026). 「근대 고신문 시세표의 정량화와 시계열
 
 </details>
 
+## 수록 자료와 저장소 구성
+
+세 신문의 기록 6,755건에서 가격 60,143개를 읽고 같은 날의 기록을 대조해 관측치 5,022건으로 정리했다. 거래일을 알 수 없는 기록에는 신문 발행일을 썼다. 오전장 시세가 일부만 남은 날도 있다. [수집 범위와 한계](docs/collection-results.md) · [개발기록 원문](paper/manuscript.md)
+
+| 경로 | 내용 |
+| --- | --- |
+| [pipeline/](pipeline/) | 신문 수집, 시세표 판독, 신문별 기록 대조와 통합 |
+| [records/](records/) | 전사표와 판독값을 고친 기록 |
+| [public/data/](public/data/manifest.json) · [public/evidence/](public/evidence/) | 차트가 읽는 자료 목록과 가격의 근거가 된 지면 발췌 |
+| [src/](src/) | 시세 차트, 기사 검색, 원문 대조 화면 |
+| [paper/](paper/README.md) | 개발기록, 분석 코드, 검산용 표와 그림 |
+
+### 다른 신문의 시세표를 읽으려면
+
+[regions.py](pipeline/regions.py)는 지면에서 표를 찾고, [glyphs.py](pipeline/glyphs.py)와 [reader.py](pipeline/reader.py)는 표 안의 숫자를 읽는다. [merge.py](pipeline/merge.py)는 두 신문의 거래일과 절별 가격을 대조한다.
+
+다른 신문에 적용할 때는 표의 위치와 열 간격부터 확인해야 한다. 예를 들어 `regions.templates()`는 매일신보 지면에서 잘라 낸 표본을 쓴다. 새 신문에서 같은 역할을 하는 표본을 고르고, 월물과 숫자가 놓이는 위치에 맞춰 판독 좌표를 조정한다. 원본 지면과 학습용 파일은 [수집 환경](docs/collection-results.md)에서 별도로 준비해야 한다.
+
 ## 정적 앱 빌드
 
-빌드에는 저장소에 있는 시세 자료와 지면 이미지를 쓴다. 원본 수집용 데이터베이스와 위키는 필요 없다.
+차트를 직접 실행할 때는 저장소에 있는 시세 자료와 지면 이미지만 있으면 된다. 원본 수집용 데이터베이스와 위키는 필요 없다. 지면 이미지가 많으므로 최신 버전만 받으려면 다음과 같이 실행한다.
 
 ```sh
+git clone --depth 1 https://github.com/returnet/pastricefuture.git
+cd pastricefuture
 npm ci
+npm run dev
+```
+
+Node 26과 Chrome에서 시험했다. 오프라인 차트와 배포판을 만들고 미리 보려면 다음 명령을 실행한다.
+
+```sh
 npm run package
 npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
-Node 26과 Chrome에서 시험했다. 패키징 후 `npm run test:e2e`로 브라우저를 검사한다. WASM을 다시 빌드할 때는 wasm32-unknown-unknown 대상이 있는 rustc로 `sh engine/build.sh`를 실행한다. 개발 서버는 `npm run dev`로 시작한다.
+`artifacts/midu.html`에는 시세와 지면 이미지, 검색 기능, WASM이 모두 들어 있어 인터넷 연결 없이 열 수 있다. 패키징 후 `npm run test:e2e`로 브라우저 동작을 검사한다. WASM을 다시 빌드할 때는 wasm32-unknown-unknown 대상이 있는 rustc로 `sh engine/build.sh`를 실행한다.
 
-### 자동 검증과 논문 배포
+<details>
+<summary>전체 지면 검색과 수집용 CSV</summary>
 
-[Verify](.github/workflows/verify.yml)는 main 푸시와 풀 리퀘스트에서 Python 테스트, 논문 부록 대조와 재현, 정적 앱 패키징과 Chrome 테스트를 실행한다. 원본 지면이 필요한 로컬 색인 테스트는 원본이 없는 환경에서 생략한다.
+전체 지면 검색과 수집용 CSV에는 원본 지면과 SQLite DB가 필요하다. [수집 환경](docs/collection-results.md)에서 `python -m pipeline.archive`를 실행하면 `artifacts/archive.html`과 `artifacts/midu-data.zip`이 생성된다. 원본과 DB는 저장소에 포함하지 않는다.
 
-GitHub Actions에서 Verify를 수동으로 실행하면 검증된 재현 ZIP과 논문 PDF가 `paper` 아티팩트에 담긴다. 릴리스에는 같은 커밋을 태그하고 아티팩트 안의 두 파일을 첨부한다. 워크플로는 릴리스를 게시하지 않는다.
+</details>
+
+<details>
+<summary>자동 검증과 배포 절차</summary>
+
+### 자동 검증과 자료 배포
+
+[Verify](.github/workflows/verify.yml)는 main 푸시와 풀 리퀘스트에서 Python 테스트, 부록 대조와 재현, 정적 앱 패키징과 Chrome 테스트를 실행한다. 원본 지면이 필요한 로컬 색인 테스트는 원본이 없는 환경에서 생략한다.
+
+GitHub Actions에서 Verify를 수동으로 실행하면 검증된 재현 ZIP과 개발기록 PDF가 `paper` 아티팩트에 담긴다. 릴리스에는 같은 커밋을 태그하고 아티팩트 안의 두 파일을 첨부한다. 워크플로는 릴리스를 게시하지 않는다.
 
 ### Cloudflare Pages 배포
 
-공개 주소는 [인천 미두 시세록](https://www.afire.work/research/pastricefuture/)이다. 논문은 [고정 주소](https://www.afire.work/research/pastricefuture/incheon-midu.pdf)로 공유한다. 이전 경로는 사이트의 리디렉션 규칙으로 유지한다.
+공개 주소는 [인천 미두 시세록](https://www.afire.work/research/pastricefuture/)이다. PDF는 [고정 주소](https://www.afire.work/research/pastricefuture/incheon-midu.pdf)로 공유한다. 이전 경로는 사이트의 리디렉션 규칙으로 유지한다.
 
 1. 이 저장소에서 `npm run package`와 `npm run test:e2e`를 실행한다. `vite build`만 실행하면 지면 묶음과 검색용 자료가 생성되지 않는다.
 2. www.afire.work 저장소의 변경 상태를 확인하고 `dist/` 내용만 `research/pastricefuture/` 아래에 동기화한다. 사이트 루트의 `_headers`가 캐시를 관리하므로 프로젝트의 `_headers`는 복사하지 않는다. 이전 버전에서 사라진 해시 파일은 해당 배포 폴더 안에서만 정리한다.
@@ -133,16 +142,57 @@ GitHub Actions에서 Verify를 수동으로 실행하면 검증된 재현 ZIP과
 - 원본 WebP와 JSON은 `public`에 보존한다. 배포판의 JSON에 있는 이미지 경로는 묶음 안에서 원본을 찾는 식별자이므로 개별 WebP 주소로 바로 열리지 않을 수 있다. 패키징 시 모든 지면을 원래 바이트로 복원하고 해시를 검증한다. 단일 HTML에는 이 개별 지면을 내장한다.
 - 시세의 날짜, 가격, 거래량, 결측 상태는 원본 JSON에서 읽는다. 이미지 묶음의 순서로 거래일을 계산하지 않는다. 빌드 시 완성된 색인으로 각 지면을 다시 꺼내 해당 기록의 원본 해시와 대조한다. 브라우저는 색인과 시세의 자료판이 다르면 불러오기를 중단한다. 지면의 해시가 해당 날짜에 기록된 값과 다르면 이미지를 표시하지 않는다.
 
-릴리스 `75b1e30b0bca8518` 기준 단독 배포판은 파일 7,262개를 996개로 줄였다. www.afire.work의 프로젝트 폴더는 995개다. 거래량 근거 4,691칸은 WebP 8개로 묶어 열람 시에만 해당 묶음을 불러온다. 가장 큰 파일은 상단 문서 아이콘으로 여는 [논문 PDF](output/pdf/incheon-midu.pdf)다. 웹에서는 링크를 열 때만 불러오며 오프라인 HTML에는 내장한다. 종전 릴리스의 로컬 Chrome 측정에서 초기 화면부터 1919년 12월의 18개 관측일을 거꾸로 열었을 때, 지면과 인물 이미지 요청은 19회에서 7회로 줄었고 이미지 본문은 양쪽 모두 2,597,152바이트였다. 이 측정에는 HTML과 스크립트가 포함되지 않는다.
+릴리스 `75b1e30b0bca8518` 기준 단독 배포판은 파일 7,262개를 996개로 줄였다. www.afire.work의 프로젝트 폴더는 995개다. 거래량 근거 4,691칸은 WebP 8개로 묶어 열람 시에만 해당 묶음을 불러온다. 가장 큰 파일은 상단 문서 아이콘으로 여는 [개발기록 PDF](output/pdf/incheon-midu.pdf)다. 웹에서는 링크를 열 때만 불러오며 오프라인 HTML에는 내장한다. 종전 릴리스의 로컬 Chrome 측정에서 초기 화면부터 1919년 12월의 18개 관측일을 거꾸로 열었을 때, 지면과 인물 이미지 요청은 19회에서 7회로 줄었고 이미지 본문은 양쪽 모두 2,597,152바이트였다. 이 측정에는 HTML과 스크립트가 포함되지 않는다.
+
+</details>
+
+## 집계 결과 확인하기
+
+[자료판 75b1e30b0bca8518](https://github.com/returnet/pastricefuture/releases/tag/75b1e30b0bca8518)에서 개발기록 PDF와 검산용 ZIP을 함께 받을 수 있다.
+
+[개발기록 PDF](output/pdf/incheon-midu.pdf)는 시세표를 읽고 대조한 과정을 개인적으로 정리한 글이다. 학술지의 동료 심사를 거치지 않았다. 글에 나오는 Astra6.3은 판독과 집계, 문헌 검색, 초안 작성에 사용한 생성형 AI다. [이전 검토 기록](paper/reviews/README.md)에는 AI 모의 심사와 자체 검산 결과가 들어 있다.
+
+[자료 목록](public/data/manifest.json)의 `releaseId`에서 현재 버전을 확인할 수 있다.
+
+저장소 루트에서 Python 3.12로 다음 명령을 실행한다. 표준 라이브러리만 사용한다.
+
+```sh
+python3 paper/package.py
+```
+
+부록을 원자료와 대조한 뒤 `output/pdf/incheon-midu-replication.zip`을 만든다. 이 파일을 임시 폴더에 풀어 집계표와 요약을 다시 계산하고 저장된 결과와 비교한다. [재현 절차](paper/README.md)
+
+검산은 이미 읽어 옮긴 가격에서 시작한다. 전사한 숫자 자체가 맞는지 확인하려면 신문 지면을 다시 읽어야 한다. [표본 판독표](paper/results/audit.csv)에는 처음 읽은 값과 그 값을 가리고 다시 읽은 값이 함께 남아 있다.
+
+<details>
+<summary>판독 사례 · 1927년 1월 22일자 두 신문의 시세표</summary>
+
+1927년 1월 22일자 조선신문과 경성일보에서 선한(결제월이 가장 먼 계약)의 제1절 가격을 둘 다 31원 32전으로 읽었다. 두 표의 맨 아래에서 先限 바로 왼쪽을 세로로 읽어 보면 마지막 글자는 한 획뿐이다. 마지막 一을 二로 잘못 옮긴 것이다. 두 기록을 모두 **31원 31전**으로 바로잡았다.
+
+| [조선신문 · 표본 120](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00099083192) | [경성일보 · 표본 147](https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00119923311) |
+| --- | --- |
+| ![조선신문의 선한 제1절 三一·三一](public/evidence/CNTS-00099083192.webp) | ![경성일보의 선한 제1절과 이웃한 절별 가격](public/evidence/CNTS-00119923311.webp) |
+
+이미지 출처: 국립중앙도서관 · [초판과 가림 재판독 비교](paper/results/audit.csv) · [정정 근거](paper/adjudication.csv)
+
+시세표에는 첫 가격에만 원 단위를 쓰고 그다음부터는 전 단위만 적은 곳이 있다. 이때 원 단위를 잘못 읽으면 뒤의 가격도 같은 만큼 틀린다. [정정 기록](records/price-recheck.csv)에는 이런 경우에 어느 절까지 값을 고쳤는지 남겼다.
+
+</details>
+
+## 다음 연구와 참여 방법
+
+숫자를 검토할 때는 기존 판독값을 가린 채 이미지도 읽을 수 있는 대규모 언어 모델(LLM)에 같은 지면을 여러 차례 보여 주고 결과를 대조한다. 이 과정에 연산 자원이 많이 든다. 다음 검수에서는 숫자를 자주 혼동하는 지면 양식부터 대조하고, 값을 고친 뒤에는 통합 시세와 집계표를 다시 검산할 계획이다.
+
+아직 다른 사람이 독립적으로 검수한 자료는 아니다. 원문과 다르게 옮긴 숫자나 읽기 어려운 칸은 [이슈로 제보할 수 있다](CONTRIBUTING.md). 인천과 오사카의 시세를 비교하려면 어떤 조건을 맞춰야 하는지도 [후속 연구 계획](ROADMAP.md)에 정리했다.
 
 ## 원본과 검토 자료
 
 [수집 결과와 재현 절차](docs/collection-results.md)와 [기사 선별 기록](docs/events.md)을 참고한다. 원본 지면은 크기가 커서 로컬에 보존하고, 배포판에는 가격 근거가 되는 부분만 넣는다. 위키의 초기 목록에서 출발한 [수집 계획](MIDU_COLLECTION_PLAN.md), [파이프라인](docs/pipeline.md), [차트](docs/chart.md), [규격](docs/data-contract.md), [첫 시제품 검증](docs/verification.md)은 초기 설계와 개발 이력이다.
 
-## 원자료 출처 및 라이선스
+## 자료 이용 조건
 
 - 직접 작성한 프로그램 소스와 빌드·검증 스크립트에는 [MIT 라이선스](LICENSE)를 적용한다. 외부 라이브러리는 각 라이선스를 따른다. [배포 고지](public/NOTICE.txt)
-- 직접 쓴 논문과 직접 구축한 연구 데이터(전사·정정·통합·집계)는 권리자가 허락할 수 있는 범위에서 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko)을 적용한다. 재사용할 때는 저자와 출처, 라이선스 링크를 적고 변경 사항을 표시한다. 지면 이미지, 기사 메타데이터, 인용문과 외부 자료는 이 허락에서 제외한다.
+- 이 프로젝트에서 작성한 개발기록과 연구 데이터(전사·정정·통합·집계)에는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko)을 적용한다. 재사용할 때는 [작성자 정보](CITATION.cff)와 [출처](https://www.afire.work/research/pastricefuture/), 라이선스 링크를 밝히고 수정한 부분을 표시한다. 신문 지면과 기사 메타데이터, 외부 자료는 각각의 이용 조건을 따른다.
 
 - [국립중앙도서관 대한민국 신문아카이브 기사 메타데이터](https://www.nl.go.kr/newspaper/dataset.do)에는 [공공누리 제1유형(출처 표시)](https://www.kogl.or.kr/info/license.do)이 적용된다.
 - 고신문 지면은 [도서관의 이용 안내](https://www.nl.go.kr/newspaper/introduce.do)에 따라 **이미지 출처: 국립중앙도서관**으로 표시한다.

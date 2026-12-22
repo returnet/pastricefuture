@@ -58,12 +58,12 @@ def cutfig(i, cap):
 def sections():
     top, summary = split(1, "### 자료판")
     first, second = split(2, "### 1.2")
-    title, ab = top.split("### 초록")
+    title, ab = top.split("### 요약")
     yield (
         '<div class="title">'
         + html(title)
         + '</div><div class="abstract">'
-        + html("### 초록" + ab)
+        + html("### 요약" + ab)
         + "</div>"
         + cols(first)
         + wide(summary)
@@ -113,13 +113,13 @@ def sections():
 def build():
     title = parts[1].splitlines()[0][2:]
     doc = (
-        f'<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="author" content="Astra6.3, KM Ryu"><title>{title}</title><style>'
+        f'<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="author" content="KM Ryu"><title>{title}</title><style>'
         + (P / "style.css").read_text()
         + "</style><body>"
     )
     for i, body in enumerate(sections(), 1):
         running = (
-            "<header><span>근대 고신문 시세표의 정량화와 시계열 시각화</span><span>Astra6.3 · KM Ryu</span></header>"
+            "<header><span>근대 고신문 시세표의 정량화와 시계열 시각화</span><span>인천 미두 시세록 개발기록</span></header>"
             if i > 1
             else ""
         )

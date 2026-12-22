@@ -7,7 +7,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
     rolldownOptions: {
       output: {
-        // Keep the paper citable across revisions, outside immutable assets.
+        // Keep the development notes at a stable URL across revisions, outside immutable assets.
         assetFileNames: ({ names }) =>
           names.includes("incheon-midu.pdf")
             ? "incheon-midu.pdf"

@@ -2,7 +2,7 @@
 
 **1918~1939년 인천 미두 시세록의 구축과 검증**
 
-Astra6.3 (제1저자, 생성형 AI), KM Ryu (제2저자)
+KM Ryu가 신문 시세표를 읽고 시세록을 만든 과정을 정리한 개발기록이다. 학술지 동료 심사를 거치지 않았다. 원고에 표기한 Astra6.3은 판독과 집계, 문헌 검색, 초안 작성에 사용한 생성형 AI다.
 
 ## 분석 고정판
 
@@ -16,7 +16,7 @@ python3 reproduce.py
 
 프로젝트 안에서는 `python3 paper/reproduce.py`로 실행한다. ZIP 안에선 `snapshot/`을 우선 사용하고 저장소에서는 `public/data/`의 자료판을 확인한다. ID·건수·해시가 달라지면 실행을 중단한다. `python -O`는 검증문을 생략하므로 사용하지 않는다. CSV는 UTF-8이다.
 
-## 논문과 부속 자료의 대응
+## 개발기록과 부속 자료의 대응
 
 부록 A는 사료의 관측 항목과 판독 기준을 설명한다. 실제 필드명은 `codebook.csv`에 있다. 부록 B의 추출 순서는 발행일(YYYY-MM-DD) 앞에 `midu-paper-v1|`를 붙인 UTF-8 문자열의 SHA-256 오름차순이다. 86일을 고른 다음 기사 식별자에도 같은 절차를 적용했다. 본문 표와 그림에 쓰인 대조표의 파일명은 아래 재집계 결과에 정리했다. 자료 구축에는 SQLite, 웹 시각화에는 TypeScript, React, Lightweight Charts와 WebAssembly를 사용했다.
 
@@ -29,7 +29,7 @@ python3 reproduce.py
 - 표본의 가림은 기존 정답 열을 보이지 않는 방식으로 수행했다. 지면 위치 탐색에 기존 좌표를 사용했다. 표본 41번은 자동 위치가 다른 열을 가리켜 시세표의 先限 제1절로 이동했다. 같은 날짜의 두 값은 독립 표본이 아니다.
 - 가격은 JSON 및 pairs.csv에서 원의 1/1,000, audit.csv에서 전, cases.csv·months.csv·changes.csv에서 원이다. 수량은 모두 석이다. 동일 발행일의 두 신문을 합계로 더하지 않는다.
 - `methods/`의 판독·날짜 대조 코드는 연구 시점의 구현 사본이다. 이 폴더의 개별 모듈은 프로젝트의 다른 모듈과 로컬 이미지 캐시를 전제로 하며, 배포판에서 통계를 재현하는 독립 진입점은 reproduce.py다.
-- 논문에 인용한 표와 그림의 근거는 manuscript.md, codebook.csv, results, sources.csv에 있다. `demo/`는 차트와 원지면의 관계를 보여 주는 부속 시연 이미지다. 논문 본문에는 흑백 분석 그림을 사용했다.
+- 개발기록에 실은 표와 그림의 근거는 manuscript.md, codebook.csv, results, sources.csv에 있다. `demo/`는 차트와 원지면의 관계를 보여 주는 부속 시연 이미지다. 개발기록 본문에는 흑백 분석 그림을 사용했다.
 
 ## 원지면 재대조
 
@@ -82,7 +82,7 @@ Markdown은 자료와 서술의 편집 원본이다. 인쇄판에서는 항목�
 
 ## 이용 조건
 
-직접 작성한 코드는 MIT(LICENSE), 논문과 직접 구축한 연구 데이터는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko)을 적용한다. 논문은 위 저자와 제목, 데이터는 Afirework의 [인천 미두 시세록](https://www.afire.work/research/pastricefuture/)과 자료판을 표시하고 라이선스 링크와 변경 사항을 밝힌다. 원자료와 외부 인용물은 제외한다.
+직접 작성한 코드는 MIT(LICENSE), 개발기록과 직접 구축한 연구 데이터는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko)을 적용한다. 재사용할 때는 작성자와 [출처](https://www.afire.work/research/pastricefuture/), 라이선스 링크를 밝히고 수정한 부분을 표시한다. 원자료와 외부 인용물은 제외한다.
 
 ## 원자료 이용 조건
 

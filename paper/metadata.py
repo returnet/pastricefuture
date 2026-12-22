@@ -15,7 +15,7 @@ title, subject = [
 writer.add_metadata(
     {
         "/Title": title,
-        "/Author": "Astra6.3, KM Ryu",
+        "/Author": "KM Ryu",
         "/Subject": subject,
         "/Keywords": "인천미두취인소, 쌀 선물시장, 디지털 인문학, 시계열 시각화, 고신문 아카이브",
     }
@@ -23,5 +23,5 @@ writer.add_metadata(
 tmp = pdf.with_suffix(".tmp")
 writer.write(tmp)
 reader = PdfReader(tmp)
-assert len(reader.pages) == 18 and reader.metadata.author == "Astra6.3, KM Ryu"
+assert len(reader.pages) == 18 and reader.metadata.author == "KM Ryu"
 tmp.replace(pdf)

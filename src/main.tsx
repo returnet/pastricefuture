@@ -802,8 +802,8 @@ function App({ data }: { data: Dataset }) {
             href={paperHref}
             target="_blank"
             rel="noopener"
-            aria-label="논문 PDF 열기 (새 탭)"
-            title="논문 PDF 열기 (새 탭)"
+            aria-label="개발기록 PDF 열기 (새 탭)"
+            title="개발기록 PDF 열기 (새 탭)"
           >
             <FileText aria-hidden="true" />
           </a>
