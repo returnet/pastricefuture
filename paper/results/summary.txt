@@ -1,7 +1,4 @@
 screened disagreements 810 Counter({'price': 101, 'volume': 44})
-common(display,issue) Counter({(False, True): 1245, (True, True): 41, (False, False): 12, (True, False): 1}) lag Counter({1: 1701, 2: 7})
-one-day lag comparable, same records 1689 1689
-date conflicts, same first 5 5
 common sections 11140 162
 volume where 10 identical [486, 317, 222]
 matching Counter({None: 3314, 'aligned': 1391, 'opening': 289, 'price': 23, 'date': 5}) Counter({None: 3409, 'both': 728, 'chosen': 468, 'conflict': 282, 'keijo': 126, 'reread': 9})
@@ -27,7 +24,6 @@ timeline 34 28 46
 contracts Counter({'listing': 182, 'expiry': 94}) Counter({'expiry': 110, 'listing': 45})
 events Counter({'market': 217, 'economy': 102, 'society': 73}) Counter({'trade': 4638, 'publication': 384})
 case % [['daily_last', '1919-03-05', '1919-03-17', 35.78, 31.76, -11.2353], ['daily_last', '1922-09-19', '1922-09-22', 23.28, 20.41, -12.3282], ['daily_last', '1922-09-22', '1922-09-25', 20.41, 20.64, 1.1269], ['first_median', '1929-10', '1930-10', 24.39, 13.44, -44.8954], ['match_median', '1929-10', '1930-10', 24.4, 13.55, -44.4672]]
-dates compared 1299 95.76597382602002
 audit denominator 172 169
 audit brackets Counter({'below1': 16, '10': 16, '1_to_under10': 10, 'over10': 2})
 article basis Counter({'headline': 382, 'article': 10})

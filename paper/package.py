@@ -15,14 +15,8 @@ from reproduce import SOURCE, read
 root = p.parent
 dst = root / "output/pdf/incheon-midu-replication.zip"
 snapshot = read()
-doc = (p / "manuscript.md").read_text()
-codebook = doc.split("### 표 A1")[1].split("> 자료")[0].strip().splitlines()[4:]
-with (p / "codebook.csv").open("w", encoding="utf-8-sig", newline="") as f:
-    w = csv.writer(f, lineterminator="\n")
-    w.writerow(["파일·필드", "형식", "정의"])
-    for s in codebook:
-        if s.startswith("|") and not s.startswith("|---"):
-            w.writerow([x.strip() for x in s.strip("|").split("|")])
+with (p / "codebook.csv").open(encoding="utf-8-sig") as f:
+    codebook = list(csv.DictReader(f))
 inputs = {}
 for name in (
     "README.md",

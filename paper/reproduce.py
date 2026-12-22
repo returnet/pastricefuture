@@ -4,7 +4,6 @@ import csv
 import hashlib
 import json
 from collections import Counter
-from datetime import date, timedelta
 from itertools import groupby
 from pathlib import Path
 from statistics import median
@@ -114,7 +113,6 @@ def main():
     assert by["CNTS-00109398542"]["volume"] == by["CNTS-00128722152"]["volume"] == 54500
     c = {pub(q): q for q in data["quotes"] if q.get("sessions")}
     k = {pub(q): q for q in data["first"]}
-    t = {q["date"]: q for q in data["first"]}
     merged = data["merged"]
     assert len({r["date"] for r in merged}) == len(merged)
     groups = [
@@ -139,40 +137,13 @@ def main():
         )
     write("years", "year n full partial point volume publication supplemented", years)
     pairs = [(c[d], k[d]) for d in sorted(c.keys() & k.keys())]
-    all_days = c.keys() & k.keys() & t.keys()
-    common = sorted(d for d in all_days if first(c[d]) and first(k[d]) and first(t[d]))
     write(
         "joins",
-        "link n comparable same",
+        "field n comparable same",
         [
-            ["display", *counts([(c[d], t[d]) for d in c.keys() & t.keys()], first)],
-            ["issue", *counts(pairs, first)],
-            ["common_display", *counts([(c[d], t[d]) for d in common], first)],
-            ["common_issue", *counts([(c[d], k[d]) for d in common], first)],
+            ["first_section", *counts(pairs, first)],
             ["volume", *counts(pairs, lambda r: r["volume"])],
         ],
-    )
-    cross = Counter(
-        (first(c[d]) == first(t[d]), first(c[d]) == first(k[d])) for d in common
-    )
-    lag = Counter(
-        (date.fromisoformat(pub(b)) - date.fromisoformat(b["date"])).days
-        for a, b in pairs
-    )
-    print("common(display,issue)", cross, "lag", lag)
-    # Check whether same-issue linkage differs from a one-calendar-day lag.
-    comparable = []
-    for a, b in pairs:
-        previous = (date.fromisoformat(pub(a)) - timedelta(days=1)).isoformat()
-        other = t.get(previous)
-        if other and all(first(r) is not None for r in (a, b, other)):
-            comparable.append(b["id"] == other["id"])
-    print("one-day lag comparable, same records", len(comparable), sum(comparable))
-    conflicts = [r for r in merged if r.get("match") == "date"]
-    print(
-        "date conflicts, same first",
-        len(conflicts),
-        sum(first(by[r["id"]]) == first(by[r["peer"]]) for r in conflicts),
     )
     comp = []
     for a, b in pairs:
@@ -196,6 +167,25 @@ def main():
         "pairs",
         "pub chosen keijo trade c_first k_first common_sections differences c_volume k_volume",
         comp,
+    )
+    overlap = []
+    for lo, hi in [(0, 0), (1, 1), (2, 4), (5, 9), (10, 10), (0, 10)]:
+        group = [r for r in comp if lo <= r[6] <= hi]
+        overlap.append(
+            [
+                lo,
+                hi,
+                len(group),
+                sum(r[6] for r in group),
+                sum(r[7] for r in group),
+                sum(r[7] > 0 for r in group) if hi else None,
+            ]
+        )
+    assert sum(r[2] for r in overlap[:-1]) == len(pairs)
+    write(
+        "section_overlap",
+        "min_common max_common pairs cells different_cells different_pairs",
+        overlap,
     )
     print("common sections", sum(r[6] for r in comp), sum(r[7] for r in comp))
     print(
@@ -393,22 +383,6 @@ def main():
         "coverage excluding opening",
         stats([q for q in merged if q.get("match") != "opening"]),
     )
-    write(
-        "date_control",
-        "date chosen_issue_id keijo_by_trade_id keijo_by_issue_id chosen_first k_trade_first k_issue_first",
-        [
-            [
-                dt,
-                c[dt]["id"],
-                t[dt]["id"],
-                k[dt]["id"],
-                first(c[dt]),
-                first(t[dt]),
-                first(k[dt]),
-            ]
-            for dt in common
-        ],
-    )
     families = []
     for q in raw:
         if q.get("reported"):
@@ -517,11 +491,6 @@ def main():
         comparisons.append([desc, a, b, start, end, round(100 * (end / start - 1), 4)])
     write("changes", "series from to start_won end_won percent", comparisons)
     print("case %", comparisons)
-    print(
-        "dates compared",
-        len(common),
-        100 * (cross[False, True] - cross[True, False]) / len(common),
-    )
     print("audit denominator", len(masked), len([r for r in audit if r[6] != "unread"]))
     print(
         "audit brackets",

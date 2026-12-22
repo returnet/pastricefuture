@@ -16,6 +16,10 @@ python3 reproduce.py
 
 프로젝트 안에서는 `python3 paper/reproduce.py`로 실행한다. ZIP 안에선 `snapshot/`을 우선 사용하고 저장소에서는 `public/data/`의 자료판을 확인한다. ID·건수·해시가 달라지면 실행을 중단한다. `python -O`는 검증문을 생략하므로 사용하지 않는다. CSV는 UTF-8이다.
 
+## 논문과 부속 자료의 대응
+
+부록 A는 사료의 관측 항목과 판독 기준을 설명한다. 실제 필드명은 `codebook.csv`에 있다. 부록 B의 추출 순서는 발행일(YYYY-MM-DD) 앞에 `midu-paper-v1|`를 붙인 UTF-8 문자열의 SHA-256 오름차순이다. 86일을 고른 다음 기사 식별자에도 같은 절차를 적용했다. 본문 표와 그림에 쓰인 대조표의 파일명은 아래 재집계 결과에 정리했다. 자료 구축에는 SQLite, 웹 시각화에는 TypeScript, React, Lightweight Charts와 WebAssembly를 사용했다.
+
 ## 근거·단위
 
 - `sources.csv`는 사례별 주요 원문 53건의 서지와 링크다. 신문사의 원제에는 옛한글·한자 이체자가 있다. 기사 ID가 같은 면의 다른 기사로 연결되는 경우 시세표 발췌와 좌표도 대조한다.
@@ -23,7 +27,7 @@ python3 reproduce.py
 - `snapshot/evidence/`에 수록한 172개 시세표 발췌는 연구 표본 86쌍의 근거다. 표본의 원문을 재확인할 때는 `results/audit.csv`의 crop과 url을 사용한다. 표본 밖의 원본 JPEG와 웹 전체의 이미지 묶음은 포함하지 않았다.
 - `reread.csv`는 시각 언어 모델의 재판독 전사이며 정답지가 아니다. 1번부터 172번까지 기사 ID를 섞은 순서다. first_jeon은 전, 공란은 판독 보류다. 재현 스크립트는 고정된 판독표를 읽고 일치율과 발행일 단위 부트스트랩을 계산한다. 난수 생성기는 Python random.Random(19391002), 반복 수는 20,000, 양 끝 경계는 오름차순 500·19,500번째다. 재판독은 사람에 의한 독립 검수가 아니다.
 - 표본의 가림은 기존 정답 열을 보이지 않는 방식으로 수행했다. 지면 위치 탐색에 기존 좌표를 사용했다. 표본 41번은 자동 위치가 다른 열을 가리켜 시세표의 先限 제1절로 이동했다. 같은 날짜의 두 값은 독립 표본이 아니다.
-- 가격은 JSON 및 date_control.csv·pairs.csv에서 원의 1/1,000, audit.csv에서 전, cases.csv·months.csv·changes.csv에서 원이다. 수량은 모두 석이다. 동일 발행일의 두 신문을 합계로 더하지 않는다.
+- 가격은 JSON 및 pairs.csv에서 원의 1/1,000, audit.csv에서 전, cases.csv·months.csv·changes.csv에서 원이다. 수량은 모두 석이다. 동일 발행일의 두 신문을 합계로 더하지 않는다.
 - `methods/`의 판독·날짜 대조 코드는 연구 시점의 구현 사본이다. 이 폴더의 개별 모듈은 프로젝트의 다른 모듈과 로컬 이미지 캐시를 전제로 하며, 배포판에서 통계를 재현하는 독립 진입점은 reproduce.py다.
 - 논문에 인용한 표와 그림의 근거는 manuscript.md, codebook.csv, results, sources.csv에 있다. `demo/`는 차트와 원지면의 관계를 보여 주는 부속 시연 이미지다. 논문 본문에는 흑백 분석 그림을 사용했다.
 
@@ -44,7 +48,7 @@ python3 reproduce.py
 | 결과 | 산출 내용 |
 |---|---|
 | coverage, years | 표 8, 8a와 그림 2. 연도별 관측 유형과 거래량 수록 건수 |
-| joins, date_control, pairs | 표 4·6. 기존 표시일 대 동일 발행일, 공통 날짜, 전체 1,708쌍 |
+| section_overlap, joins, pairs | 표 4·6. 두 신문의 공통 절 수, 가격 차이와 거래량 대조 |
 | audit | 표 9·9a. 표본의 원값·재판독·가림 ID·신문·출처 |
 | gains, transition, sensitivity | 표 11·11a·13. 보완에 따른 캔들 수 변화와 제1절 잠정 연결 민감도 |
 | months, cases, changes | 표 12와 그림 4~7. 월별 중앙값·사례 날짜별 가격·기간 변화율 |
