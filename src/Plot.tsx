@@ -196,13 +196,20 @@ export function Plot({
     });
     if (contracts.length) {
       const pins: ContractMarker[] = [];
+      const radius = contracts.some((r) => r.estimate) ? 42 : 19;
       for (const r of contracts) {
         const x = axis.timeToCoordinate(start(r.date, unit));
         if (x === null || x < 0 || x >= axis.width()) continue;
-        const center = Math.max(19, Math.min(axis.width() - 19, x));
+        const center = Math.max(radius, Math.min(axis.width() - radius, x));
         const prev = pins.at(-1);
-        if (prev && center - prev.center < 39) prev.items.push(r);
+        if (prev && center - prev.center < radius * 2 + 1) prev.items.push(r);
         else pins.push({ center, x, items: [r] });
+      }
+      // Keep a single tag near its stem even when another group needs more room.
+      for (const p of pins) {
+        if (p.items.length !== 1) continue;
+        const half = p.items[0].estimate ? 28 : 16;
+        p.center = Math.max(half, Math.min(axis.width() - half, p.x));
       }
       setContractPins(pins);
     }
@@ -275,17 +282,20 @@ export function Plot({
       },
     });
     chart.current = api;
-    // fitContent ends at the last non-whitespace item. Anchor the time scale
-    // separately when a publication outlives the prices, including October 1939.
-    if (dates.at(-1)! > rows.at(-1)!.date) {
-      const calendar = api.addSeries(LineSeries, {
-        priceScaleId: "calendar",
-        visible: false,
-        lastValueVisible: false,
-        priceLineVisible: false,
-      });
-      calendar.setData([{ time: dates.at(-1)!, value: 1 }]);
-    }
+    // A dated session can have no drawable price in the selected view.
+    // Keep both ends of the calendar visible without adding price observations.
+    const calendar = api.addSeries(LineSeries, {
+      priceScaleId: "calendar",
+      visible: false,
+      lastValueVisible: false,
+      priceLineVisible: false,
+    });
+    calendar.setData(
+      [...new Set([dates[0], dates.at(-1)!])].map((time) => ({
+        time,
+        value: 1,
+      })),
+    );
     const baseline = api.addSeries(HistogramSeries, {
       priceScaleId: "vol",
       lastValueVisible: false,
@@ -495,6 +505,7 @@ export function Plot({
       {!!contracts.length && (
         <div className="contract-row" role="group" aria-label="만기·전환 표식">
           {contractPins.map(({ x, center, items }) => {
+            const estimated = items.some((r) => r.estimate);
             const kind = items.every((r) => r.kind === items[0].kind)
               ? items[0].kind
               : "mixed";
@@ -508,18 +519,19 @@ export function Plot({
                 )}
                 <button
                   style={{ left: center }}
-                  className={kind}
+                  className={kind + (estimated ? " estimate-label" : "")}
                   title={title}
                   data-day={items[0].date}
                   aria-label={title}
                   aria-haspopup="dialog"
                   onClick={() => openContracts(items)}
                 >
+                  {items.length === 1 && estimated && "예상 "}
                   {items.length === 1
                     ? kind === "expiry"
                       ? "만기"
                       : "전환"
-                    : items.length + "건"}
+                    : items.length + "건" + (estimated ? "·예상 포함" : "")}
                 </button>
               </div>
             );

@@ -288,10 +288,16 @@ function App({ data }: { data: Dataset }) {
     );
   }
   const [contractsOn, setContractsOn] = useState(true);
+  const [showEstimates, setShowEstimates] = useState(true);
   const [contractSelection, chooseContracts] = useState<ContractDate[]>([]);
   const publishedContracts = useMemo(
-    () => data.contracts.filter((r) => r.proof.every((s) => s.pub <= cutoff)),
-    [data.contracts, cutoff],
+    () =>
+      data.contracts.filter((r) =>
+        r.estimate
+          ? showEstimates && !replay
+          : r.proof.every((s) => s.pub <= cutoff),
+      ),
+    [data.contracts, cutoff, replay, showEstimates],
   );
   const contractMarkers = useMemo(
     () => (contractsOn ? publishedContracts.filter((r) => inView(r.date)) : []),
@@ -1578,9 +1584,13 @@ function App({ data }: { data: Dataset }) {
         {modal === "contracts" ? (
           <ContractDates
             records={publishedContracts}
-            selected={contractSelection}
+            selected={contractSelection.filter((r) =>
+              publishedContracts.includes(r),
+            )}
             enabled={contractsOn}
             toggle={setContractsOn}
+            showEstimates={showEstimates}
+            toggleEstimates={replay ? undefined : setShowEstimates}
             visit={replay ? undefined : (date) => visitMonth(date, true)}
           />
         ) : modal === "ban" ? (

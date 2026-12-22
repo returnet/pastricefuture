@@ -41,6 +41,14 @@
 .contract-row .expiry {
   background: #f8edd7;
 }
+.contract-row .estimate-label,
+.contract-body .estimate-label {
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  box-shadow: none;
+  background: #f6f1e6;
+  padding: 2px 4px;
+}
 .contract-stem {
   position: absolute;
   top: 20px;
@@ -76,6 +84,9 @@
   align-items: center;
   margin-left: auto;
   cursor: pointer;
+}
+.contract-tools label + label {
+  margin-left: 0;
 }
 .contract-tools input {
   accent-color: var(--ink);

@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from pipeline.catalog import digest
+from pipeline.contract_estimates import estimate
 from pipeline.export import ticks
 
 
@@ -81,6 +82,11 @@ def audit(db, root):
                     counts[state] += 1
     if recovered:
         raise ValueError("unpublished restored observations")
+    expected = estimate(
+        data["contracts"], data["quotes"] + data["first"], data["news"], data["events"]
+    )
+    if data["estimates"] != expected:
+        raise ValueError("contract estimates differ from current sessions or exclusions")
     pages, size = db.execute("""select count(*),sum(bytes) from (
     select distinct hash,bytes from evidence join scans using(path) where verified=1)""").fetchone()
     print(

@@ -4,21 +4,26 @@ import { asset, original, pretty, type ContractDate } from "./data";
 import "./contracts.css";
 
 export const eventName = (r: ContractDate) =>
-  r.kind === "expiry"
+  (r.estimate ? "예상 " : "") +
+  (r.kind === "expiry"
     ? "만기 · 당한 납회"
-    : "월물 전환 · " + (r.month ? r.month + "월물 " : "") + "신보";
+    : "월물 전환 · " + (r.month ? r.month + "월물 " : "") + "신보");
 
 export function ContractDates({
   records,
   selected,
   enabled,
   toggle,
+  showEstimates,
+  toggleEstimates,
   visit,
 }: {
   records: ContractDate[];
   selected: ContractDate[];
   enabled: boolean;
   toggle: (enabled: boolean) => void;
+  showEstimates: boolean;
+  toggleEstimates?: (enabled: boolean) => void;
   visit?: (date: string) => void;
 }) {
   const [all, setAll] = useState(!selected.length);
@@ -28,8 +33,11 @@ export function ContractDates({
     ? records.filter((r) => r.date.startsWith(year))
     : selected;
   const list = all && filter ? period.filter((r) => r.kind === filter) : period;
-  const expiry = period.filter((r) => r.kind === "expiry");
-  const listings = period.filter((r) => r.kind === "listing");
+  const confirmed = period.filter((r) => !r.estimate);
+  const expiry = confirmed.filter((r) => r.kind === "expiry");
+  const listings = confirmed.filter((r) => r.kind === "listing");
+  const estimated = list.filter((r) => r.estimate);
+  const estimatedExpiry = estimated.filter((r) => r.kind === "expiry").length;
   const expiryMonths = new Set(expiry.map((r) => r.date.slice(0, 7)));
   const both = listings.filter((r) => expiryMonths.has(r.date.slice(0, 7)));
   const years = Array.from(new Set(records.map((r) => r.date.slice(0, 4))));
@@ -64,6 +72,16 @@ export function ContractDates({
             </select>
           </>
         )}
+        {all && toggleEstimates && (
+          <label>
+            <input
+              type="checkbox"
+              checked={showEstimates}
+              onChange={(e) => toggleEstimates(e.target.checked)}
+            />
+            예상일 포함
+          </label>
+        )}
         <label>
           <input
             type="checkbox"
@@ -73,7 +91,10 @@ export function ContractDates({
           차트에 표시
         </label>
       </div>
-      <div className="contract-body" key={String(all) + year + filter}>
+      <div
+        className="contract-body"
+        key={String(all) + year + filter + showEstimates}
+      >
         <p>
           <b>만기</b>는 가장 가까운 월물의 마지막 거래일입니다. <b>전환</b>은 새
           월물이 거래를 시작한 날입니다. 같은 달이라도 두 표식은 서로 다른
@@ -81,13 +102,25 @@ export function ContractDates({
         </p>
         {all && !filter && (
           <p className="contract-counts">
+            <span>원문 확인</span>
             <b className="expiry">만기 {expiry.length}일</b>
             <b className="listing">전환 {listings.length}일</b>
             <span>둘 다 확인된 달 {both.length}개월</span>
           </p>
         )}
+        {all && !filter && estimated.length > 0 && (
+          <p className="contract-counts">
+            <span className="estimate-label">예상</span>
+            <span>만기 {estimatedExpiry}일</span>
+            <span>전환 {estimated.length - estimatedExpiry}일</span>
+          </p>
+        )}
         <small>
-          거래일 기준 {list.length}건 · 근거가 없는 날짜는 비워 두었습니다.
+          확인 {list.length - estimated.length}건
+          {estimated.length > 0 && ` · 예상 ${estimated.length}건`}.
+          {toggleEstimates
+            ? " 예상일은 개장 기록과 거래 간격으로 계산하며, 휴회·파탄 위험 구간은 제외합니다. "
+            : " 리플레이에서는 원문 확인 기록만 표시합니다. "}
           조선신문 시세는 발행일에 표시되어 표식과 어긋날 수 있습니다. 숫자는
           묶인 기록 수입니다.
         </small>
@@ -98,9 +131,40 @@ export function ContractDates({
           >
             <summary>
               <time>{pretty(r.date)}</time>
-              <strong className={r.kind}>{eventName(r)}</strong>
+              <strong
+                className={r.kind + (r.estimate ? " estimate-label" : "")}
+              >
+                {eventName(r)}
+              </strong>
             </summary>
             <p>{r.note}</p>
+            {r.estimate && (
+              <figure>
+                <figcaption>
+                  {r.estimate.basis === "price"
+                    ? "시세 기록은"
+                    : "기미란의 거래일 표제는"}{" "}
+                  개장일을 추정하는 데만 사용했습니다. 당일의
+                  {r.kind === "expiry" ? " 납회" : " 신보 발회"}는 미확인입니다.
+                  <br />
+                  <a
+                    href={original(r.estimate.source)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {r.estimate.paper} {pretty(r.estimate.pub)} 발행 ·{" "}
+                    {r.estimate.pos} <ExternalLink />
+                  </a>
+                </figcaption>
+                {r.estimate.image && (
+                  <img
+                    loading="lazy"
+                    src={asset("/" + r.estimate.image)}
+                    alt={pretty(r.date) + " 개장일 참고 시세표"}
+                  />
+                )}
+              </figure>
+            )}
             {r.proof.map((s, j) => (
               <figure key={s.image}>
                 <figcaption>

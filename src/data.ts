@@ -65,6 +65,14 @@ export type ContractDate = {
   kind: "expiry" | "listing";
   month: number | null;
   note: string;
+  estimate?: {
+    basis: "price" | "header";
+    source: string;
+    pub: string;
+    paper: string;
+    pos: string;
+    image?: string;
+  };
   proof: {
     id: string;
     paper: string;
@@ -111,7 +119,7 @@ export async function load(): Promise<Dataset> {
       throw Error("자료 건수가 다릅니다.");
     return rows;
   }
-  const [news, quotes, notes, events, first, ban, contracts, wasm] =
+  const [news, quotes, notes, events, first, ban, contracts, estimates, wasm] =
     await Promise.all([
       part("news"),
       part("quotes"),
@@ -120,6 +128,7 @@ export async function load(): Promise<Dataset> {
       part("first"),
       part("ban"),
       part("contracts"),
+      part("estimates"),
       WebAssembly.instantiateStreaming(fetch(asset(url))),
     ]);
   const { memory, buffer, calc } = wasm.instance.exports as unknown as {
@@ -177,6 +186,15 @@ export async function load(): Promise<Dataset> {
     throw Error("경성일보 자료 오류");
   if (!quotes.length || [...quotes, ...notes].some((q) => !ids.has(q.id)))
     throw Error("시세 근거 누락");
+  const priceImages = new Map<string, string>(
+    [...quotes, ...first].map((q) => [q.id, q.image]),
+  );
+  for (const row of estimates as ContractDate[]) {
+    if (!row.estimate || row.proof.length || !ids.has(row.estimate.source))
+      throw Error("예상일 자료 오류");
+    if (row.estimate.basis === "price")
+      row.estimate.image = priceImages.get(row.estimate.source);
+  }
   return {
     news,
     quotes,
@@ -184,7 +202,9 @@ export async function load(): Promise<Dataset> {
     events,
     first,
     ban,
-    contracts,
+    contracts: [...contracts, ...estimates].sort((a, b) =>
+      a.date.localeCompare(b.date),
+    ),
     release: manifest.releaseId,
   };
 }

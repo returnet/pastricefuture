@@ -259,6 +259,7 @@ def export(db, cache, public, workers=2):
         raise ValueError("first quote date collision")
     from pipeline.ban import build as ban_sources
     from pipeline.contract_dates import publish_dates
+    from pipeline.contract_estimates import estimate
 
     content = {
         "ban": ban_sources(),
@@ -268,10 +269,13 @@ def export(db, cache, public, workers=2):
         "notes": notes(articles),
         "first": extra,
     }
+    events = Path("public/data/events.json").read_bytes()
+    content["estimates"] = estimate(
+        content["contracts"], q + extra, news, json.loads(events)
+    )
     previous = out / "manifest.json"
     old = json.loads(previous.read_text())["files"] if previous.exists() else {}
     files = {k: publish(out, k, v) for k, v in content.items()}
-    events = Path("public/data/events.json").read_bytes()
     (out / "events.json").write_bytes(events)
     files["events"] = {
         "path": "events.json",
@@ -290,7 +294,8 @@ def export(db, cache, public, workers=2):
     for key, item in old.items():
         name = item["path"]
         if name != files.get(key, {}).get("path") and re.fullmatch(
-            r"(?:quotes|news|notes|first|ban|contracts)\.[0-9a-f]{16}\.json", name
+            r"(?:quotes|news|notes|first|ban|contracts|estimates)\.[0-9a-f]{16}\.json",
+            name,
         ):
             f = out / name
             if f.exists() and digest(f.read_bytes()) == item["sha256"]:
