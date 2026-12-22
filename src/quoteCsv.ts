@@ -20,7 +20,7 @@ export function downloadQuotes(
   unit: Interval,
   visibleGroups: Bucket[],
   first: boolean,
-  candles: boolean,
+  primary: boolean,
   byId: Map<string, Article>,
 ) {
   if (unit !== "D") {
@@ -33,11 +33,11 @@ export function downloadQuotes(
         "시",
         "고",
         "저",
-        "종",
-        "마지막 판독값",
+        "끝(마지막 관측가)",
+        "마지막 관측가",
         "당한 마지막 값",
         "중한 마지막 값",
-        "선한 또는 대표 마지막 값",
+        "선한 마지막 값",
         "확인 거래량 합계",
         "부분 관측",
         "기준 혼합",
@@ -155,7 +155,7 @@ export function downloadQuotes(
     ]);
     return;
   }
-  if (candles) {
+  if (primary) {
     csv("인천미두_전장_초벌", [
       [
         "표 기준일",

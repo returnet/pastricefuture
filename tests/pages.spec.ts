@@ -176,7 +176,7 @@ test("Research 하위 경로에서 JS·WASM·가격표와 지면 묶음 로드",
   });
   const target = new URL(prefix, site).href;
   await page.goto(target);
-  await expect(page.locator(".quote strong")).toHaveText("47.95");
+  await expect(page.locator(".quote strong")).toHaveText("48.10");
   await expect(page.locator(".scan img")).toHaveJSProperty("naturalWidth", 615);
   await page.keyboard.press("ArrowLeft");
   await matches(

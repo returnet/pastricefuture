@@ -96,3 +96,57 @@ def test_reject_price_replacement_unanchored_abbreviation_or_wrong_issue():
                 "sha",
                 "期米(十一日)",
             )
+
+
+def test_delivery_ledger_preserves_prices_and_separate_dates():
+    _, release = read_release(Path("public/data"))
+    by_id = {q["id"]: q for q in release["quotes"] + release["first"]}
+    assert by_id["CNTS-00099131040"]["sections"][0] == 30790
+    assert by_id["CNTS-00119975001"]["sections"][0] == 30970
+    assert by_id["CNTS-00099131040"]["date"] == "1927-07-28"
+    assert by_id["CNTS-00119975001"]["date"] == "1927-07-27"
+    keys = set()
+    for r in rows("records/delivery.csv"):
+        q = by_id[r["id"]]
+        assert r["id"] not in keys
+        keys.add(r["id"])
+        assert (r["pub"], r["hash"]) == (q["date"], q["hash"])
+        for k, name in enumerate(("near", "middle")):
+            if not r[name]:
+                continue
+            col = q["sessions"][k]
+            for raw, value in zip(r[name].split(), col, strict=True):
+                if raw != "-":
+                    assert value == int(raw) * 10
+            pos = max(j for j, v in enumerate(col, 1) if v)
+            assert q["steps"][k] == pos
+            assert q["ticks"][k] == col[pos - 1]
+        assert q["sections"] == q["sessions"][2]
+
+
+def test_delivery_cannot_replace_existing_field_or_move_issues():
+    from pipeline.morning import add_delivery
+
+    q = {
+        "id": "k",
+        "date": "1928-01-12",
+        "hash": "h",
+        "basis": "publication",
+        "sessions": [[None] * 10 for _ in range(3)],
+        "ticks": [None] * 3,
+        "steps": [0] * 3,
+        "raw": [""] * 3,
+    }
+    r = {
+        "id": "k",
+        "pub": q["date"],
+        "hash": "h",
+        "near": "2510 - 2520 - - - - - - -",
+        "middle": "",
+    }
+    with pytest.raises(ValueError):
+        add_delivery({**r, "pub": "1928-01-11"}, q)
+    add_delivery(r, q)
+    assert q["ticks"] == [25200, None, None] and q["steps"] == [3, 0, 0]
+    with pytest.raises(ValueError):
+        add_delivery(r, q)

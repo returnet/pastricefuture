@@ -28,7 +28,7 @@ def wide(q):
     return dict(r, rect=[l, t, right, b], cx=cx - l)
 
 
-def keijo(q):
+def keijo(q, *, threshold=13, output=P):
     r = wide(q)
     a = cv.imread(str(WIDE / (r["id"] + ".png")), 0)
     x, y = r["cx"], r["cy"]
@@ -40,7 +40,7 @@ def keijo(q):
         cv.ADAPTIVE_THRESH_GAUSSIAN_C,
         cv.THRESH_BINARY_INV,
         21,
-        13,
+        threshold,
     )
     _, _, stats, centers = cv.connectedComponentsWithStats(th)
     dots = np.array(
@@ -96,7 +96,7 @@ def keijo(q):
             a, (round(p * 0.97), round(unit * 6.16)), (float(u), float(v))
         )
         out.append(cv.resize(normalize(tile), (40, 112), interpolation=cv.INTER_AREA))
-    np.save(P / (r["id"] + ".npy"), np.stack(out))
+    np.save(output / (r["id"] + ".npy"), np.stack(out))
     r.update(
         pitch=round(p, 2), loss=round(float(loss), 2), marks=ok.tolist(), date=q["date"]
     )

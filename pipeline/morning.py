@@ -73,14 +73,42 @@ def merge(record, original, pub, paper, sha, title):
         "steps": [0] * 3,
         "raw": ["□"] * 3,
     }
-    step = max(j for j, v in enumerate(values, 1) if v)
-    item["sections"] = item["sessions"][2] = values
-    item["ticks"][2] = values[step - 1]
-    item["steps"][2] = step
-    item["raw"][2] = f"제{step}절"
+    set_column(item, 2, values)
     if record["method"] == "review":
         item["quality"] = "draft"
     return item
+
+
+def set_column(item, k, values):
+    step = max(j for j, v in enumerate(values, 1) if v)
+    item["sessions"][k] = values
+    if k == 2:
+        item["sections"] = values
+    item["ticks"][k] = values[step - 1]
+    item["steps"][k] = step
+    item["raw"][k] = f"제{step}절"
+
+
+def add_delivery(record, item):
+    if (record["id"], record["pub"], record["hash"]) != (
+        item["id"],
+        item["date"],
+        item["hash"],
+    ) or item.get("basis") != "publication":
+        raise ValueError("wrong issue for delivery prices")
+    for k, field in enumerate(("near", "middle")):
+        if not record[field]:
+            continue
+        col = item["sessions"][k].copy()
+        for j, (previous, raw) in enumerate(
+            zip(col, record[field].split(), strict=True)
+        ):
+            if raw == "-":
+                continue
+            if previous is not None or not 1000 <= int(raw) < 10000:
+                raise ValueError("invalid delivery addition " + item["id"])
+            col[j] = int(raw) * 10
+        set_column(item, k, col)
 
 
 def read(db):
@@ -106,11 +134,23 @@ def read(db):
             seen.add(key)
             target = first if key in first else bulletins
             target[key] = merge(r, target.get(key), *sources[key])
+    with Path("records/delivery.csv").open() as f:
+        for record in csv.DictReader(f):
+            add_delivery(record, bulletins[record["id"]])
     # Compare source issue dates, never the two incompatible chart axes.
     prices = {sources[q["id"]][0]: q["sections"][0] for q in first.values()}
     for q in bulletins.values():
-        if "1927" <= q["date"] < "1932" and (
-            not q["sections"][0] or prices.get(q["date"]) != q["sections"][0]
+        if not "1927" <= q["date"] < "1932":
+            continue
+        left, right = q["sections"][0], prices.get(q["date"])
+        # The 1927-07-28 originals print 七九 in Chosen and 九七 in Keijo.
+        if (q["id"], q["date"], left, right) == (
+            "CNTS-00099131040",
+            "1927-07-28",
+            30790,
+            30970,
         ):
+            continue
+        if not left or left != right:
             raise ValueError("uncorroborated opening " + q["id"])
     return list(bulletins.values()), list(first.values())

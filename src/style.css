@@ -1649,3 +1649,37 @@ dialog::backdrop {
   color: #70685e;
   text-decoration: line-through;
 }
+
+.legend.primary {
+  min-height: 48px;
+  flex-wrap: wrap;
+  padding-inline: clamp(12px, 2vw, 24px);
+  gap: 6px 14px;
+}
+.legend .delivery-toggle {
+  margin-left: auto;
+  padding: 5px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.legend .delivery-toggle[aria-pressed="false"] {
+  text-decoration: none;
+  color: var(--ink);
+}
+.legend .delivery-toggle[aria-pressed="true"] {
+  color: var(--sheet);
+  background: var(--ink);
+}
+.legend .change-key {
+  color: var(--sub);
+}
+.change-key::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  border-top: 2px dashed #b7372a;
+  vertical-align: middle;
+  margin-right: 5px;
+}

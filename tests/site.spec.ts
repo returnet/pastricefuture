@@ -28,6 +28,8 @@ test("가격점, 5절 캔들 및 저장", async ({ page }) => {
   expect(text.split("\r\n")).toHaveLength(19);
   expect(text.split("\r\n")[3]).toContain('"50.98","51.03","50.71","50.71"');
   await click("라인 차트");
+  await expect(page.locator(".quote")).toContainText("50.71");
+  await page.getByRole("button", { name: "월물 비교", exact: true }).click();
   await expect(page.locator(".quote")).toContainText("50.86");
 });
 test("리플레이 발행일 격리 및 차트 제어", async ({ page }) => {
@@ -40,7 +42,7 @@ test("리플레이 발행일 격리 및 차트 제어", async ({ page }) => {
   await click("전체 보기");
   await click("리플레이");
   await click("일시 정지");
-  await expect(page.locator(".quote")).toContainText("50.78");
+  await expect(page.locator(".quote")).toContainText("50.89");
   await expect(page.locator(".timebar")).toContainText("1919.12.02");
   await click("가격표");
   await expect(page.locator(".gridtable button")).toHaveCount(1);
@@ -149,6 +151,7 @@ test("초기 평균가격, 선한 제1절, 발행일, 전체 기간 전환", asy
   await page.getByRole("button", { name: "확대", exact: true }).click();
   await page.getByRole("button", { name: "전체 보기" }).click();
   await picker.selectOption("1925-09");
+  await page.getByRole("button", { name: "월물 비교", exact: true }).click();
   await expect(page.locator(".reading")).toContainText("월물별");
 });
 

@@ -4,6 +4,8 @@ import {
   aggregate,
   start,
   connected,
+  endsEarly,
+  lineEdge,
   intervals,
   includesDate,
   label,
@@ -97,7 +99,7 @@ function PeriodTable({
       <div>
         <span>{unit === "W" ? "주 시작" : intervals[unit]}</span>
         {(candles
-          ? ["시", "고", "저", "종"]
+          ? ["시", "고", "저", "끝"]
           : single
             ? ["가격(원)"]
             : names
@@ -105,7 +107,7 @@ function PeriodTable({
           <span key={n}>{n}</span>
         ))}
       </div>
-      {groups.map(({ date, bar, last, ticks, source }, j) => (
+      {groups.map(({ date, bar, last, ticks }, j) => (
         <button
           key={date}
           aria-pressed={j === selected}
@@ -118,10 +120,7 @@ function PeriodTable({
             [bar.open, bar.high, bar.low, bar.close].map((v, k) => (
               <span key={k}>{price(v)}</span>
             ))
-          ) : candles ||
-            single ||
-            source.reported ||
-            source.basis === "average" ? (
+          ) : candles || single ? (
             <span className="dot">
               {candles ? "● " : ""}
               {price(last)}
@@ -227,6 +226,9 @@ function App({ data }: { data: Dataset }) {
         : "line",
   );
   const candles = mode === "bars";
+  const [compareMonths, setCompareMonths] = useState(
+    location.hash.includes("-delivery"),
+  );
   const [reading, read] = useState(() => {
     const slug = location.hash.slice(6);
     return location.hash.startsWith("#read-") &&
@@ -283,6 +285,7 @@ function App({ data }: { data: Dataset }) {
     setReplay(false);
     setPlay(false);
     chooseFirst(useFirst);
+    setCompareMonths(false);
     setUnit(nextUnit);
     periodTo(rangeOf(desired, nextUnit));
     setCursor(desired);
@@ -456,23 +459,38 @@ function App({ data }: { data: Dataset }) {
   }
   const bar = group.bar;
   const last = lastSection(row);
-  const single = closingOnly || first;
+  const canCompare = !candles && !first && !closingOnly;
+  const single = !canCompare || !compareMonths;
+  const changes =
+    single &&
+    mode === "line" &&
+    visibleGroups.some(
+      (g, j) => j > 0 && lineEdge(visibleGroups[j - 1], g, unit) === "change",
+    );
+  const monthSwitch = canCompare && (
+    <button
+      className="delivery-toggle"
+      aria-pressed={!single}
+      onClick={() => {
+        setCompareMonths(single);
+        show([true, true, true]);
+        avg(false);
+      }}
+    >
+      월물 비교
+    </button>
+  );
   const preferred = [2, 1, 0].find((k) => shown[k] && group.ticks[k] !== null);
   const kActive = preferred ?? (shown[2] ? 2 : shown[1] ? 1 : 0);
-  const useLast = candles || single || average || !!report;
-  const far = useLast ? group.last : group.ticks[kActive];
+  const far = single ? group.last : group.ticks[kActive];
   const previous = groups[i - 1];
   const prev =
     previous && connected(previous, group, unit)
-      ? daily && candles && !report && !average
-        ? bar
-          ? previous.bar?.close
-          : null
-        : useLast
-          ? previous.last
-          : previous.ticks[kActive]
+      ? single
+        ? previous.last
+        : previous.ticks[kActive]
       : null;
-  const priceOnSheet = useLast ? group.last : row.ticks[kActive];
+  const priceOnSheet = single ? group.last : row.ticks[kActive];
   const change = prev != null && far != null ? metric([prev, far], 3) : null;
   const day = i.toString();
   useEffect(() => {
@@ -488,9 +506,10 @@ function App({ data }: { data: Dataset }) {
             (first ? "-keijo" : "") +
             (daily ? "" : "-" + unit) +
             (!period && unit !== "Y" ? "-all" : "") +
+            (single ? "" : "-delivery") +
             (mode === "line" ? "" : "-" + mode),
     );
-  }, [row, archive, reading, mode, first, period, unit, cursor, index]);
+  }, [row, archive, reading, mode, first, period, unit, cursor, index, single]);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
     else dialog.current?.close();
@@ -635,7 +654,7 @@ function App({ data }: { data: Dataset }) {
             <button
               className="dark"
               onClick={() =>
-                downloadQuotes(unit, visibleGroups, first, candles, byId)
+                downloadQuotes(unit, visibleGroups, first, single, byId)
               }
               aria-label="시세 CSV 저장"
             >
@@ -682,30 +701,21 @@ function App({ data }: { data: Dataset }) {
                 <div className="title">
                   <h1>인천 미두</h1>
                   <span>
-                    {!daily
-                      ? intervals[unit] +
-                        " · " +
-                        (first
-                          ? "선한 전장"
-                          : candles
-                            ? "전장 관측가"
-                            : useLast
-                              ? "마지막 판독가"
-                              : names[kActive] + " 마지막 값")
-                      : report
-                        ? reportName
-                        : first
-                          ? "선한 · 전장 " + last!.step + "절"
-                          : average
-                            ? "전장 평균가격 · " +
-                              (last ? last.step + "절" : "미기재")
-                            : closingOnly
-                              ? "전장 마지막 판독가"
-                              : candles
-                                ? (bulletin ? "선한 · " : "전장 공정가격 · ") +
-                                  (last ? last.step + "절" : "미기재")
-                                : names[kActive] +
-                                  (bulletin ? " 마지막 판독가" : " 장입가격")}
+                    {!single
+                      ? (daily ? "" : intervals[unit] + " · ") +
+                        names[kActive] +
+                        (bulletin ? " 마지막 관측가" : " 장입가격")
+                      : !daily
+                        ? intervals[unit] + " · 마지막 관측가"
+                        : report
+                          ? reportName
+                          : (first || bulletin
+                              ? "선한 · 전장 "
+                              : average
+                                ? "전장 평균가격 · "
+                                : "전장 공정가격 · ") +
+                            last!.step +
+                            "절"}
                   </span>
                   <button
                     aria-label="가격 설명"
@@ -884,7 +894,10 @@ function App({ data }: { data: Dataset }) {
                     }
                     aria-label={name}
                     aria-pressed={mode === key}
-                    onClick={() => setMode(key)}
+                    onClick={() => {
+                      setMode(key);
+                      if (key === "bars") setCompareMonths(false);
+                    }}
                   >
                     <Icon />
                   </button>
@@ -892,14 +905,14 @@ function App({ data }: { data: Dataset }) {
               </div>
               <button
                 aria-pressed={ma}
-                disabled={!candles && !shown[2]}
+                disabled={!single && !shown[2]}
                 onClick={() => avg(!ma)}
                 title={
                   !daily
                     ? "연속된 " + intervals[unit] + " 3개의 이동평균"
-                    : candles
-                      ? "완전한 3개 관측일의 마지막 절 이동평균"
-                      : "선한 장입가격 3개 관측치 이동평균"
+                    : single
+                      ? "마지막 관측가 3개의 이동평균"
+                      : "선한 시세 3개의 이동평균"
                 }
               >
                 <ChartSpline />
@@ -931,21 +944,14 @@ function App({ data }: { data: Dataset }) {
                 {group.mixed && <span>복수 기준</span>}
               </div>
             )}
-            {(daily && ((first && !bar) || singlePrint)) ||
-            (!candles && (single || average || report)) ? (
-              <div className="legend bars">
+            {single && !candles ? (
+              <div className="legend primary">
                 <span>
-                  {report
-                    ? singlePrint
-                      ? "선한 제1절 시가"
-                      : "전장 종가"
-                    : first
-                      ? "선한 제" + last!.step + "절"
-                      : average
-                        ? "평균가격 마지막 판독값"
-                        : "공정가격 마지막 판독값"}{" "}
-                  <b>{price(far)}원</b>
+                  마지막 관측가 <b>{price(group.last)}원</b>
                 </span>
+                {changes && <small className="change-key">기준 변경</small>}
+                {ma && <small>MA 3</small>}
+                {monthSwitch}
               </div>
             ) : candles ? (
               <div className="legend bars">
@@ -953,7 +959,7 @@ function App({ data }: { data: Dataset }) {
                   <>
                     {["시", "고", "저", "종"].map((s, k) => (
                       <span key={s}>
-                        {s}{" "}
+                        {k === 3 && endsEarly(row) ? "마지막 관측가" : s}{" "}
                         <b>
                           {price([bar.open, bar.high, bar.low, bar.close][k])}
                         </b>
@@ -963,14 +969,18 @@ function App({ data }: { data: Dataset }) {
                 ) : (
                   <span>
                     {!daily
-                      ? "마지막 판독가 " + price(group.last) + "원"
-                      : last
-                        ? "제" +
-                          last.step +
-                          "절 " +
-                          price(last.value) +
-                          "원 · 일부 절 판독 보류"
-                        : "판독값 없음"}
+                      ? "마지막 관측가 " + price(group.last) + "원"
+                      : singlePrint || first
+                        ? "선한 제1절 · 마지막 관측가 " +
+                          price(group.last) +
+                          "원"
+                        : last
+                          ? "제" +
+                            last.step +
+                            "절 " +
+                            price(last.value) +
+                            "원 · 일부 절 판독 보류"
+                          : "판독값 없음"}
                   </span>
                 )}
                 <small>
@@ -997,6 +1007,7 @@ function App({ data }: { data: Dataset }) {
                   </button>
                 ))}
                 {ma && <small>선한 MA 3</small>}
+                {monthSwitch}
               </div>
             )}
             <Plot
@@ -1004,7 +1015,7 @@ function App({ data }: { data: Dataset }) {
               unit={unit}
               key={String(first) + period + unit}
               single={single}
-              openings={compare ? openings : undefined}
+              openings={single && compare ? openings : undefined}
               openFirst={(d) => switchSeries(true, d)}
               contracts={contractMarkers}
               openContracts={openContracts}
@@ -1094,7 +1105,7 @@ function App({ data }: { data: Dataset }) {
               </small>
               <div>
                 <span>관측 {visible.length}일</span>
-                {openings.size > 0 && (
+                {single && openings.size > 0 && (
                   <button
                     className="opening-key"
                     aria-pressed={compare}
@@ -1108,7 +1119,9 @@ function App({ data }: { data: Dataset }) {
                 {!period &&
                   !first &&
                   "매일신보는 거래일, 조선신문은 발행일 기준입니다. "}
-                {!daily ? (
+                {!single ? (
+                  "월물 비교 · 매일신보 장입가격과 조선신문 월물별 마지막 판독가입니다. 월물이 없는 칸은 비워 둡니다."
+                ) : !daily ? (
                   <>
                     {intervals[unit]} {visibleGroups.length}개 ·{" "}
                     {unit === "W" && "월요일 시작 · "}
@@ -1134,14 +1147,12 @@ function App({ data }: { data: Dataset }) {
                   "거래일 기준 선한 전장입니다. 제1절부터 제10절까지 모두 읽힌 날은 캔들로, 제1절만 확인한 날은 점으로 표시합니다."
                 ) : average ? (
                   "해당 월물의 전장 1~5절 평균가격입니다. 장입가격과 구분해 표시합니다."
-                ) : closingOnly ? (
-                  "월물별 장입가격을 읽기 어려운 기간입니다. 마지막으로 판독한 절의 공정가격을 표시합니다."
                 ) : bulletin ? (
-                  "발행일 기준입니다. 라인은 월물별 마지막 판독가, 캔들은 선한의 전장 절별 가격입니다."
+                  "조선신문 발행일 기준입니다. 선한 전장의 마지막 관측가를 표시하며, 모든 절을 판독한 날에 캔들을 만듭니다."
                 ) : candles ? (
                   "각 지면에 실린 전장 5절 또는 6절의 공정가격을 요약했습니다. 일부 절이 빠진 날은 마지막으로 읽힌 가격을 점으로 표시합니다."
                 ) : (
-                  "월물별 장입가격입니다. 월 경계와 판독 공백에서 선을 끊습니다."
+                  "전장 공정가격의 마지막 관측가입니다. 월물별 장입가격은 ‘월물 비교’에서 확인합니다."
                 )}
               </div>
             </div>
@@ -1228,15 +1239,13 @@ function App({ data }: { data: Dataset }) {
                           ? "先限"
                           : average
                             ? "平均價格"
-                            : closingOnly
-                              ? "公定價格"
-                              : bulletin
-                                ? candles
-                                  ? "先限"
-                                  : "월물별"
-                                : candles
-                                  ? "公定價格"
-                                  : "帳入價格"}
+                            : bulletin
+                              ? single
+                                ? "先限"
+                                : "월물별"
+                              : single
+                                ? "公定價格"
+                                : "帳入價格"}
                     </span>
                   </div>
                   {report
@@ -1258,7 +1267,7 @@ function App({ data }: { data: Dataset }) {
                           </div>
                         ),
                       )
-                    : candles || closingOnly || average || first
+                    : single
                       ? row.sections.map((v, k) => (
                           <div
                             key={k}
@@ -1428,10 +1437,6 @@ function App({ data }: { data: Dataset }) {
                     {!candles && single ? (
                       <span className="dot">
                         {price(lastSection(q)?.value ?? null)}
-                      </span>
-                    ) : !candles && q.reported ? (
-                      <span className="dot">
-                        {price(lastSection(q)?.value ?? null)}원
                       </span>
                     ) : candles ? (
                       <CandleRow q={q} />

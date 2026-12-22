@@ -1,5 +1,5 @@
 import { candle, lastSection, pretty, type Quote } from "./data";
-import { inPeriod } from "./halt";
+import { inPeriod, suspension } from "./halt";
 
 export const intervals = { D: "일봉", W: "주봉", M: "월봉", Y: "연봉" };
 export type Interval = keyof typeof intervals;
@@ -96,12 +96,8 @@ function summarize(date: string, members: Quote[], unit: Interval) {
     // Keep a separate last reading for each displayed maturity, without
     // carrying any price over an interval or a change of quotation basis.
     for (const k of [0, 1, 2]) {
-      const value =
-        q.reported || q.basis === "average" || q.basis === "first"
-          ? k === 2
-            ? lastSection(q)?.value
-            : null
-          : q.ticks[k];
+      // A representative price is not a quoted delivery month.
+      const value = q.basis === "first" ? null : q.ticks[k];
       if (value != null) {
         ticks[k] = value;
         tickDates[k] = q.date;
@@ -110,7 +106,7 @@ function summarize(date: string, members: Quote[], unit: Interval) {
   }
   if (!daily && members.length > 1 && open !== undefined && last !== null)
     bar = { open, high, low, close: last };
-  const basis = daily ? source.kind : source.basis;
+  const basis = source.basis;
   return {
     date,
     members,
@@ -144,8 +140,26 @@ export function aggregate(rows: Quote[], unit: Interval) {
     summarize(date, members, unit),
   );
 }
+// Line endpoints are observations. A dashed edge does not authorize a
+// return or a moving average across incompatible measurement bases.
+export function lineEdge(a: Bucket, b: Bucket, unit: Interval) {
+  if (unit === "D") {
+    if (a.date < suspension.from && b.date >= suspension.reopened) return "gap";
+    if (
+      a.date.slice(0, 7) !== b.date.slice(0, 7) &&
+      next(a.date, unit) !== b.date
+    )
+      return "gap";
+  } else if (next(a.date, unit) !== b.date) return "gap";
+  return a.basis !== b.basis || a.mixed || b.mixed ? "change" : "solid";
+}
 export function connected(a: Bucket, b: Bucket, unit: Interval) {
-  if (a.basis !== b.basis) return false;
-  if (unit === "D") return a.date.slice(0, 7) === b.date.slice(0, 7);
-  return !a.mixed && !b.mixed && next(a.date, unit) === b.date;
+  return lineEdge(a, b, unit) === "solid";
+}
+
+export function endsEarly(q: Quote) {
+  return (
+    (q.reported ?? q.sections).at(-1) === null ||
+    (q.basis === "first" && q.sections.length === 1)
+  );
 }

@@ -27,6 +27,8 @@ test("일·주·월·연 관측값, 거래량과 날짜 복귀", async ({ page }
   await expect(page.locator(".volLabel")).toContainText("5,536,700");
   await expect(page.locator(".halt-shade")).toBeVisible();
   await click(page, "라인 차트");
+  await expect(legend).toContainText("마지막 관측가 48.10");
+  await click(page, "월물 비교");
   await expect(legend).toContainText("선한 47.95");
   await click(page, "점 차트");
   await expect(page.getByLabel("월봉 점 차트")).toBeVisible();
@@ -97,12 +99,12 @@ test("경성일보 단일값과 오프라인 월봉·연봉, 작은 화면", asy
   await page.goto(
     pathToFileURL("artifacts/midu.html").href + "#1939-10-02-keijo-M-bars",
   );
-  await expect(page.locator(".legend")).toContainText("마지막 판독가 35.90");
+  await expect(page.locator(".legend")).toContainText("마지막 관측가 35.90");
   await page.getByLabel("차트 조회 기간").selectOption("1926");
   await click(page, "가격표");
   await page.locator(".period-table button").first().click();
   await expect(page.locator(".legend")).toContainText(
-    "시 33.58고 33.58저 33.36종 33.40",
+    "시 33.58고 33.58저 33.36마지막 관측가 33.40",
   );
   for (const name of ["W · 주봉", "Y · 연봉", "D · 일봉", "M · 월봉"]) {
     await click(page, name);
@@ -190,6 +192,9 @@ test("차트 범례를 두 묶음으로 유지하고 현재 가격 행과 거래
 }) => {
   await page.goto(site + "#1919-12-26");
   const current = page.locator('.reading [aria-current="true"]');
+  await expect(current).toContainText("제5절");
+  await expect(current).toContainText("48.10원");
+  await click(page, "월물 비교");
   await expect(current).toContainText("선한");
   await expect(current).toContainText("47.95원");
   await click(page, "캔들 차트");
@@ -222,4 +227,53 @@ test("차트 범례를 두 묶음으로 유지하고 현재 가격 행과 거래
     if (width === 320) expect(layout[1].top).toBeGreaterThan(layout[0].top);
     if (width === 1280) expect(layout[1].top).toBe(layout[0].top);
   }
+});
+
+test("연도 기준이 바뀌는 선과 캔들은 같은 관측가로 끝난다", async ({
+  page,
+}) => {
+  await page.goto(site + "#1923-12-04-Y");
+  await expect(page.locator(".change-key")).toHaveText("기준 변경");
+  await expect(page.locator(".legend")).toContainText("마지막 관측가 28.29원");
+  const file = JSON.parse(readFileSync("public/data/manifest.json", "utf8"))
+    .files.quotes.path;
+  const data: import("../src/data").Quote[] = JSON.parse(
+    readFileSync("public/data/" + file, "utf8"),
+  );
+  const years = new Map<string, string>();
+  for (const row of data) {
+    const values = (row.reported ?? row.sections).filter(
+      (v): v is number => v !== null,
+    );
+    years.set(row.date.slice(0, 4), (values.at(-1)! / 1000).toFixed(2));
+  }
+  await click(page, "가격표");
+  const table = page.locator(".period-table button");
+  await expect(table).toHaveCount(years.size);
+  const compare = async () =>
+    expect(
+      await table.evaluateAll((els) =>
+        els.map((el) => [
+          el.firstElementChild!.textContent,
+          el.lastElementChild!.textContent,
+        ]),
+      ),
+    ).toEqual(Array.from(years));
+  await compare();
+  await click(page, "캔들 차트");
+  await expect(page.locator(".legend")).toContainText("마지막 관측가 28.29");
+  await compare();
+  await click(page, "점 차트");
+  await compare();
+  await click(page, "라인 차트");
+  await click(page, "월물 비교");
+  await expect(page.locator(".change-key")).toHaveCount(0);
+  await expect(page.locator(".legend")).toContainText("선한 —");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "월물 비교" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await click(page, "캔들 차트");
+  await expect(page.locator(".quote strong")).toHaveText("28.29");
 });

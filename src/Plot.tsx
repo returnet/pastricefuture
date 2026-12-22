@@ -15,6 +15,7 @@ import {
 import { colors, metric } from "./data";
 import {
   connected,
+  lineEdge,
   groupByPeriod,
   intervals,
   label,
@@ -403,12 +404,32 @@ export function Plot({
         run = [];
       }
       values.forEach((v, i) => {
-        // Points have no connecting stroke, so one series can span gaps.
-        if (
-          !points &&
-          (v == null || (i && !connected(rows[i - 1], rows[i], unit)))
-        )
-          flush();
+        if (!points) {
+          const edge = i ? lineEdge(rows[i - 1], rows[i], unit) : "gap";
+          if (v == null || edge !== "solid") flush();
+          const prev = values[i - 1];
+          if (
+            edge === "change" &&
+            single &&
+            k === 2 &&
+            prev != null &&
+            v != null
+          ) {
+            api
+              .addSeries(LineSeries, {
+                color: colors[2],
+                lineWidth: 2,
+                lineStyle: LineStyle.Dashed,
+                priceLineVisible: false,
+                lastValueVisible: false,
+                crosshairMarkerVisible: false,
+              })
+              .setData([
+                { time: rows[i - 1].date, value: prev / 1000 },
+                { time: rows[i].date, value: v / 1000 },
+              ]);
+          }
+        }
         if (v != null) run.push({ time: rows[i].date, value: v / 1000 });
       });
       flush();
@@ -464,7 +485,7 @@ export function Plot({
             k,
           );
     }
-    if (ma && (candles || shown[2]))
+    if (ma && (single || shown[2]))
       draw(
         rows.map((_, i) => {
           if (
@@ -476,11 +497,7 @@ export function Plot({
           const mean = metric(
             rows
               .slice(i - 2, i + 1)
-              .map(
-                (q) =>
-                  (candles ? q.bar?.close : single ? q.last : q.ticks[2]) ??
-                  NaN,
-              ),
+              .map((q) => (single ? q.last : q.ticks[2]) ?? NaN),
             0,
           );
           return Number.isFinite(mean) ? mean : null;
@@ -551,7 +568,18 @@ export function Plot({
       chart.current = null;
       api.remove();
     };
-  }, [rows, shown, points, volume, ma, replay, candles, dates, openings]);
+  }, [
+    rows,
+    shown,
+    points,
+    volume,
+    ma,
+    replay,
+    candles,
+    dates,
+    openings,
+    single,
+  ]);
   function zoom(scale: number) {
     const axis = chart.current!.timeScale();
     if (!scale) {
@@ -576,7 +604,11 @@ export function Plot({
           unit === "D"
             ? candles
               ? "전장 공정가격 캔들 차트"
-              : "월물별 장입가격 차트"
+              : single
+                ? points
+                  ? "전장 관측가 점 차트"
+                  : "전장 관측가 라인 차트"
+                : "월물별 장입가격 차트"
             : intervals[unit] +
               (candles ? " 캔들 차트" : points ? " 점 차트" : " 라인 차트")
         }
