@@ -2,6 +2,8 @@
 
 **[Explore the live archive ↗](https://www.afire.work/research/pastricefuture/)**
 
+[![Incheon rice futures in May 1928 alongside the original price table from 경성일보](docs/incheon-midu.png)](https://www.afire.work/research/pastricefuture/#1928-05-31-merged-bars)
+
 [한국어](README.md) · [Paper in Korean](output/pdf/incheon-midu.pdf) · [Citation](CITATION.cff) · [Contribute](CONTRIBUTING.md)
 
 This archive reconstructs morning rice futures prices in Incheon from three newspapers preserved by the National Library of Korea. A reader can follow a price on the chart back to the printed table, compare newspapers and challenge a reading.
