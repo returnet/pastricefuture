@@ -23,7 +23,7 @@ export function indexPlates(
     throw Error("시세와 지면 색인의 버전이 다릅니다. 새로고침해 주세요.");
   for (const [index, key, ...lengths] of plan.packs) {
     let start = 0;
-    const url = "/assets/plates-" + key + ".bin";
+    const url = "./assets/plates-" + key + ".bin";
     for (const [i, length] of lengths.entries()) {
       const { image, imageSha } = images[index + i];
       slices.set(image, { url, start, end: start + length, sha: imageSha });

@@ -117,7 +117,8 @@ export let metric: Metric;
 // In the offline edition the browser already holds the bytes in inert script
 // nodes. Look up only the requested resource instead of parsing all images.
 export const asset = (path: string) =>
-  document.getElementById("asset:" + encodeURI(path))?.textContent ?? path;
+  document.getElementById("asset:" + encodeURI(path))?.textContent ??
+  "." + path;
 export async function load(): Promise<Dataset> {
   const manifest = await (
     await fetch(asset("/data/manifest.json"), { cache: "no-cache" })
@@ -157,7 +158,13 @@ export async function load(): Promise<Dataset> {
     part("contracts"),
     part("estimates"),
     part("independence"),
-    WebAssembly.instantiateStreaming(fetch(asset(url))),
+    WebAssembly.instantiateStreaming(
+      fetch(
+        location.protocol === "file:"
+          ? asset("/assets/" + url.split("/").at(-1))
+          : url,
+      ),
+    ),
   ]);
   const { memory, buffer, calc } = wasm.instance.exports as unknown as {
     memory: WebAssembly.Memory;

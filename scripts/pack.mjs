@@ -1,3 +1,4 @@
+import { discovery } from "./discovery.mjs";
 // Cloudflare Pages returns the full file for Range requests. Keep groups
 // small, chronological and independent across years, feeds and contracts.
 import { unlinkSync, writeFileSync } from "node:fs";
@@ -16,10 +17,10 @@ import {
 
 const layout = [];
 const packed = new Set();
-const { files, largest } = siteFiles();
-const html = read("index.html").toString();
+const html = discovery(read("index.html").toString());
 if (!html.includes("</body>") || html.includes(tag))
   throw Error("Expected fresh Vite output");
+const { files, largest } = siteFiles();
 const { feeds, refs, release } = plates();
 let index = 0;
 for (const [feed, rows] of feeds.entries()) {

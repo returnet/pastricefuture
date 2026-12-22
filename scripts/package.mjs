@@ -59,16 +59,19 @@ for (const [id, source] of Object.entries(
 // as the collection grows. Write each non-executable resource independently.
 const escapeScript = (text) => text.replace(/<\/script/gi, "<\\/script");
 const html = index
-  .replace("/seal.svg", dataUrl("seal.svg", read("seal.svg")))
   .replace(
-    /<script type="module" crossorigin src="\/(assets\/[^"]+\.js)"><\/script>/,
+    'href="./seal.svg"',
+    () => 'href="' + dataUrl("seal.svg", read("seal.svg")) + '"',
+  )
+  .replace(
+    /<script type="module" crossorigin src="\.\/(assets\/[^"]+\.js)"><\/script>/,
     (_, p) =>
       '<!--resources--><script type="module">' +
       escapeScript(read(p).toString()) +
       "</script>",
   )
   .replace(
-    /<link rel="stylesheet" crossorigin href="\/(assets\/[^"]+\.css)">/,
+    /<link rel="stylesheet" crossorigin href="\.\/(assets\/[^"]+\.css)">/,
     (_, p) => "<style>" + read(p) + "</style>",
   )
   .replace(

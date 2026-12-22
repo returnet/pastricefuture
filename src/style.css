@@ -1564,3 +1564,39 @@ dialog::backdrop {
 .plot:has(.volLabel):has(.ban-row):has(.ind-row) {
   min-height: 436px;
 }
+
+.research-note {
+  width: 93%;
+  max-width: 1620px;
+  margin: 0 auto 30px;
+  padding: 18px 0;
+  border-top: 3px double var(--rule);
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--sub);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.research-note h2 {
+  color: var(--ink);
+  font: 700 17px var(--headline);
+  margin: 0 0 8px;
+}
+.research-note h3 {
+  margin: 12px 0 3px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.research-note p {
+  max-width: 74ch;
+}
+.research-note details {
+  margin: 10px 0;
+}
+.research-note summary {
+  cursor: pointer;
+  color: var(--ink);
+}
+.research-note a {
+  color: var(--red);
+}
