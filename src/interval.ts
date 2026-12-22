@@ -1,3 +1,4 @@
+import { isIssue } from "./merged";
 import {
   candle,
   lastSection,
@@ -12,7 +13,7 @@ export type Interval = keyof typeof intervals;
 export function readInterval(hash: string): Interval {
   return (
     (hash.match(
-      /^#\d{4}-\d{2}-\d{2}(?:-keijo)?-([WMY])(?:-|$)/,
+      /^#\d{4}-\d{2}-\d{2}(?:-keijo|-merged)?-([WMY])(?:-|$)/,
     )?.[1] as Interval) ?? "D"
   );
 }
@@ -62,6 +63,10 @@ export function slots(from: string, to: string, unit: Interval) {
   return dates;
 }
 
+function priceBasis(q: Quote) {
+  return q.basis === "publication" && !isIssue(q) ? "first" : q.basis;
+}
+
 function summarize(date: string, members: Quote[], unit: Interval) {
   const source = members.at(-1)!;
   const last = lastSection(source)?.value ?? null;
@@ -76,14 +81,14 @@ function summarize(date: string, members: Quote[], unit: Interval) {
     high = -Infinity,
     low = Infinity;
   let mixed = false;
-  let previousBasis = members[0].basis;
+  let previousBasis = priceBasis(members[0]);
   for (const q of members) {
     if (q.volume != null) {
       volume = (volume ?? 0) + q.volume;
       volumeDays++;
     }
-    if (previousBasis !== q.basis) {
-      previousBasis = q.basis;
+    if (previousBasis !== priceBasis(q)) {
+      previousBasis = priceBasis(q);
       mixed = true;
       ticks.fill(null);
       tickDates.length = 0;
@@ -110,7 +115,7 @@ function summarize(date: string, members: Quote[], unit: Interval) {
   }
   if (!daily && members.length > 1 && open !== undefined && last !== null)
     bar = { open, high, low, close: last };
-  const basis = source.basis;
+  const basis = priceBasis(source);
   return {
     date,
     members,

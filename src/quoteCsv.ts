@@ -1,3 +1,4 @@
+import { type Feed, isIssue, matchLabel, turnoverLabel } from "./merged";
 import {
   candle,
   partialReading,
@@ -30,7 +31,7 @@ function coverage(q: Quote) {
 export function downloadQuotes(
   unit: Interval,
   visibleGroups: Bucket[],
-  first: boolean,
+  feed: Feed,
   primary: boolean,
   byId: Map<string, Article>,
 ) {
@@ -73,7 +74,65 @@ export function downloadQuotes(
     return;
   }
   const visible = visibleGroups.map((g) => g.source);
-  if (first) {
+  if (feed === "merged") {
+    csv("인천미두_통합", [
+      [
+        "기준",
+        "날짜",
+        "발행일",
+        "신문",
+        "가격 기준",
+        ...Array.from({ length: 10 }, (_, i) => i + 1 + "절(원)"),
+        "첫 관측가",
+        "관측 최고",
+        "관측 최저",
+        "끝(마지막 관측가)",
+        "마지막 관측가",
+        "거래량(석)",
+        ...coverageLabels,
+        "주 지면",
+        "대조 지면",
+        "대조 결과",
+        "조선신문 보완 절",
+        "불일치 보류 절",
+        "거래량 근거",
+        "당한(원)",
+        "중한(원)",
+        "선한(원)",
+      ],
+      ...visible.map((q) => {
+        const pair = q.compare;
+        const ref = byId.get(q.id)!;
+        return [
+          isIssue(q) ? "발행일" : "거래일",
+          q.date,
+          ref[1],
+          pair?.added ? "경성일보·조선신문" : ref[2],
+          q.reported
+            ? "원문 시세"
+            : q.basis === "average"
+              ? "평균가격"
+              : q.sessions || q.basis === "first"
+                ? "선한 전장"
+                : "공정가격",
+          ...Array.from({ length: 10 }, (_, i) => format(q.sections[i])),
+          ...ohlc(candle(q)),
+          price(lastSection(q)?.value ?? null),
+          q.volume,
+          ...coverage(q),
+          original(q.id),
+          pair ? original(pair.peer) : "",
+          matchLabel(q),
+          pair?.added?.join(" ") ?? "",
+          pair?.disputed?.join(" ") ?? "",
+          turnoverLabel(q) || (q.volume === null ? "" : ref[2]),
+          ...(q.basis === "first" ? [null, null, null] : q.ticks.map(format)),
+        ];
+      }),
+    ]);
+    return;
+  }
+  if (feed === "first") {
     csv("경성일보_선한_전장", [
       [
         "거래일",

@@ -2,9 +2,6 @@
 
 import json
 import random
-import re
-import unicodedata
-from datetime import date, timedelta
 from pathlib import Path
 
 import cv2 as cv
@@ -13,26 +10,10 @@ import torch
 
 from pipeline.catalog import dump
 from pipeline.decimal_digits import crops, net
-from pipeline.export import number, rows
+from pipeline.export import rows
 from pipeline.glyphs import normalize
+from pipeline.issue_date import as_day
 from pipeline.keijo import OUT
-
-
-def as_day(pub, title):
-    m = re.fullmatch(
-        r"期米\(([一二三四五六七八九十廿卅]+)日\)",
-        unicodedata.normalize("NFKC", title).strip().replace("卄", "廿"),
-    )
-    if not m:
-        return
-    try:
-        n = number(m[1].replace("卅", "三十"))
-    except ValueError:
-        return
-    for offset in range(8):
-        d = date.fromisoformat(pub) - timedelta(days=offset)
-        if d.day == n:
-            return str(d)
 
 
 def patch(r):

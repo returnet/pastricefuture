@@ -1988,3 +1988,30 @@ dialog::backdrop {
     min-height: 34px;
   }
 }
+
+.comparison .switch-paper {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.switch-paper button {
+  padding: 6px 9px;
+  color: var(--sub);
+}
+.switch-paper [aria-pressed=true] {
+  color: var(--ink);
+  background: var(--control);
+  box-shadow: inset 0 -2px var(--ink);
+}
+.switch-paper small {
+  color: var(--sub);
+  margin-left: auto;
+}
+.comparison .extra-series {
+  margin: 9px 0 13px;
+}
+.comparison tr[data-held=true] {
+  background: #b7372a16;
+}

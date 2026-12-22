@@ -115,12 +115,15 @@ test("경성일보 단일값과 오프라인 월봉·연봉, 작은 화면", asy
   }
 });
 
-test("두 신문 계열의 모든 주·월·연봉 CSV를 원자료와 대조", async ({ page }) => {
+test("통합 및 두 신문 계열의 모든 주·월·연봉 CSV를 원자료와 대조", async ({
+  page,
+}) => {
   const files = JSON.parse(
     readFileSync("public/data/manifest.json", "utf8"),
   ).files;
   await page.goto(site + "#1919-12-26-bars");
-  for (const source of ["quotes", "first"]) {
+  for (const source of ["quotes", "first", "merged"]) {
+    if (source === "merged") await click(page, "통합");
     if (source === "first") await click(page, "경성일보 · 전장");
     const raw: import("../src/data").Quote[] = JSON.parse(
       readFileSync("public/data/" + files[source].path, "utf8"),

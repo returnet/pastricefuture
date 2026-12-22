@@ -9,6 +9,7 @@ from pipeline.catalog import digest, read_release
 from pipeline.contract_estimates import estimate
 from pipeline.export import ticks
 from pipeline.independence import read as independence
+from pipeline.merge import build as merge
 
 
 def audit(db, root):
@@ -43,6 +44,8 @@ def audit(db, root):
     expected_sessions = {q["id"]: q for q in bulletins + first}
     recovered = {q["id"]: q for q in load(db)}
     attach(data["quotes"] + data["first"], data["news"], root / "data", check=True)
+    if data["merged"] != merge(data["quotes"], data["first"], data["news"]):
+        raise ValueError("merged observations differ from sources")
     counts = Counter()
     images = set()
     for group in ("quotes", "first"):

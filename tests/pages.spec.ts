@@ -224,7 +224,7 @@ test("스크립트를 끈 첫 응답에도 설명·인용 정보·배포 데이�
         (item: { contentUrl: string }) => item.contentUrl,
       ),
     ).toEqual(
-      ["quotes", "first"].map(
+      ["merged", "quotes", "first"].map(
         (name) => url + "data/" + manifest.files[name].path,
       ),
     );
@@ -460,5 +460,59 @@ test("거래량 지면을 요청할 때만 받고 거래일과 발행일을 분�
       "/" +
       days.length +
       "일",
+  );
+});
+
+test("통합이 기본이며 거래일과 발행일을 따라 두 원문을 전환", async ({
+  page,
+}) => {
+  await page.goto(site);
+  await expect(btn(page, "통합")).toHaveAttribute("aria-pressed", "true");
+  await page.goto(site + "#1928-05-31-merged-bars");
+  await page.reload();
+  await expect(page.locator(".reading")).toContainText("조선신문 보완");
+  await expect(page.locator(".volLabel")).toContainText("13,500 석");
+  const paper = page.locator(".scan img");
+  await matches(paper, first.find((q) => q.date === "1928-05-31")!.imageSha);
+  await btn(page, "조선신문").click();
+  await matches(paper, quotes.find((q) => q.date === "1928-06-01")!.imageSha);
+  await expect(page.locator(".paper")).toContainText("1928.06.01 발행");
+  await page.locator(".comparison summary").click();
+  await expect(page.locator(".comparison tbody tr").nth(9)).toContainText(
+    "10—27.5027.50",
+  );
+  await btn(page, "매일신보 · 조선신문").click();
+  await expect(page).toHaveURL(/#1928-06-01-bars$/);
+  await btn(page, "통합").click();
+  await expect(page).toHaveURL(/#1928-05-31-merged-bars$/);
+  await btn(page, "M · 월봉").click();
+  await page.reload();
+  await expect(page).toHaveURL(/#1928-05-31-merged-M-bars$/);
+  await expect(page.locator(".intervals [aria-pressed=true]")).toHaveText("M");
+});
+
+test("거래량 충돌 보류와 일별 통합 CSV 원자료 전수 비교", async ({ page }) => {
+  await page.goto(site + "#1926-06-23-merged-bars");
+  await expect(page.locator(".volLabel")).toContainText("미확인");
+  await expect(page.locator(".proof")).toContainText("불일치 · 합산 제외");
+  await expect(page.locator(".volume-proof")).toHaveCount(2);
+  await page.getByLabel("차트 조회 기간").selectOption("");
+  const download = page.waitForEvent("download");
+  await btn(page, "시세 CSV 저장").click();
+  const [head, ...rows] = readFileSync(await (await download).path(), "utf8")
+    .replace(/^\uFEFF/, "")
+    .split("\r\n")
+    .map((r) => r.slice(1, -1).split('","'));
+  const merged = data("merged");
+  expect(rows.length).toEqual(merged.length);
+  const vol = head.indexOf("거래량(석)");
+  expect(rows.map((r) => [r[1], r[vol], ...r.slice(5, 15)])).toEqual(
+    merged.map((q: Quote) => [
+      q.date,
+      String(q.volume ?? ""),
+      ...Array.from({ length: 10 }, (_, j) =>
+        q.sections[j] == null ? "" : (q.sections[j]! / 1000).toFixed(2),
+      ),
+    ]),
   );
 });

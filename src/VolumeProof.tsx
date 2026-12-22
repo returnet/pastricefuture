@@ -8,7 +8,7 @@ const methods = {
   review: "거래량 열을 확대해 다시 읽었습니다.",
 };
 
-export function VolumeProof({ row }: { row: Quote }) {
+export function VolumeProof({ row, label }: { row: Quote; label?: string }) {
   const [open, setOpen] = useState(false);
   if (!row.volumeProof || !row.volumeMethod || !row.volumeRect) return null;
   const [left, top, right, bottom] = row.volumeRect;
@@ -21,7 +21,7 @@ export function VolumeProof({ row }: { row: Quote }) {
       className="extra-series volume-proof"
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
-      <summary>거래량 원문 보기 · 出來高</summary>
+      <summary>{label && label + " "}거래량 원문 보기 · 出來高</summary>
       {open && (
         <div>
           <Column proof={row.volumeProof} height={height} />

@@ -19,6 +19,7 @@ export function discovery(html) {
   )
     throw Error("Review discovery text");
   const downloads = [
+    ["merged", "통합 시세 · 기사 ID로 신문별 원자료와 연결"],
     ["quotes", "매일신보·조선신문의 인천 미두 시세"],
     ["first", "경성일보의 인천 선한 전장 제1절 및 열 절 판독 가격"],
   ].map(([key, name]) => ({
@@ -111,6 +112,9 @@ export function discovery(html) {
       "행, 경성일보 " +
       manifest.files.first.count +
       "행. 계열 간 날짜가 겹칩니다.",
+    "- 통합 차트 " +
+      manifest.files.merged.count +
+      "행. 같은 발행일의 인천 선한 전장을 절별로 대조합니다. 거래량은 중복 합산하지 않으며 불일치한 수량은 재판독으로 해소할 수 있을 때만 통합합니다.",
     "- 매일신보·경성일보는 거래일, 조선신문은 발행일 기준입니다. 가격 정수 1,000은 당시 1원(100전)입니다.",
     "- 초벌 판독 자료입니다. 빈값을 0으로 처리하지 마세요. 예상 만기와 월물 전환은 확인 기록과 구분합니다.",
     "- 독립운동과 같은 날의 신문 보도는 당시 생활을 비교하기 위한 자료입니다. 인과관계를 뜻하지 않습니다.",

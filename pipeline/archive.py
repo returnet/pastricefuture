@@ -190,6 +190,51 @@ def export(db, public, out):
         ],
         checked_units,
     )
+    write(
+        out / "merged.csv",
+        [
+            "기준일",
+            "날짜 기준",
+            "기사ID",
+            "발행일",
+            "대조 기사ID",
+            "연결 판정",
+            "보완 절",
+            "보류 절",
+            *[str(i) + "절(원)" for i in range(1, 11)],
+            "원문 시가",
+            "원문 고가",
+            "원문 저가",
+            "원문 종가",
+            "거래량(석)",
+            "거래량 판정",
+            "원문",
+            "대조 원문",
+        ],
+        (
+            [
+                q["date"],
+                q["axis"],
+                q["id"],
+                index[q["id"]][1],
+                q.get("peer"),
+                q.get("match"),
+                " ".join(map(str, q.get("added", []))),
+                " ".join(map(str, q.get("disputed", []))),
+                *[
+                    None if n is None else Decimal(n) / 1000
+                    for n in q["sections"]
+                    + [None] * (10 - len(q["sections"]))
+                    + q.get("reported", [None] * 4)
+                ],
+                q["volume"],
+                q.get("turnover"),
+                BASE + q["id"],
+                BASE + q["peer"] if q.get("peer") else None,
+            ]
+            for q in data["merged"]
+        ),
+    )
     prices = []
     volumes = []
     counts = Counter()
@@ -389,6 +434,9 @@ def export(db, public, out):
         "reading_status": coverage,
         "volumes": len(volumes),
         "events": len(data["events"]),
+        "merged_rows": len(data["merged"]),
+        "merged_volumes": sum(q["volume"] is not None for q in data["merged"]),
+        "merged_candles": sum(complete(q) or partial_candle(q) for q in data["merged"]),
         "chart_rows": len(data["quotes"]),
         "first_rows": len(data["first"]),
         "keijo_candles": sum(
@@ -407,6 +455,8 @@ def export(db, public, out):
 이미지 출처: 국립중앙도서관
 고신문 이미지 재사용 시 위 문구로 출처를 표시해 주세요. https://www.nl.go.kr/newspaper/introduce.do
 금액은 당시 원(圓) 단위이며 1원은 100전(錢)이다. 숫자가 없는 칸은 결측 또는 보류다. 빈칸을 0으로 읽지 않는다.
+merged.csv는 통합 차트의 날짜별 관측이다. trade는 거래일, publication은 발행일이다. aligned는 절별 대조, opening은 제1절만 일치한 잠정 연결이다. date와 price는 연결을 보류하고 경성일보만 쓴다.
+거래량의 both는 일치, reread는 재판독 일치, chosen은 조선신문, keijo는 경성일보, conflict는 불일치 보류다. 합산 시 volume.csv와 중복되지 않도록 주의한다.
 prices.csv의 한 행은 한 월물 가격, 전장의 시·고·저·종 중 한 값 또는 한 절의 관측이다. 다른 월물이나 다른 절의 값을 같은 가격으로 합산하지 않는다.
 차트에서 절반 이상이면서 최소 세 절을 확인한 불완전한 표는 부분 캔들로 표시한다. 첫값·고점·저점·끝값은 확인한 관측 범위에 한정한다. 결측 칸은 추정하지 않는다.
 조선신문 가격은 발행일 기준이다. 거래일을 확인한 경우에만 거래일을 별도로 남겼다. 경성일보는 표제 거래일의 선한 전장 표에서 읽힌 절만 기록한다. 약식 표기는 같은 줄의 원 단위를 적용한다.
@@ -432,6 +482,7 @@ events.csv의 본문 확인 여부는 근거 열에 표시한다. 기사 날짜�
                 "articles.csv",
                 "pending.csv",
                 "prices.csv",
+                "merged.csv",
                 "volume.csv",
                 "unit-review.csv",
                 "commentary.csv",

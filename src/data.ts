@@ -1,7 +1,9 @@
+import { mergedSeries, type Comparison } from "./merged";
 import { indexPlates, sha256 } from "./plates";
 import url from "./metrics.wasm?url";
 export type Article = [string, string, string, string, string, string];
 export type Quote = {
+  compare?: Comparison & { keijo: Quote; chosen: Quote };
   id: string;
   date: string;
   sections: (number | null)[];
@@ -113,6 +115,7 @@ export type Dataset = {
 
   news: Article[];
   first: Quote[];
+  merged: Quote[];
   quotes: Quote[];
   notes: Note[];
   release: string;
@@ -148,6 +151,7 @@ export async function load(): Promise<Dataset> {
     notes,
     events,
     first,
+    plan,
     ban,
     contracts,
     estimates,
@@ -159,6 +163,7 @@ export async function load(): Promise<Dataset> {
     part("notes"),
     part("events"),
     part("first"),
+    part("merged"),
     part("ban"),
     part("contracts"),
     part("estimates"),
@@ -244,6 +249,7 @@ export async function load(): Promise<Dataset> {
     notes,
     events,
     first,
+    merged: mergedSeries(plan, quotes, first),
     ban,
     contracts: [...contracts, ...estimates].sort((a, b) =>
       a.date.localeCompare(b.date),

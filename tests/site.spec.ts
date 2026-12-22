@@ -116,6 +116,7 @@ test("기사 검색과 판독값 대조, 6절과 10절", async ({ page }) => {
   await expect(page.locator('.gridtable [data-partial="true"]')).toHaveCount(5);
   await expect(page.locator(".dot")).toHaveCount(0);
   await page.getByRole("button", { name: "근거 지면" }).click();
+  await page.getByRole("button", { name: "매일신보 · 조선신문" }).click();
   await picker.selectOption("1925-09");
   await expect(page.locator(".eyebrow")).toContainText("발행일");
   await page.getByRole("button", { name: "가격표", exact: true }).click();
@@ -214,6 +215,7 @@ test("거래소 휴회 음영, 발행일 기사와 6월 2일 재개", async ({ p
 });
 
 test("전체 일봉 CSV에서 장입가격·절별 가격·거래량을 분리", async ({ page }) => {
+  await page.getByRole("button", { name: "매일신보 · 조선신문" }).click();
   await page.getByRole("button", { name: "점 차트", exact: true }).click();
   await page.getByLabel("차트 조회 기간").selectOption("");
   await expect(page).toHaveURL(/-all-points$/);

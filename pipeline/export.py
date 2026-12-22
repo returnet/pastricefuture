@@ -252,6 +252,7 @@ def export(db, cache, public, workers=2):
     from pipeline.contract_dates import publish_dates
     from pipeline.contract_estimates import estimate
     from pipeline.independence import read as independence
+    from pipeline.merge import build as merge
     from pipeline.volume import attach
 
     attach(q + extra, news, out)
@@ -263,6 +264,7 @@ def export(db, cache, public, workers=2):
         "quotes": q,
         "notes": notes(articles),
         "first": extra,
+        "merged": merge(q, extra, news),
     }
     headlines = events.build(events.read())
     content["estimates"] = estimate(content["contracts"], q + extra, news, headlines)
@@ -287,7 +289,7 @@ def export(db, cache, public, workers=2):
     for key, item in old.items():
         name = item["path"]
         if name != files.get(key, {}).get("path") and re.fullmatch(
-            r"(?:quotes|news|notes|first|ban|contracts|estimates|independence)\.[0-9a-f]{16}\.json",
+            r"(?:quotes|news|notes|first|merged|ban|contracts|estimates|independence)\.[0-9a-f]{16}\.json",
             name,
         ):
             f = out / name

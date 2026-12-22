@@ -1,4 +1,5 @@
-import { VolumeProof } from "./VolumeProof";
+import { Comparison, TurnoverEvidence } from "./Comparison";
+import { isIssue, type Feed } from "./merged";
 import { SourceCredit } from "./SourceCredit";
 import { PlateImage } from "./PlateImage";
 import {
@@ -174,12 +175,17 @@ const panelInfo = {
 
 function App({ data }: { data: Dataset }) {
   const { news } = data;
-  const [first, chooseFirst] = useState(
-    !location.hash.startsWith("#1919-halt") &&
-      location.hash.includes("keijo") &&
-      data.first.length > 0,
+  // Dated links predating the integrated chart keep their original feed.
+  const [feed, chooseFeed] = useState<Feed>(() =>
+    location.hash.includes("-keijo")
+      ? "first"
+      : !location.hash || location.hash.includes("-merged")
+        ? "merged"
+        : "quotes",
   );
-  const all = first ? data.first : data.quotes;
+  const first = feed === "first";
+  const merged = feed === "merged";
+  const all = data[feed];
   const [unit, setUnit] = useState(() => readInterval(location.hash));
   const daily = unit === "D";
   const { periods, publicationMonths } = useMemo(() => {
@@ -188,7 +194,7 @@ function App({ data }: { data: Dataset }) {
     for (const q of all) {
       const key = rangeOf(q.date, unit);
       periods.add(key);
-      if (q.basis === "publication") publicationMonths.add(key);
+      if (isIssue(q)) publicationMonths.add(key);
     }
     if (!first && daily) periods.add(haltPeriod);
     return { periods: [...periods].sort(), publicationMonths };
@@ -285,6 +291,11 @@ function App({ data }: { data: Dataset }) {
   const row = group.source,
     article = byId.get(row.id)!;
   const bulletin = row.basis === "publication";
+  const tradeSession = row.basis === "first";
+  const [paperId, setPaperId] = useState("");
+  const paper =
+    row.compare && paperId === row.compare.peer ? row.compare.chosen : row;
+  const paperInfo = byId.get(paper.id)!;
   const report = row.reported;
   const singlePrint = report && report[3] === null;
   const reportName = singlePrint
@@ -298,14 +309,15 @@ function App({ data }: { data: Dataset }) {
   );
   const hasVolume = rows.some((q) => q.volume != null);
   const useVolume = volume && hasVolume;
-  function switchSeries(useFirst: boolean, d?: string) {
-    const target = useFirst ? data.first : data.quotes;
-    const desired = d ?? (useFirst ? target[0].date : "1919-12-26");
+  function switchSeries(nextFeed: Feed, d?: string) {
+    const target = data[nextFeed];
+    const desired = d ?? (nextFeed === "first" ? target[0].date : "1919-12-26");
     const nextUnit = d ? "D" : unit;
     if (!target.some((q) => q.date === desired)) return;
     setReplay(false);
     setPlay(false);
-    chooseFirst(useFirst);
+    chooseFeed(nextFeed);
+    setPaperId("");
     setCompareMonths(false);
     setUnit(nextUnit);
     periodTo(rangeOf(desired, nextUnit));
@@ -313,6 +325,32 @@ function App({ data }: { data: Dataset }) {
     show([true, true, true]);
     avg(false);
     detail("근거 지면");
+  }
+  function changeFeed(next: Feed) {
+    if (feed === next) return;
+    if (feed === "merged" || next === "merged") {
+      // Follow the article ID across the issue/trade date boundary.
+      const id = next === "quotes" && row.compare ? row.compare.peer : row.id;
+      const target = data[next];
+      const same = target.find((q) => q.id === id || q.compare?.peer === id);
+      const nearby = target.find(
+        (q) =>
+          q.date >= row.date && q.date.slice(0, 7) === row.date.slice(0, 7),
+      );
+      const anchor =
+        same ??
+        nearby ??
+        target
+          .filter((q) => q.date.slice(0, 7) === row.date.slice(0, 7))
+          .at(-1);
+      if (anchor) {
+        switchSeries(next, anchor.date);
+        setUnit(unit);
+        periodTo(!period ? "" : rangeOf(anchor.date, unit));
+        return;
+      }
+    }
+    switchSeries(next);
   }
   function changeUnit(nextUnit: Interval) {
     if (nextUnit === unit) return;
@@ -371,7 +409,7 @@ function App({ data }: { data: Dataset }) {
   // Keep dated opening prints out of issue-day OHLC, volume and CSV.
   const openings = useMemo(() => {
     const points = new Map<string, { date: string; value: number }>();
-    if (!first)
+    if (feed === "quotes")
       for (const q of data.first) {
         if (
           q.date < "1927" ||
@@ -387,7 +425,7 @@ function App({ data }: { data: Dataset }) {
         });
       }
     return points;
-  }, [first, data.first, through, byId, cutoff, period, unit]);
+  }, [feed, data.first, through, byId, cutoff, period, unit]);
   const movementTimeline = useMemo(
     () => data.independence.filter((e) => e.date <= through),
     [data.independence, through],
@@ -405,7 +443,7 @@ function App({ data }: { data: Dataset }) {
       date <= suspension.through
     ) {
       setHistoryOn(true);
-      switchSeries(false, suspension.reopened);
+      switchSeries(merged ? "merged" : "quotes", suspension.reopened);
       periodTo(haltPeriod);
       setPanel(null);
       return;
@@ -417,13 +455,17 @@ function App({ data }: { data: Dataset }) {
         : all.some((q) => q.date.startsWith(month))
           ? first
           : !first;
-    const quotes = (useFirst ? data.first : data.quotes).filter((q) =>
-      q.date.startsWith(month),
-    );
+    const nextFeed =
+      merged && all.some((q) => q.date.startsWith(month))
+        ? "merged"
+        : useFirst
+          ? "first"
+          : "quotes";
+    const quotes = data[nextFeed].filter((q) => q.date.startsWith(month));
     // A publication can fall on a non-trading day or after the last surviving price.
     const target = quotes.find((q) => q.date >= date) ?? quotes.at(-1);
     if (!target) return;
-    switchSeries(useFirst, target.date);
+    switchSeries(nextFeed, target.date);
     if (layer === "contract") setContractsOn(true);
     else if (layer === "independence") setHistoryOn(true);
     else setBanOn(true);
@@ -492,7 +534,11 @@ function App({ data }: { data: Dataset }) {
       steps.at(-1) +
       "절"
     : "";
-  const canCompare = !candles && !first && !closingOnly;
+  const canCompare =
+    !candles &&
+    !first &&
+    !closingOnly &&
+    (!merged || !rows.some((q) => q.basis === "first"));
   const single = !canCompare || !compareMonths;
   const changes =
     single &&
@@ -536,13 +582,13 @@ function App({ data }: { data: Dataset }) {
           ? "#news"
           : (period === haltPeriod ? "#1919-halt-" : "#") +
             (index < 0 ? row.date : cursor) +
-            (first ? "-keijo" : "") +
+            (first ? "-keijo" : merged ? "-merged" : "") +
             (daily ? "" : "-" + unit) +
             (!period && unit !== "Y" ? "-all" : "") +
             (single ? "" : "-delivery") +
             (mode === "line" ? "" : "-" + mode),
     );
-  }, [row, archive, reading, mode, first, period, unit, cursor, index, single]);
+  }, [row, archive, reading, mode, feed, period, unit, cursor, index, single]);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
     else dialog.current?.close();
@@ -687,7 +733,7 @@ function App({ data }: { data: Dataset }) {
             <button
               className="dark"
               onClick={() =>
-                downloadQuotes(unit, visibleGroups, first, single, byId)
+                downloadQuotes(unit, visibleGroups, feed, single, byId)
               }
               aria-label="시세 CSV 저장"
             >
@@ -704,7 +750,7 @@ function App({ data }: { data: Dataset }) {
           choose={openReading}
           chart={(q) => {
             const useFirst = q.basis === "first";
-            switchSeries(useFirst, q.date);
+            switchSeries(useFirst ? "first" : "quotes", q.date);
             if (q.kind === "reopen")
               changePeriod(haltPeriod, q.date, data.quotes);
             setMode(!useFirst && q.kind !== "issue" ? "bars" : "line");
@@ -717,7 +763,10 @@ function App({ data }: { data: Dataset }) {
         <Archive
           data={data}
           open={(item) => {
-            switchSeries(item.basis === "first", item.date);
+            switchSeries(
+              item.basis === "first" ? "first" : "quotes",
+              item.date,
+            );
             switchTab(false);
             window.scrollTo(0, 0);
           }}
@@ -728,8 +777,9 @@ function App({ data }: { data: Dataset }) {
             <div className="heading">
               <div>
                 <div className="eyebrow">
-                  {row.market ?? "仁川期米"} <span /> {article[2]} ·{" "}
-                  {bulletin ? "발행일" : "거래일"}
+                  {row.market ?? "仁川期米"} <span />{" "}
+                  {row.compare?.added ? "경성일보·조선신문" : article[2]} ·{" "}
+                  {isIssue(row) ? "발행일" : "거래일"}
                 </div>
                 <div className="title">
                   <h1>인천 미두</h1>
@@ -742,7 +792,7 @@ function App({ data }: { data: Dataset }) {
                         ? intervals[unit] + " · 마지막 관측가"
                         : report
                           ? reportName
-                          : (first || bulletin
+                          : (tradeSession || bulletin
                               ? "선한 · 전장 "
                               : average
                                 ? "전장 평균가격 · "
@@ -786,22 +836,21 @@ function App({ data }: { data: Dataset }) {
             </div>
             {data.first.length > 0 && (
               <div className="feeds">
-                <button
-                  aria-pressed={!first}
-                  onClick={() => {
-                    if (first) switchSeries(false);
-                  }}
-                >
-                  매일신보 · 조선신문
-                </button>
-                <button
-                  aria-pressed={first}
-                  onClick={() => {
-                    if (!first) switchSeries(true);
-                  }}
-                >
-                  경성일보 · 전장
-                </button>
+                {(["merged", "quotes", "first"] as const).map((key) => (
+                  <button
+                    key={key}
+                    aria-pressed={feed === key}
+                    onClick={() => changeFeed(key)}
+                  >
+                    {
+                      {
+                        merged: "통합",
+                        quotes: "매일신보 · 조선신문",
+                        first: "경성일보 · 전장",
+                      }[key]
+                    }
+                  </button>
+                ))}
                 <div className="feed-layers">
                   <button
                     className="ban-open"
@@ -871,11 +920,15 @@ function App({ data }: { data: Dataset }) {
                             <optgroup
                               key={String(b)}
                               label={
-                                b
-                                  ? "조선신문 · 발행일"
-                                  : first
-                                    ? "경성일보 · 거래일"
-                                    : "매일신보 · 거래일"
+                                merged
+                                  ? b
+                                    ? "발행일 포함"
+                                    : "통합 · 거래일"
+                                  : b
+                                    ? "조선신문 · 발행일"
+                                    : first
+                                      ? "경성일보 · 거래일"
+                                      : "매일신보 · 거래일"
                               }
                             >
                               {periods
@@ -1019,7 +1072,8 @@ function App({ data }: { data: Dataset }) {
                   <span>
                     {!daily
                       ? "마지막 관측가 " + price(group.last) + "원"
-                      : singlePrint || (first && row.sections.length === 1)
+                      : singlePrint ||
+                          (tradeSession && row.sections.length === 1)
                         ? "선한 제1절 · 마지막 관측가 " +
                           price(group.last) +
                           "원"
@@ -1083,10 +1137,10 @@ function App({ data }: { data: Dataset }) {
             <Plot
               period={period}
               unit={unit}
-              key={String(first) + period + unit}
+              key={feed + period + unit}
               single={single}
               openings={single && compare ? openings : undefined}
-              openFirst={(d) => switchSeries(true, d)}
+              openFirst={(d) => switchSeries("first", d)}
               contracts={contractMarkers}
               openContracts={openContracts}
               ban={banMarkers}
@@ -1187,8 +1241,18 @@ function App({ data }: { data: Dataset }) {
                   </button>
                 )}
                 {!period &&
-                  !first &&
+                  feed === "quotes" &&
                   "매일신보는 거래일, 조선신문은 발행일 기준입니다. "}
+                {merged &&
+                  (isIssue(row)
+                    ? "거래일 미확인 · 조선신문 발행일로 표시합니다. "
+                    : row.compare?.match === "opening"
+                      ? "제1절만 일치한 잠정 연결입니다. "
+                      : row.compare?.added
+                        ? "두 신문의 선한 전장을 대조했습니다. "
+                        : !period
+                          ? "통합 · 거래일 미확인 구간은 발행일을 표시합니다. "
+                          : "")}
                 {!single ? (
                   "월물 비교 · 매일신보 장입가격과 조선신문 월물별 마지막 판독가입니다. 월물이 없는 칸은 비워 둡니다."
                 ) : !daily ? (
@@ -1217,12 +1281,13 @@ function App({ data }: { data: Dataset }) {
                   "부분 캔들 · " +
                   steps.join("·") +
                   "절만 집계했습니다. 첫값과 끝값은 관측 구간의 양 끝이며 실제 전장 시세의 고점·저점은 다를 수 있습니다."
-                ) : first ? (
+                ) : tradeSession ? (
                   "거래일 기준 선한 전장입니다. 10절 중 5개 이상 읽으면 캔들로, 나머지는 마지막 관측가를 점으로 표시합니다."
                 ) : average ? (
                   "해당 월물의 전장 1~5절 평균가격입니다. 장입가격과 구분해 표시합니다."
                 ) : bulletin ? (
-                  "조선신문 발행일 기준입니다. 선한 전장의 마지막 관측가를 표시하며, 절반 이상을 판독한 날에 캔들을 만듭니다."
+                  (isIssue(row) ? "조선신문 발행일" : "조선신문 표제 거래일") +
+                  " 기준입니다. 선한 전장의 마지막 관측가를 표시하며, 절반 이상을 판독한 날에 캔들을 만듭니다."
                 ) : candles ? (
                   "각 지면에 실린 전장 5절 또는 6절의 공정가격을 요약했습니다. 3개 절 미만이면 마지막 관측가를 점으로 표시합니다."
                 ) : (
@@ -1274,7 +1339,7 @@ function App({ data }: { data: Dataset }) {
                     {group.members.map((q) => (
                       <button
                         key={q.id}
-                        onClick={() => switchSeries(first, q.date)}
+                        onClick={() => switchSeries(feed, q.date)}
                       >
                         {pretty(q.date)} · 일봉 보기
                       </button>
@@ -1284,10 +1349,20 @@ function App({ data }: { data: Dataset }) {
               )}
               {tab === "근거 지면" ? (
                 <div className="proof">
+                  {row.compare && (
+                    <Comparison
+                      key={row.id}
+                      row={row}
+                      chosen={paper !== row}
+                      select={(chosen) =>
+                        setPaperId(chosen ? row.compare!.peer : "")
+                      }
+                    />
+                  )}
                   <div className="paper">
-                    <strong>{article[2]}</strong>
+                    <strong>{paperInfo[2]}</strong>
                     <span>
-                      {pretty(article[1])} 발행 · {article[3].split(" ")[0]}
+                      {pretty(paperInfo[1])} 발행 · {paperInfo[3].split(" ")[0]}
                     </span>
                   </div>
                   <button
@@ -1299,8 +1374,8 @@ function App({ data }: { data: Dataset }) {
                   >
                     <PlateImage
                       alt={row.date + " 가격표 원문"}
-                      key={row.id}
-                      path={row.image}
+                      key={paper.id}
+                      path={paper.image}
                     />
                     <span>
                       <Expand size={17} />
@@ -1310,14 +1385,15 @@ function App({ data }: { data: Dataset }) {
                   <div className="reading">
                     <div className="date">
                       <strong>
-                        {pretty(row.date)} {bulletin ? "발행" : "전장"}
+                        {pretty(row.date)} {isIssue(row) ? "발행" : "전장"}
+                        {row.compare?.added ? " · 통합" : ""}
                       </strong>
                       <span>
                         {report
                           ? singlePrint
                             ? "先限 · 寄"
                             : "初付 · 高價 · 低價 · 止價"
-                          : first
+                          : tradeSession
                             ? "先限"
                             : average
                               ? "平均價格"
@@ -1359,14 +1435,19 @@ function App({ data }: { data: Dataset }) {
                             >
                               제{k + 1}절
                               <span title={row.readings?.[k + 3] ?? undefined}>
-                                {v === null
-                                  ? "판독 보류"
-                                  : !bar && k + 1 === last?.step
-                                    ? "● 차트 표시"
-                                    : row.recovered?.["2"]?.includes(k + 1)
-                                      ? "재판독"
-                                      : ""}
-                                {row.abbreviated?.includes(k + 1) &&
+                                {row.compare?.disputed?.includes(k + 1)
+                                  ? "불일치 보류"
+                                  : row.compare?.added?.includes(k + 1)
+                                    ? "조선신문 보완"
+                                    : v === null
+                                      ? "판독 보류"
+                                      : !bar && k + 1 === last?.step
+                                        ? "● 차트 표시"
+                                        : row.recovered?.["2"]?.includes(k + 1)
+                                          ? "재판독"
+                                          : ""}
+                                {v !== null &&
+                                  row.abbreviated?.includes(k + 1) &&
                                   " 원 단위 생략"}
                                 {row.status?.[k + 3] === "unit_context"
                                   ? " 단위 복원 *"
@@ -1411,7 +1492,7 @@ function App({ data }: { data: Dataset }) {
                       </b>
                     </div>
                   </div>
-                  {daily && <VolumeProof key={row.id} row={row} />}
+                  {daily && <TurnoverEvidence key={row.id} row={row} />}
                   {row.sessions && (
                     <details className="extra-series">
                       <summary>월물별 절 가격 전체 보기</summary>
@@ -1466,7 +1547,7 @@ function App({ data }: { data: Dataset }) {
                     className="source"
                     target="_blank"
                     rel="noreferrer"
-                    href={original(row.id)}
+                    href={original(paper.id)}
                   >
                     신문아카이브 원문 열기 <ExternalLink />
                   </a>
@@ -1515,7 +1596,9 @@ function App({ data }: { data: Dataset }) {
                   }
                 >
                   <div>
-                    <span>{bulletin ? "발행일" : "거래일"}</span>
+                    <span>
+                      {merged ? "기준일" : bulletin ? "발행일" : "거래일"}
+                    </span>
                     {(!candles && single
                       ? ["가격(원)"]
                       : candles
@@ -1591,7 +1674,7 @@ function App({ data }: { data: Dataset }) {
                 "신문 이벤트"
               )
             ) : (
-              pretty(row.date) + " · " + article[2] + " 지면"
+              pretty(row.date) + " · " + paperInfo[2] + " 지면"
             )}
           </strong>
           <button aria-label="닫기" onClick={() => setPanel(null)}>
@@ -1673,7 +1756,7 @@ function App({ data }: { data: Dataset }) {
               replay
                 ? undefined
                 : (date) => {
-                    switchSeries(true, date);
+                    switchSeries("first", date);
                     setPanel(null);
                     switchTab(false);
                     read("");
@@ -1683,7 +1766,11 @@ function App({ data }: { data: Dataset }) {
           />
         ) : modal === "image" ? (
           <div className="full">
-            <PlateImage key={row.id} path={row.image} alt="가격표 원문 확대" />
+            <PlateImage
+              key={paper.id}
+              path={paper.image}
+              alt="가격표 원문 확대"
+            />
             <SourceCredit kind="image" />
           </div>
         ) : null}
