@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Download,
   Expand,
+  CalendarDays,
   ChartCandlestick,
   ChartSpline,
   ChartNoAxesColumn,
@@ -48,9 +49,11 @@ import {
   pretty,
   names,
   original,
+  type ContractDate,
   type Dataset,
 } from "./data";
 import "./style.css";
+import { ContractDates } from "./ContractDates";
 import { Guide } from "./Guide";
 import { BanFace } from "./BanFace";
 import { BanPanel } from "./BanPanel";
@@ -284,6 +287,21 @@ function App({ data }: { data: Dataset }) {
       date.slice(0, 7) <= all.at(-1)!.date.slice(0, 7)
     );
   }
+  const [contractsOn, setContractsOn] = useState(true);
+  const [contractSelection, chooseContracts] = useState<ContractDate[]>([]);
+  const publishedContracts = useMemo(
+    () => data.contracts.filter((r) => r.proof.every((s) => s.pub <= cutoff)),
+    [data.contracts, cutoff],
+  );
+  const contractMarkers = useMemo(
+    () => (contractsOn ? publishedContracts.filter((r) => inView(r.date)) : []),
+    [contractsOn, publishedContracts, period, unit, all],
+  );
+  function openContracts(items: ContractDate[]) {
+    setPlay(false);
+    chooseContracts(items);
+    setModal("contracts");
+  }
   const banMarkers = useMemo(
     () => (banOn ? sources.filter((s) => s.timeline && inView(s.date)) : []),
     [banOn, sources, period, unit, all],
@@ -293,9 +311,14 @@ function App({ data }: { data: Dataset }) {
     setBanKeys(keys);
     setModal("ban");
   }
-  function visitBanMonth(date: string) {
+  function visitMonth(date: string, contract = false) {
     const month = date.slice(0, 7);
-    const useFirst = all.some((q) => q.date.startsWith(month)) ? first : !first;
+    const useFirst =
+      contract && data.first.some((q) => q.date === date)
+        ? true
+        : all.some((q) => q.date.startsWith(month))
+          ? first
+          : !first;
     const quotes = (useFirst ? data.first : data.quotes).filter((q) =>
       q.date.startsWith(month),
     );
@@ -303,7 +326,8 @@ function App({ data }: { data: Dataset }) {
     const target = quotes.find((q) => q.date >= date) ?? quotes.at(-1);
     if (!target) return;
     switchSeries(useFirst, target.date);
-    setBanOn(true);
+    if (contract) setContractsOn(true);
+    else setBanOn(true);
     setModal("");
   }
   const periodEvents = useMemo(
@@ -838,6 +862,14 @@ function App({ data }: { data: Dataset }) {
                 >
                   <BanFace /> 미두왕
                 </button>
+                <button
+                  className="contract-open"
+                  aria-haspopup="dialog"
+                  onClick={() => openContracts([])}
+                >
+                  <CalendarDays />
+                  만기·전환
+                </button>
               </div>
             )}
             <div className="range">
@@ -1087,6 +1119,8 @@ function App({ data }: { data: Dataset }) {
               unit={unit}
               key={String(first) + period + unit}
               single={closingOnly || first}
+              contracts={contractMarkers}
+              openContracts={openContracts}
               ban={banMarkers}
               openBan={openBan}
               events={markers}
@@ -1492,18 +1526,22 @@ function App({ data }: { data: Dataset }) {
       </footer>
       <dialog
         className={
-          modal === "ban"
-            ? "ban-dialog"
-            : modal === "about"
-              ? "guide-dialog"
-              : undefined
+          modal === "contracts"
+            ? "contract-dialog"
+            : modal === "ban"
+              ? "ban-dialog"
+              : modal === "about"
+                ? "guide-dialog"
+                : undefined
         }
         aria-label={
-          modal === "ban"
-            ? "미두왕 반복창"
-            : modal === "about"
-              ? "자료 안내"
-              : undefined
+          modal === "contracts"
+            ? "만기와 월물 전환"
+            : modal === "ban"
+              ? "미두왕 반복창"
+              : modal === "about"
+                ? "자료 안내"
+                : undefined
         }
         ref={dialog}
         onClose={() => setModal("")}
@@ -1513,7 +1551,9 @@ function App({ data }: { data: Dataset }) {
       >
         <div className="modalhead">
           <strong>
-            {modal === "ban" ? (
+            {modal === "contracts" ? (
+              "만기와 월물 전환"
+            ) : modal === "ban" ? (
               <>
                 <BanFace /> 미두왕 · 반복창
               </>
@@ -1535,13 +1575,21 @@ function App({ data }: { data: Dataset }) {
             <X />
           </button>
         </div>
-        {modal === "ban" ? (
+        {modal === "contracts" ? (
+          <ContractDates
+            records={publishedContracts}
+            selected={contractSelection}
+            enabled={contractsOn}
+            toggle={setContractsOn}
+            visit={replay ? undefined : (date) => visitMonth(date, true)}
+          />
+        ) : modal === "ban" ? (
           <BanPanel
             sources={sources}
             selected={banKeys}
             enabled={banOn}
             toggle={setBanOn}
-            go={replay ? undefined : visitBanMonth}
+            go={replay ? undefined : visitMonth}
           />
         ) : modal === "events" ? (
           <EventList

@@ -258,9 +258,11 @@ def export(db, cache, public, workers=2):
     if sorted({row["date"] for row in extra}) != [row["date"] for row in extra]:
         raise ValueError("first quote date collision")
     from pipeline.ban import build as ban_sources
+    from pipeline.contract_dates import publish_dates
 
     content = {
         "ban": ban_sources(),
+        "contracts": publish_dates(cache, public / "contract-dates"),
         "news": news,
         "quotes": q,
         "notes": notes(articles),
@@ -288,7 +290,7 @@ def export(db, cache, public, workers=2):
     for key, item in old.items():
         name = item["path"]
         if name != files.get(key, {}).get("path") and re.fullmatch(
-            r"(?:quotes|news|notes|first|ban)\.[0-9a-f]{16}\.json", name
+            r"(?:quotes|news|notes|first|ban|contracts)\.[0-9a-f]{16}\.json", name
         ):
             f = out / name
             if f.exists() and digest(f.read_bytes()) == item["sha256"]:

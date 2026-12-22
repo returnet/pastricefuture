@@ -62,9 +62,13 @@ const dayLabel = (t: Time, unit: Interval, period: string) => {
   return t.month + "/" + t.day;
 };
 import { categories } from "./Events";
-import type { BanSource, NewsEvent } from "./data";
+import { eventName } from "./ContractDates";
+import type { BanSource, NewsEvent, ContractDate } from "./data";
 type Cluster = { center: number; items: BanSource[] };
+type ContractMarker = { center: number; x: number; items: ContractDate[] };
 type Props = {
+  contracts: ContractDate[];
+  openContracts: (items: ContractDate[]) => void;
   ban: BanSource[];
   openBan: (keys: string[]) => void;
   period: string;
@@ -84,6 +88,8 @@ type Props = {
   chosen: number;
 };
 export function Plot({
+  contracts,
+  openContracts,
   unit,
   ban,
   openBan,
@@ -101,6 +107,7 @@ export function Plot({
   select,
   chosen,
 }: Props) {
+  const [contractPins, setContractPins] = useState<ContractMarker[]>([]);
   const [clusters, setClusters] = useState<Cluster[]>([]);
   const banRow = useRef<HTMLDivElement>(null);
   const byDay = useMemo(
@@ -129,12 +136,13 @@ export function Plot({
       ...new Set([
         ...rows.map((q) => q.date),
         ...byDay.keys(),
+        ...contracts.map((r) => start(r.date, unit)),
         ...ban.map((s) => start(s.date, unit)),
         ...halt,
       ]),
     ].sort();
     return unit === "D" ? observed : slots(observed[0], observed.at(-1)!, unit);
-  }, [rows, byDay, ban, halt, unit]);
+  }, [rows, byDay, contracts, ban, halt, unit]);
   const count = dates.length;
   const selected = dates.indexOf(rows[chosen].date);
   const marks = useRef<HTMLDivElement>(null);
@@ -186,6 +194,18 @@ export function Plot({
         button.style.bottom = lane * 24 + "px";
       }
     });
+    if (contracts.length) {
+      const pins: ContractMarker[] = [];
+      for (const r of contracts) {
+        const x = axis.timeToCoordinate(start(r.date, unit));
+        if (x === null || x < 0 || x >= axis.width()) continue;
+        const center = Math.max(19, Math.min(axis.width() - 19, x));
+        const prev = pins.at(-1);
+        if (prev && center - prev.center < 39) prev.items.push(r);
+        else pins.push({ center, x, items: [r] });
+      }
+      setContractPins(pins);
+    }
     if (banRow.current) {
       // Cluster crowded dates in one row. Every edition keeps its own publication date.
       const next: Cluster[] = [];
@@ -235,7 +255,7 @@ export function Plot({
       rightPriceScale: {
         borderColor: "#dcd3bf",
         scaleMargins: {
-          top: 0.09,
+          top: contracts.length ? 0.16 : 0.09,
           bottom: ban.length ? (volume ? 0.43 : 0.34) : volume ? 0.31 : 0.13,
         },
         minimumWidth: 55,
@@ -428,6 +448,10 @@ export function Plot({
           .filter((s) => start(s.date, unit) === time)
           .map((s) => s.key);
         if (keys.length) openBan(keys);
+        else {
+          const records = contracts.filter((r) => start(r.date, unit) === time);
+          if (records.length) openContracts(records);
+        }
       }
     });
     const frame = requestAnimationFrame(position);
@@ -468,6 +492,40 @@ export function Plot({
               (candles ? " 캔들 차트" : points ? " 점 차트" : " 라인 차트")
         }
       />
+      {!!contracts.length && (
+        <div className="contract-row" role="group" aria-label="만기·전환 표식">
+          {contractPins.map(({ x, center, items }) => {
+            const kind = items.every((r) => r.kind === items[0].kind)
+              ? items[0].kind
+              : "mixed";
+            const title = items
+              .map((r) => r.date + " " + eventName(r))
+              .join(" / ");
+            return (
+              <div key={items[0].date + items[0].kind} className={kind}>
+                {unit === "D" && items.length === 1 && (
+                  <span className="contract-stem" style={{ left: x }} />
+                )}
+                <button
+                  style={{ left: center }}
+                  className={kind}
+                  title={title}
+                  data-day={items[0].date}
+                  aria-label={title}
+                  aria-haspopup="dialog"
+                  onClick={() => openContracts(items)}
+                >
+                  {items.length === 1
+                    ? kind === "expiry"
+                      ? "만기"
+                      : "전환"
+                    : items.length + "건"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
       {!!halt.length && (
         <div
           className="halt-shade"

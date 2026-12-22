@@ -1,0 +1,145 @@
+.feeds .contract-open {
+  color: #615542;
+  gap: 4px;
+}
+.feeds .contract-open svg {
+  width: 16px;
+}
+.contract-row {
+  position: absolute;
+  inset: 3px 0 30px;
+  z-index: 3;
+  pointer-events: none;
+}
+.contract-row button {
+  pointer-events: auto;
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 11px;
+  border-radius: 4px;
+  padding: 3px 5px;
+  line-height: 14px;
+  white-space: nowrap;
+  background: #f1ece0;
+  box-shadow: 0 0 0 1px currentColor inset;
+}
+.contract-row .expiry,
+.contract-body .expiry {
+  color: #92541c;
+}
+.contract-row .listing,
+.contract-body .listing {
+  color: #226c63;
+}
+.contract-row .mixed {
+  color: #554c40;
+}
+.contract-row .listing {
+  background: #e6f0e8;
+}
+.contract-row .expiry {
+  background: #f8edd7;
+}
+.contract-stem {
+  position: absolute;
+  top: 20px;
+  bottom: 0;
+  border-left: 1px dashed currentColor;
+  opacity: 0.34;
+}
+.contract-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(680px, 94vw);
+}
+.contract-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 13px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.contract-tools select,
+.contract-tools button,
+.contract-body button {
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  padding: 6px;
+  border-radius: 5px;
+}
+.contract-tools label {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  cursor: pointer;
+}
+.contract-tools input {
+  accent-color: var(--ink);
+}
+.contract-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 22px 20px;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.contract-body small {
+  display: block;
+  margin: 6px 0 12px;
+}
+.contract-body details {
+  border-top: 1px solid var(--line);
+  padding-bottom: 1px;
+}
+.contract-body summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+}
+.contract-body time {
+  margin: 0 12px 0 4px;
+}
+.contract-body figure {
+  margin: 10px 0 14px;
+}
+.contract-body img {
+  display: block;
+  max-width: 100%;
+  margin: 6px auto;
+}
+.contract-body a {
+  font-size: 13px;
+  color: var(--red);
+}
+.contract-body svg {
+  width: 14px;
+  vertical-align: middle;
+}
+.contract-body button {
+  font-size: 13px;
+  padding: 7px 12px;
+  margin-bottom: 16px;
+}
+@media (max-width: 540px) {
+  .feeds {
+    flex-wrap: wrap;
+  }
+  .feeds .contract-open svg {
+    display: none;
+  }
+  .contract-tools,
+  .contract-body {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .contract-tools select {
+    padding: 6px 2px;
+  }
+  .contract-body time {
+    margin-right: 6px;
+  }
+}

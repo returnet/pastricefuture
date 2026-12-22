@@ -60,7 +60,21 @@ export type BanSource = {
   modern?: string;
   kind?: string;
 };
+export type ContractDate = {
+  date: string;
+  kind: "expiry" | "listing";
+  month: number | null;
+  note: string;
+  proof: {
+    id: string;
+    paper: string;
+    pos: string;
+    pub: string;
+    image: string;
+  }[];
+};
 export type Dataset = {
+  contracts: ContractDate[];
   ban: BanSource[];
   events: NewsEvent[];
 
@@ -97,15 +111,17 @@ export async function load(): Promise<Dataset> {
       throw Error("자료 건수가 다릅니다.");
     return rows;
   }
-  const [news, quotes, notes, events, first, ban, wasm] = await Promise.all([
-    part("news"),
-    part("quotes"),
-    part("notes"),
-    part("events"),
-    part("first"),
-    part("ban"),
-    WebAssembly.instantiateStreaming(fetch(asset(url))),
-  ]);
+  const [news, quotes, notes, events, first, ban, contracts, wasm] =
+    await Promise.all([
+      part("news"),
+      part("quotes"),
+      part("notes"),
+      part("events"),
+      part("first"),
+      part("ban"),
+      part("contracts"),
+      WebAssembly.instantiateStreaming(fetch(asset(url))),
+    ]);
   const { memory, buffer, calc } = wasm.instance.exports as unknown as {
     memory: WebAssembly.Memory;
     buffer: () => number;
@@ -168,6 +184,7 @@ export async function load(): Promise<Dataset> {
     events,
     first,
     ban,
+    contracts,
     release: manifest.releaseId,
   };
 }

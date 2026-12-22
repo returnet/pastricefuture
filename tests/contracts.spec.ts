@@ -1,0 +1,122 @@
+import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import type { ContractDate } from "../src/data";
+
+const site = "http://127.0.0.1:4173/";
+const records: ContractDate[] = JSON.parse(
+  readFileSync("records/contract-dates.json", "utf8"),
+);
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+test.use({ channel: "chrome" });
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (e) => {
+    throw e;
+  });
+});
+
+test("거래일 기준 전수 대조 · 시세 없는 날과 별도 표식", async ({ page }) => {
+  test.setTimeout(45000);
+  await page.goto(site);
+  await page.setViewportSize({ width: 360, height: 760 });
+  const period = page.getByLabel("차트 조회 기간");
+  await expect(period).toHaveValue("1919-12");
+  await expect(page.locator(".contract-row")).toHaveCount(0);
+  await page.locator(".event-switch").click();
+  for (const month of new Set(records.map((r) => r.date.slice(0, 7)))) {
+    if (!(await period.locator('option[value="' + month + '"]').count()))
+      await button(page, "경성일보 · 1절").click();
+    await period.selectOption(month);
+    const expected = records
+      .filter((r) => r.date.startsWith(month))
+      .map((r) => r.date);
+    await expect
+      .poll(() =>
+        page
+          .locator(".contract-row button")
+          .evaluateAll((els) =>
+            els.flatMap(
+              (el) =>
+                el.getAttribute("title")!.match(/\d{4}-\d{2}-\d{2}/g) ?? [],
+            ),
+          ),
+      )
+      .toEqual(expected);
+  }
+});
+
+test("만기와 신규 월물의 원지면, 월·연봉과 발행일 공개 제한", async ({
+  page,
+}) => {
+  await page.goto(site + "#1937-07-30-keijo");
+  const expiry = button(page, "1937-07-30 만기 · 당한 납회");
+  const listing = button(page, "1937-07-01 월물 전환 · 신보");
+  await expect(listing).toBeVisible();
+  await expiry.click();
+  const panel = page.getByRole("dialog", { name: "만기와 월물 전환" });
+  await expect(panel).toContainText("1937.07.31 발행");
+  await expect(panel.locator("a").first()).toHaveAttribute(
+    "href",
+    /CNTS-00124448572$/,
+  );
+  await panel.getByRole("checkbox").uncheck();
+  await page.keyboard.press("Escape");
+  await expect(expiry).toHaveCount(0);
+  await button(page, "만기·전환").click();
+  await panel.getByRole("checkbox").check();
+  await page.keyboard.press("Escape");
+  await button(page, "리플레이").click();
+  await button(page, "일시 정지").click();
+  await expect(expiry).toHaveCount(0);
+  await expect(listing).toBeVisible();
+  await button(page, "재생 종료").click();
+  for (const unit of ["W · 주봉", "M · 월봉", "Y · 연봉"]) {
+    await button(page, unit).click();
+    const group = page
+      .locator(".contract-row button")
+      .filter({ hasText: /건|만기/ })
+      .and(page.getByRole("button", { name: /1937-07-30 만기/ }));
+    await group.click();
+    await expect(panel).toContainText("1937.07.30");
+    if (unit !== "W · 주봉") await expect(panel).toContainText("1937.07.01");
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("오프라인에서 출처 열람과 거래일 기준 이동, 실제 가격 수 유지", async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto(pathToFileURL("artifacts/midu.html").href);
+  await button(page, "만기·전환").click();
+  const panel = page.locator(".contract-body");
+  await expect(panel.locator("details")).toHaveCount(records.length);
+  await page.getByLabel("만기·전환 연도").selectOption("1924");
+  await page.getByLabel("월물 기록 종류").selectOption("listing");
+  const sep = panel.locator("details").filter({ hasText: "1924.09.01" });
+  await sep.locator("summary").click();
+  await expect
+    .poll(() =>
+      sep
+        .locator("img")
+        .first()
+        .evaluate((e: HTMLImageElement) => e.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  expect(
+    await panel.evaluate((e) => e.scrollWidth - e.clientWidth),
+  ).toBeLessThanOrEqual(1);
+  await sep.getByRole("button").click();
+  await expect(
+    page.getByRole("button", { name: /^1924-09-01 월물 전환/ }),
+  ).toBeVisible();
+  const before = await page.locator(".footnote").textContent();
+  await button(page, "만기·전환").click();
+  await page.locator(".contract-tools input").uncheck();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".footnote")).toHaveText(before!);
+  await expect(page.locator(".step")).not.toContainText("1924.09.01");
+});
