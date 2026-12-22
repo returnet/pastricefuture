@@ -2,6 +2,7 @@ import csv
 from collections import Counter
 from pathlib import Path
 
+from pipeline.archive import partial_candle, raw_prices
 from pipeline.catalog import read_release
 
 
@@ -88,6 +89,8 @@ def test_panel_revisions_and_volume_conflicts():
         22360,
         22370,
     ]
+    assert partial_candle(days["1921-09-01"])
+    assert list(raw_prices(by["CNTS-00094137920"]))[1][3:] == (None, None, "hold")
     assert days["1921-09-01"]["reported"] == [29520, None, 29300, 29750]
     assert by["CNTS-00120247356"]["volume"] == 4430
     assert days["1927-12-26"]["turnover"] == "conflict"

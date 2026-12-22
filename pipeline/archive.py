@@ -38,7 +38,7 @@ def complete(q):
 
 def partial_candle(q):
     if q.get("reported"):
-        return False
+        return q["reported"].count(None) == 1
     size = len(q["sections"])
     observed = size - q["sections"].count(None)
     return 3 <= observed < size and 2 * observed >= size
@@ -50,7 +50,7 @@ def raw_prices(q):
         for label, v in zip(
             ("시가", "고가", "저가", "종가"), q["reported"], strict=True
         ):
-            if v is None:
+            if first and v is None:
                 continue
             yield (
                 "선한" if q["kind"] != "table" else None,
@@ -58,7 +58,7 @@ def raw_prices(q):
                 1 if first else None,
                 v,
                 None,
-                q["quality"],
+                q["quality"] if v is not None else "hold",
             )
     elif q.get("sessions"):
         for k, name in enumerate(("당한", "중한", "선한")):
@@ -465,6 +465,7 @@ prices.csv의 한 행은 한 월물 가격, 전장의 시·고·저·종 중 한
 차트에서 절반 이상이면서 최소 세 절을 확인한 불완전한 표는 부분 캔들로 표시한다. 첫값·고점·저점·끝값은 확인한 관측 범위에 한정한다. 결측 칸은 추정하지 않는다.
 조선신문 가격은 발행일 기준이다. 거래일을 확인한 경우에만 거래일을 별도로 남겼다. 경성일보는 표제 거래일의 선한 전장 표에서 읽힌 절만 기록한다. 약식 표기는 같은 줄의 원 단위를 적용한다.
 volume.csv는 같은 표의 거래량(出來高)을 석 단위로 한 번만 기록한다. 다른 신문에서 같은 거래를 보도할 수 있어 신문 간에 합산하지 않는다.
+volume-validation.csv의 before는 직전판, after는 가림 검증 전 고정한 전사, validation은 별도 판독, released는 사후 정정을 반영한 공개값이다. 수량은 석 단위이며 보류는 일치로 세지 않는다.
 paired는 두 신문의 같은 발행일에 판독값이 일치한 경우, digits는 숫자열·자릿수 판독이 일치한 경우, review는 지면 재판독, draft는 기존 전사다. 모두 독립 검수 전이다.
 unit-review.csv는 매일신보의 두 OCR 결과와 재검토를 나란히 기록했다. 판독 문자열에는 오류가 남아 있다. 차트에 사용한 값은 당시 원 열에서 확인할 수 있다.
 □는 손상되거나 읽지 못한 글자, ?는 보류, ·는 판독기 공백이다. 월물 표지 자체를 읽지 못한 경우 첫 두 OCR 열이 비어 있을 수 있다.
@@ -479,6 +480,7 @@ events.csv의 본문 확인 여부는 근거 열에 표시한다. 기사 날짜�
     with zipfile.ZipFile(
         out.parent / "midu-data.zip", "w", compression=zipfile.ZIP_DEFLATED
     ) as z:
+        z.write("records/volume-validation.csv", "volume-validation.csv")
         for p in sorted(out.iterdir()):
             if p.name in {
                 "summary.json",
