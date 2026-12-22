@@ -24,11 +24,14 @@ export function ContractDates({
   const [all, setAll] = useState(!selected.length);
   const [filter, setFilter] = useState("");
   const [year, setYear] = useState("");
-  const list = all
-    ? records.filter(
-        (r) => (!filter || r.kind === filter) && r.date.startsWith(year),
-      )
+  const period = all
+    ? records.filter((r) => r.date.startsWith(year))
     : selected;
+  const list = all && filter ? period.filter((r) => r.kind === filter) : period;
+  const expiry = period.filter((r) => r.kind === "expiry");
+  const listings = period.filter((r) => r.kind === "listing");
+  const expiryMonths = new Set(expiry.map((r) => r.date.slice(0, 7)));
+  const both = listings.filter((r) => expiryMonths.has(r.date.slice(0, 7)));
   const years = Array.from(new Set(records.map((r) => r.date.slice(0, 4))));
   return (
     <>
@@ -73,9 +76,16 @@ export function ContractDates({
       <div className="contract-body" key={String(all) + year + filter}>
         <p>
           <b>만기</b>는 가장 가까운 월물의 마지막 거래일입니다. <b>전환</b>은 새
-          월물이 거래를 시작한 날입니다. 실물 인도일과 개인의 롤오버 날짜는
-          별개입니다.
+          월물이 거래를 시작한 날입니다. 같은 달이라도 두 표식은 서로 다른
+          월물을 가리킵니다. 실물 인도일과 개인의 롤오버 날짜는 별개입니다.
         </p>
+        {all && !filter && (
+          <p className="contract-counts">
+            <b className="expiry">만기 {expiry.length}일</b>
+            <b className="listing">전환 {listings.length}일</b>
+            <span>둘 다 확인된 달 {both.length}개월</span>
+          </p>
+        )}
         <small>
           거래일 기준 {list.length}건 · 근거가 없는 날짜는 비워 두었습니다.
           조선신문 시세는 발행일에 표시되어 표식과 어긋날 수 있습니다. 숫자는

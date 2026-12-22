@@ -1,5 +1,6 @@
 import json
 from collections import Counter
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,7 @@ def test_contract_dates_and_source_evidence():
     def part(name):
         return json.loads((PUBLIC / "data" / files[name]["path"]).read_text())
 
-    assert Counter(r["kind"] for r in records) == {"expiry": 94, "listing": 38}
+    assert Counter(r["kind"] for r in records) == {"expiry": 94, "listing": 182}
     market = {q["date"] for name in ["quotes", "first"] for q in part(name)}
     months = {day[:7] for day in market}
     assert all(row["date"][:7] in months for row in records)
@@ -26,8 +27,28 @@ def test_contract_dates_and_source_evidence():
     assert not any(r["date"] == "1919-12-31" for r in records)
     assert not any(r["date"] == "1928-11-30" for r in records)
     assert not any(r["date"] == "1920-05-01" for r in records)
-    assert not any(r["date"] == "1927-03-01" for r in records)
+    expiry, listing = (
+        {r["date"][:7] for r in records if r["kind"] == kind}
+        for kind in ("expiry", "listing")
+    )
+    assert (len(expiry & listing), len(expiry - listing), len(listing - expiry)) == (
+        72,
+        22,
+        110,
+    )
+    assert len(months - expiry - listing) == 48
+    assert "1927-06" not in listing  # 표제 일자와 발회 시황이 상충
     dates = {r["date"]: r for r in records}
+    march = dates["1927-03-01"]
+    assert march["month"] == 5
+    assert [p["id"] for p in march["proof"]] == [
+        "CNTS-00094309285",
+        "CNTS-00119932037",
+    ]
+    assert all(p["pub"] == "1927-03-02" for p in march["proof"])
+    assert dates["1923-07-02"]["month"] == 9
+    assert dates["1923-10-02"]["month"] is None
+    assert dates["1936-12-01"]["proof"][-1]["id"] == "CNTS-00118358539"
     assert dates["1937-07-30"]["kind"] == "expiry"
     assert dates["1937-07-01"]["kind"] == "listing"
     assert dates["1921-04-01"]["month"] == 6
@@ -60,7 +81,9 @@ def test_contract_dates_reject_unverified_rows(defect, tmp_path):
     elif defect == "duplicate":
         data.append(row)
     elif defect == "date":
-        row["proof"][0]["pub"] = "1919-10-01"
+        row["proof"][0]["pub"] = (
+            date.fromisoformat(row["date"]) - timedelta(days=1)
+        ).isoformat()
     elif defect == "type":
         row["kind"] = "estimated"
     else:

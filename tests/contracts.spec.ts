@@ -22,6 +22,8 @@ test("거래일 기준 전수 대조 · 시세 없는 날과 별도 표식", asy
   await page.setViewportSize({ width: 360, height: 760 });
   const period = page.getByLabel("차트 조회 기간");
   await expect(period).toHaveValue("1919-12");
+  await expect(button(page, "1919-12-01 월물 전환 · 신보")).toBeVisible();
+  await period.selectOption("1920-05");
   await expect(page.locator(".contract-row")).toHaveCount(0);
   await page.locator(".event-switch").click();
   for (const month of new Set(records.map((r) => r.date.slice(0, 7)))) {
@@ -44,6 +46,27 @@ test("거래일 기준 전수 대조 · 시세 없는 날과 별도 표식", asy
       )
       .toEqual(expected);
   }
+});
+
+test("보류를 해제한 1927년 3월 신보와 연도별 확인 범위", async ({ page }) => {
+  await page.goto(site + "#1927-03-01-keijo");
+  await button(page, "1927-03-01 월물 전환 · 5월물 신보").click();
+  const panel = page.locator(".contract-body");
+  await expect(panel).toContainText("33원 45전");
+  await expect(panel.locator("figure")).toHaveCount(2);
+  await expect(panel.locator("figure").first()).toContainText("매일신보");
+  await expect(panel.locator("figure").last()).toContainText("경성일보");
+  await button(page, "전체 기록").click();
+  const counts = panel.locator(".contract-counts");
+  await expect(counts).toContainText("만기 94일");
+  await expect(counts).toContainText("전환 182일");
+  await expect(counts).toContainText("둘 다 확인된 달 72개월");
+  await page.getByLabel("만기·전환 연도").selectOption("1927");
+  await expect(counts).toContainText("전환 6일");
+  await expect(counts).toContainText("둘 다 확인된 달 1개월");
+  await page.getByLabel("월물 기록 종류").selectOption("listing");
+  await expect(counts).toHaveCount(0);
+  await expect(panel.locator("details")).toHaveCount(6);
 });
 
 test("만기와 신규 월물의 원지면, 월·연봉과 발행일 공개 제한", async ({

@@ -91,6 +91,13 @@
   display: block;
   margin: 6px 0 12px;
 }
+.contract-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin: 10px 0 0;
+  font-size: 0.95em;
+}
 .contract-body details {
   border-top: 1px solid var(--line);
   padding-bottom: 1px;
