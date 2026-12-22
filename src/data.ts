@@ -45,7 +45,23 @@ export type NewsEvent = {
   url: string;
   basis: string;
 };
+export type BanSource = {
+  key: string;
+  date: string;
+  publisher: string;
+  category: string;
+  title: string;
+  scope: string;
+  status: string;
+  note: string;
+  url: string;
+  original: string;
+  timeline: boolean;
+  modern?: string;
+  kind?: string;
+};
 export type Dataset = {
+  ban: BanSource[];
   events: NewsEvent[];
 
   news: Article[];
@@ -81,12 +97,13 @@ export async function load(): Promise<Dataset> {
       throw Error("자료 건수가 다릅니다.");
     return rows;
   }
-  const [news, quotes, notes, events, first, wasm] = await Promise.all([
+  const [news, quotes, notes, events, first, ban, wasm] = await Promise.all([
     part("news"),
     part("quotes"),
     part("notes"),
     part("events"),
     part("first"),
+    part("ban"),
     WebAssembly.instantiateStreaming(fetch(asset(url))),
   ]);
   const { memory, buffer, calc } = wasm.instance.exports as unknown as {
@@ -144,7 +161,15 @@ export async function load(): Promise<Dataset> {
     throw Error("경성일보 자료 오류");
   if (!quotes.length || [...quotes, ...notes].some((q) => !ids.has(q.id)))
     throw Error("시세 근거 누락");
-  return { news, quotes, notes, events, first, release: manifest.releaseId };
+  return {
+    news,
+    quotes,
+    notes,
+    events,
+    first,
+    ban,
+    release: manifest.releaseId,
+  };
 }
 export function csv(name: string, rows: (string | number | null)[][]) {
   const body = rows

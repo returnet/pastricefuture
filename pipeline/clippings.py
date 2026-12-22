@@ -21,7 +21,8 @@ ARTICLES = (
 
 def export(db, dest):
     dest.mkdir(exist_ok=True)
-    catalog = {}
+    index = dest / "sources.json"
+    catalog = json.loads(index.read_text()) if index.exists() else {}
     for key in ARTICLES:
         sha, poly = db.execute(
             "select hash,polygon from evidence join scans using(path) where id=? and verified=1",

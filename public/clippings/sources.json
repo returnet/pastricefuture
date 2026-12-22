@@ -58,5 +58,85 @@
       2138
     ],
     "imageSha": "61755d028c3df50f33743e20032a35e9264bc983469f95494387ddced7ba058d"
+  },
+  "CNTS-00094117691": {
+    "hash": "ff19fdbb2af3422aa8ef07e9aae14b25e33d9c53b57463a8d16f699a894a3a7a",
+    "rect": [
+      154,
+      4281,
+      3520,
+      5308
+    ],
+    "imageSha": "b6aafecffaaaa5da34b19cf4d25cfc8ff33ac9951dd5a72fd96632a81cb6a5a7"
+  },
+  "CNTS-00094117692": {
+    "hash": "ff19fdbb2af3422aa8ef07e9aae14b25e33d9c53b57463a8d16f699a894a3a7a",
+    "rect": [
+      2212,
+      4798,
+      2563,
+      5182
+    ],
+    "imageSha": "559d6b816ca186ea25636743dbd470b892219a2ac9595e8169f3312c24a7f2b8"
+  },
+  "CNTS-00094187053": {
+    "hash": "5793194b8c3b61976ca93ff48d30aa83bf0dad02c5b6068fa39ec5812a175f86",
+    "rect": [
+      118,
+      113,
+      4475,
+      2161
+    ],
+    "imageSha": "208d355db3cfc07f3e42304840077dce61285d6dff7ee0e479c1039d3f5d09f0"
+  },
+  "CNTS-00094203336": {
+    "hash": "2277455dcc76137ef45838607dce14c2a6ee8fd1fd6a8cb753230c5714c90356",
+    "rect": [
+      2336,
+      1685,
+      4187,
+      2692
+    ],
+    "imageSha": "d636786547edc49fafa009030fc293826efd9f470dfa370d457d02ca35a16a53"
+  },
+  "CNTS-00094203421": {
+    "hash": "8eeee1d1d8c1c672a0ecf2c302b179285e1091b850bbb7eeeafefb63e5e8dc1d",
+    "rect": [
+      164,
+      2176,
+      3340,
+      4222
+    ],
+    "imageSha": "35d24f952d9b99adbf654d6c514c59d170dcff51abdbbe334dcf92cc26653349"
+  },
+  "CNTS-00094203489": {
+    "hash": "b5f648ae259774cd379d7e86835cb426536cc52f18d89f055860610dec8f0ef3",
+    "rect": [
+      3859,
+      3716,
+      4490,
+      4729
+    ],
+    "imageSha": "41fe0519908b2f41def39863afff636494e4122f05a5c111e025927d4a05aba7"
+  },
+  "CNTS-00094206855": {
+    "hash": "971e659a3009d5eb5ac65e6eb7c276052a6d44afdbb58a7ca4585b2f6a0fb66f",
+    "rect": [
+      131,
+      3220,
+      3516,
+      4231
+    ],
+    "imageSha": "be4ab77fec4f84aa1b85ef464f9cb5489121d1af431a10ddab2331ef4c1b02b2"
+  },
+  "CNTS-00094409527": {
+    "hash": "077d73ad56b3b755fa730cf5f0e970edbc1288937caf14b540f22178838bdfba",
+    "rect": [
+      3623,
+      124,
+      4685,
+      3083
+    ],
+    "imageSha": "1a08e9271babcf4ee2ed0c2ffa9503aa3b962aaa028b4e2e60895c70d45be952"
   }
 }

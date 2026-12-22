@@ -2,6 +2,7 @@ import { haltPeriod, inPeriod } from "./halt";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Crown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -40,6 +41,7 @@ import {
   type Dataset,
 } from "./data";
 import "./style.css";
+import { BanPanel } from "./BanPanel";
 import { Reader } from "./Reader";
 import { stories, storyFor } from "./stories";
 
@@ -158,6 +160,47 @@ function App({ data }: { data: Dataset }) {
     [rows, replay, i],
   );
   const cutoff = replay ? article[1] : "9999-12-31";
+  const [banKeys, setBanKeys] = useState<string[]>([]);
+  const [banOn, setBanOn] = useState(true);
+  const sources = useMemo(
+    () =>
+      replay
+        ? data.ban.filter((s) => s.date.length === 10 && s.date <= cutoff)
+        : data.ban,
+    [data.ban, replay, cutoff],
+  );
+  const banMarkers = useMemo(
+    () =>
+      banOn
+        ? sources.filter(
+            (s) =>
+              s.timeline &&
+              (period
+                ? inPeriod(s.date, period)
+                : s.date.slice(0, 7) >= periods[0] &&
+                  s.date.slice(0, 7) <= periods.at(-1)!),
+          )
+        : [],
+    [banOn, sources, period, periods],
+  );
+  function openBan(keys: string[]) {
+    setPlay(false);
+    setBanKeys(keys);
+    setModal("ban");
+  }
+  function visitBanMonth(date: string) {
+    const month = date.slice(0, 7);
+    const useFirst = periods.includes(month) ? first : !first;
+    const quotes = (useFirst ? data.first : data.quotes).filter((q) =>
+      q.date.startsWith(month),
+    );
+    // A publication can fall on a non-trading day or after the last surviving price.
+    const target = quotes.find((q) => q.date >= date) ?? quotes.at(-1);
+    if (!target) return;
+    switchSeries(useFirst, target.date);
+    setBanOn(true);
+    setModal("");
+  }
   const periodEvents = useMemo(
     () => data.events.filter((e) => e.date <= cutoff),
     [data.events, cutoff],
@@ -622,6 +665,13 @@ function App({ data }: { data: Dataset }) {
                 >
                   경성일보 · 1절
                 </button>
+                <button
+                  className="ban-open"
+                  aria-haspopup="dialog"
+                  onClick={() => openBan([])}
+                >
+                  <Crown /> 미두왕
+                </button>
               </div>
             )}
             <div className="range">
@@ -828,6 +878,8 @@ function App({ data }: { data: Dataset }) {
               period={period}
               key={String(first) + period}
               single={closingOnly || first}
+              ban={banMarkers}
+              openBan={openBan}
               events={markers}
               openNews={eventModal}
               candles={barMode}
@@ -875,6 +927,12 @@ function App({ data }: { data: Dataset }) {
               <small className="eventkey">
                 <span>미</span> 미두·쌀 <span>경</span> 경제 <span>사</span>{" "}
                 사회·생활
+                {banMarkers.length > 0 && (
+                  <>
+                    <Crown aria-hidden="true" />
+                    미두왕
+                  </>
+                )}
               </small>
               <div>
                 <span>관측 {visible.length}일</span>
@@ -1176,6 +1234,8 @@ function App({ data }: { data: Dataset }) {
         </a>
       </footer>
       <dialog
+        className={modal === "ban" ? "ban-dialog" : undefined}
+        aria-label={modal === "ban" ? "미두왕 반복창" : undefined}
         ref={dialog}
         onClose={() => setModal("")}
         onClick={(e) => {
@@ -1184,19 +1244,35 @@ function App({ data }: { data: Dataset }) {
       >
         <div className="modalhead">
           <strong>
-            {modal === "about"
-              ? "자료 안내"
-              : modal === "events"
-                ? newsDay
-                  ? pretty(newsDay) + " 발행 기사"
-                  : "신문 이벤트"
-                : pretty(row.date) + " · " + article[2] + " 지면"}
+            {modal === "ban" ? (
+              <>
+                <Crown /> 미두왕 · 반복창
+              </>
+            ) : modal === "about" ? (
+              "자료 안내"
+            ) : modal === "events" ? (
+              newsDay ? (
+                pretty(newsDay) + " 발행 기사"
+              ) : (
+                "신문 이벤트"
+              )
+            ) : (
+              pretty(row.date) + " · " + article[2] + " 지면"
+            )}
           </strong>
           <button aria-label="닫기" onClick={() => setModal("")}>
             <X />
           </button>
         </div>
-        {modal === "events" ? (
+        {modal === "ban" ? (
+          <BanPanel
+            sources={sources}
+            selected={banKeys}
+            enabled={banOn}
+            toggle={setBanOn}
+            go={replay ? undefined : visitBanMonth}
+          />
+        ) : modal === "events" ? (
           <EventList
             events={periodEvents}
             readStory={replay ? undefined : openReading}

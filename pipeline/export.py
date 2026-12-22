@@ -233,6 +233,7 @@ def export(db, cache, public, workers=2):
         with ThreadPoolExecutor(workers) as pool:
             q.extend(pool.map(evidence, json.loads(later.read_text())))
     from pipeline.restoration import load
+
     with ThreadPoolExecutor(workers) as pool:
         q.extend(pool.map(evidence, load(db)))
     q.sort(key=lambda x: x["date"])
@@ -256,7 +257,15 @@ def export(db, cache, public, workers=2):
         )
     if sorted({row["date"] for row in extra}) != [row["date"] for row in extra]:
         raise ValueError("first quote date collision")
-    content = {"news": news, "quotes": q, "notes": notes(articles), "first": extra}
+    from pipeline.ban import build as ban_sources
+
+    content = {
+        "ban": ban_sources(),
+        "news": news,
+        "quotes": q,
+        "notes": notes(articles),
+        "first": extra,
+    }
     previous = out / "manifest.json"
     old = json.loads(previous.read_text())["files"] if previous.exists() else {}
     files = {k: publish(out, k, v) for k, v in content.items()}
@@ -279,7 +288,7 @@ def export(db, cache, public, workers=2):
     for key, item in old.items():
         name = item["path"]
         if name != files.get(key, {}).get("path") and re.fullmatch(
-            r"(?:quotes|news|notes|first)\.[0-9a-f]{16}\.json", name
+            r"(?:quotes|news|notes|first|ban)\.[0-9a-f]{16}\.json", name
         ):
             f = out / name
             if f.exists() and digest(f.read_bytes()) == item["sha256"]:

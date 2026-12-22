@@ -1,5 +1,5 @@
 import { haltedDays } from "./halt";
-import { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import {
   createChart,
   CandlestickSeries,
@@ -13,7 +13,7 @@ import {
   type LogicalRange,
 } from "lightweight-charts";
 import { candle, lastSection, colors, metric, type Quote } from "./data";
-import { Minus, Plus, RotateCcw, type LucideIcon } from "lucide-react";
+import { Crown, Minus, Plus, RotateCcw, type LucideIcon } from "lucide-react";
 
 const zoomButtons: [LucideIcon, string, number][] = [
   [Minus, "축소", 1.5],
@@ -30,8 +30,11 @@ const dayLabel = (t: Time) => {
   return t.month + "/" + t.day;
 };
 import { categories } from "./Events";
-import type { NewsEvent } from "./data";
+import type { BanSource, NewsEvent } from "./data";
+type Cluster = { center: number; items: BanSource[] };
 type Props = {
+  ban: BanSource[];
+  openBan: (keys: string[]) => void;
   period: string;
   single: boolean;
   events: NewsEvent[];
@@ -48,6 +51,8 @@ type Props = {
   chosen: number;
 };
 export function Plot({
+  ban,
+  openBan,
   period,
   single,
   events,
@@ -62,6 +67,8 @@ export function Plot({
   select,
   chosen,
 }: Props) {
+  const [clusters, setClusters] = useState<Cluster[]>([]);
+  const banRow = useRef<HTMLDivElement>(null);
   const byDay = useMemo(
     () =>
       events.reduce(
@@ -82,9 +89,14 @@ export function Plot({
   const dates = useMemo(
     () =>
       [
-        ...new Set([...rows.map((q) => q.date), ...byDay.keys(), ...halt]),
+        ...new Set([
+          ...rows.map((q) => q.date),
+          ...byDay.keys(),
+          ...ban.map((s) => s.date),
+          ...halt,
+        ]),
       ].sort(),
-    [rows, byDay, halt],
+    [rows, byDay, ban, halt],
   );
   const count = dates.length;
   const selected = dates.indexOf(rows[chosen].date);
@@ -94,7 +106,7 @@ export function Plot({
   const root = useRef<HTMLDivElement>(null),
     chart = useRef<IChartApi | null>(null),
     pin = useRef<HTMLDivElement>(null);
-  const lastRange = useRef<LogicalRange | null>(null);
+  const lastRange = useRef<{ count: number; range: LogicalRange } | null>(null);
   const active = useRef(chosen);
   active.current = chosen;
   const selectRef = useRef(select);
@@ -120,6 +132,7 @@ export function Plot({
       el.hidden = width <= 0;
       el.dataset.size = width >= 195 ? "long" : width >= 53 ? "short" : "tiny";
     }
+    let occupied = 1;
     const lanes = [-100, -100, -100, -100];
     marks.current?.querySelectorAll("button").forEach((button) => {
       const coord = axis.timeToCoordinate(button.dataset.day!);
@@ -131,10 +144,27 @@ export function Plot({
       if (visible) {
         button.style.left =
           Math.max(13, Math.min(axis.width() - 13, coord)) + "px";
+        occupied = Math.max(occupied, lane + 1);
         lanes[lane] = center + 22;
         button.style.bottom = lane * 24 + "px";
       }
     });
+    if (banRow.current) {
+      // Cluster crowded dates in one row. Every edition keeps its own publication date.
+      const next: Cluster[] = [];
+      for (const s of ban) {
+        const coord = axis.timeToCoordinate(s.date);
+        if (coord === null || coord < 0 || coord >= axis.width()) continue;
+        const center = Math.max(15, Math.min(axis.width() - 15, coord));
+        const prev = next.at(-1);
+        if (prev && center - prev.center < 32) prev.items.push(s);
+        else next.push({ center, items: [s] });
+      }
+      banRow.current.style.width = axis.width() + "px";
+      banRow.current.style.transform =
+        "translateY(-" + (occupied * 24 + 3) + "px)";
+      setClusters(next);
+    }
     pin.current.style.display =
       x != null && x >= 0 && x < axis.width() ? "block" : "none";
     if (x != null) pin.current.style.left = x + "px";
@@ -167,7 +197,10 @@ export function Plot({
       },
       rightPriceScale: {
         borderColor: "#e4e6e7",
-        scaleMargins: { top: 0.09, bottom: volume ? 0.31 : 0.13 },
+        scaleMargins: {
+          top: 0.09,
+          bottom: ban.length ? (volume ? 0.43 : 0.34) : volume ? 0.31 : 0.13,
+        },
         minimumWidth: 55,
       },
       timeScale: {
@@ -185,6 +218,17 @@ export function Plot({
       },
     });
     chart.current = api;
+    // fitContent ends at the last non-whitespace item. Anchor the time scale
+    // separately when a publication outlives the prices, including October 1939.
+    if (dates.at(-1)! > rows.at(-1)!.date) {
+      const calendar = api.addSeries(LineSeries, {
+        priceScaleId: "calendar",
+        visible: false,
+        lastValueVisible: false,
+        priceLineVisible: false,
+      });
+      calendar.setData([{ time: dates.at(-1)!, value: 1 }]);
+    }
     const baseline = api.addSeries(HistogramSeries, {
       priceScaleId: "vol",
       lastValueVisible: false,
@@ -334,8 +378,8 @@ export function Plot({
         3,
       );
     const scale = api.timeScale();
-    if (lastRange.current && lastRange.current.to <= count && !replay)
-      scale.setVisibleLogicalRange(lastRange.current);
+    if (lastRange.current?.count === count && !replay)
+      scale.setVisibleLogicalRange(lastRange.current.range);
     else scale.fitContent();
     scale.subscribeVisibleLogicalRangeChange(position);
     let prevWidth = scale.width();
@@ -352,11 +396,16 @@ export function Plot({
       const idx = at.get(time);
       if (idx !== undefined) selectRef.current(idx);
       else if (byDay.has(time)) handleEvent.current(time);
+      else {
+        const keys = ban.filter((s) => s.date === time).map((s) => s.key);
+        if (keys.length) openBan(keys);
+      }
     });
     const frame = requestAnimationFrame(position);
     return () => {
       cancelAnimationFrame(frame);
-      lastRange.current = replay ? null : scale.getVisibleLogicalRange();
+      const range = scale.getVisibleLogicalRange();
+      lastRange.current = range && !replay ? { count, range } : null;
       chart.current = null;
       api.remove();
     };
@@ -397,6 +446,35 @@ export function Plot({
         </div>
       )}
       <div className="units">원</div>
+      {ban.length > 0 && (
+        <div
+          ref={banRow}
+          className="ban-row"
+          role="group"
+          aria-label="미두왕 발행 기사"
+          style={{ bottom: volume ? "calc(19% + 33px)" : "78px" }}
+        >
+          {clusters.map(({ center, items }) => {
+            const label =
+              "미두왕 · " +
+              items.map((s) => s.date + " " + s.title).join(" / ");
+            return (
+              <button
+                key={items[0].key}
+                data-day={items[0].date}
+                style={{ left: center }}
+                title={label}
+                aria-label={label}
+                aria-haspopup="dialog"
+                onClick={() => openBan(items.map((s) => s.key))}
+              >
+                <Crown />
+                {items.length > 1 && <b>{items.length}</b>}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div
         className="marks"
         ref={marks}
