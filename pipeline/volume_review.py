@@ -24,19 +24,27 @@ def render(out, cache):
     data = list(ledger(out / "volume-register.csv"))
     if len(data) != len(frame) or {r["id"] for r in data} != set(frame):
         raise ValueError("Incomplete volume register")
-    from pipeline.volume_confirmation import SIZE
-
-    checks = {r["id"]: r for r in ledger(out / "volume-confirmation.csv")}
-    if len(checks) != SIZE or not checks.keys() <= frame.keys():
-        raise ValueError("Incomplete prospective audit")
+    checks = {r["id"]: r for r in ledger(out / "volume-verified.csv")}
+    detail = {r["id"]: r for r in ledger(out / "volume-disputes.csv")}
+    if checks.keys() != frame.keys() or detail.keys() != frame.keys():
+        raise ValueError("Incomplete full-frame confirmation")
     for r in data:
-        check = checks.get(r["id"])
-        if check:
-            if r["final"] != check["comparison"] or r["sha256"] != check["sha256"]:
-                raise ValueError("Confirmation mismatch " + r["id"])
-            r["verified"] = check["outcome"]
-            r["proof"] = check["reference"]
-            r["readings"] = [check[key] for key in "abcd" if check[key]]
+        check = checks[r["id"]]
+        extra = detail[r["id"]]
+        if (
+            r["final"] != check["comparison"]
+            or r["sha256"] != check["sha256"]
+            or extra["prior_reference"] != check["reference"]
+            or extra["primary"] != check["outcome"]
+        ):
+            raise ValueError("Confirmation mismatch " + r["id"])
+        r["segment"] = check["segment"]
+        r["verified"] = check["outcome"]
+        r["proof"] = check["reference"]
+        r["readings"] = [check[key] for key in "abcd" if check[key]]
+        r["additional"] = [extra[key] for key in "ef" if extra[key]]
+        r["resolved"] = extra["outcome"]
+        r["newref"] = extra["reference"]
         if not (images / (r["id"] + ".png")).is_file():
             raise FileNotFoundError(r["id"])
     template = Path(__file__).with_name("volume_review.html").read_text()

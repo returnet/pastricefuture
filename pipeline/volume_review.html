@@ -139,9 +139,12 @@
       </select>
       <select id="status" aria-label="대조 결과">
         <option value="">전체 결과</option>
+        <option value="failed">최종 전수 불일치·보류</option>
+        <option value="extra">추가 대조 대상</option>
+        <option value="open">추가 대조 후 불일치·보류</option>
         <option value="confirmation">최종 무작위 표본</option>
         <option value="challenge">최종 표본 불일치·보류</option>
-        <option value="residual">전수 판정 잔여 불일치·보류</option>
+        <option value="residual">개선 단계 잔여 불일치·보류</option>
         <option value="alert">검증 당시 불일치·보류</option>
         <option value="edited">수량 정정</option>
         <option value="same">일치</option>
@@ -154,8 +157,8 @@
     </nav>
     <p>
       단위는 석이다. 검증 열은 각 차수에서 고정한 전사다. 판독 열은 각 차수의
-      가림 판독 결과다. 최종 열은 정정 후 수량이고 최종 표본은 정정 후 새로 뽑아
-      검증한 결과다.
+      가림 판독 결과다. 최종 열은 정정 후 수량이고 최종 대조는 정정 후 다시 읽은
+      결과다.
     </p>
   </header>
   <main>
@@ -170,7 +173,8 @@
             <th>판독</th>
             <th>최종</th>
             <th>검증 당시</th>
-            <th>최종 표본</th>
+            <th>최종 대조</th>
+            <th>추가 대조</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -184,6 +188,7 @@
       <p id="note"></p>
       <p id="votes"></p>
       <p id="check"></p>
+      <p id="follow"></p>
       <a target="_blank" rel="noopener" id="link"></a>
       <footer>
         이미지 출처 국립중앙도서관 · 원자료 이용은 원출처의 정책에 따른다.
@@ -216,11 +221,17 @@
         "  " +
         row.note;
       el("check").textContent = row.verified
-        ? "최종 표본 판독 " +
+        ? (row.segment === "random" ? "최종 무작위 표본 " : "최종 전수 확인 ") +
           value(row.proof) +
           " · 개별 판독 " +
           row.readings.map(value).join(" / ")
-        : "최종 표본 미추출";
+        : "";
+      el("follow").textContent = row.additional.length
+        ? "추가 판독 " +
+          row.additional.map(value).join(" / ") +
+          " · 추가 대조 판정 " +
+          value(row.newref)
+        : "";
       el("votes").textContent =
         "가림 판독 " +
         [row.a, row.b, row.c, row.d].filter(Boolean).map(value).join(" · ");
@@ -229,23 +240,22 @@
       const query = el("query").value.trim().toUpperCase(),
         paper = el("paper").value,
         mode = el("status").value;
+      const filters = {
+        extra: (r) => r.additional.length,
+        open: (r) => r.resolved !== "same",
+        failed: (r) => r.verified !== "same",
+        confirmation: (r) => r.segment === "random",
+        challenge: (r) => r.segment === "random" && r.verified !== "same",
+        residual: (r) => !r.reference || !r.final || r.reference !== r.final,
+        alert: (r) => r.outcome !== "same",
+        edited: (r) => r.before !== r.final,
+        same: (r) => r.outcome === "same",
+      };
       const rows = all.filter(
         (r) =>
           (!query || r.id.includes(query) || r.pub.includes(query)) &&
           (!paper || paper === r.paper) &&
-          (!mode ||
-            (mode === "confirmation"
-              ? r.verified
-              : mode === "challenge"
-                ? r.verified && r.verified !== "same"
-                : mode === "residual"
-                  ? r.round &&
-                    (!r.reference || !r.final || r.reference !== r.final)
-                  : mode === "alert"
-                    ? ["unresolved", "different"].includes(r.outcome)
-                    : mode === "edited"
-                      ? r.before !== r.final
-                      : r.outcome === mode)),
+          (!mode || filters[mode](r)),
       );
       const target = el("rows");
       target.replaceChildren();
@@ -267,6 +277,11 @@
             "미추출",
           { same: "일치", different: "다름", unresolved: "보류" }[r.verified] ||
             "—",
+          r.additional.length
+            ? { same: "일치", different: "다름", unresolved: "보류" }[
+                r.resolved
+              ]
+            : "—",
         ])
           tr.insertCell().textContent = text;
         tr.onclick = () => select(r, tr);

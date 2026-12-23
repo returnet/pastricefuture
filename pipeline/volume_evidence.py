@@ -167,13 +167,65 @@ def context_sheet(cells, frame, images, near, offset):
     return board
 
 
+def enlarged_sheet(cells, frame, images, near, offset):
+    """Reproduce the higher-magnification supplementary ballot."""
+    b = Image.new("L", (4 * 444, 3 * 572), 239)
+    dr = ImageDraw.Draw(b)
+    for idx, c in enumerate(cells):
+        i = c.key
+        x = idx % 4 * 444
+        y = idx // 4 * 572
+        dr.text((x + 2, y), f"{offset + idx + 1} {c.pub} " + label(c), 0, font_size=19)
+        for n, k in enumerate(near[i]):
+            if not k:
+                continue
+            a = images[k]
+            cx, t, u, h = geometry(frame[k])
+            w = [79, 114, 79][n]
+            l = x + [1, 82, 198][n]
+            if c.paper == "매일신보":
+                box = (
+                    (cx - 133, 24, cx + 135, 602)
+                    if frame[k].method == "baseline"
+                    else (cx - 68, 22, cx + 74, u + 35)
+                )
+            elif c.paper == "조선신문":
+                box = (cx - 79, 62, cx + 43, u + 42)
+            else:
+                box = (
+                    (cx - 64, 39, cx + 29, 474)
+                    if c.pub < "1926-09"
+                    else (cx - 42, 42, cx + 35, 636)
+                )
+            dr.text(
+                (l + 1, y + 24),
+                ("TARGET " if n == 1 else "") + frame[k].pub[5:],
+                0,
+                font_size=13,
+            )
+            b.paste(
+                ImageOps.autocontrast(a.crop(box), cutoff=0.15).resize((w, 510)),
+                (l, y + 44),
+            )
+            if n == 1:
+                dx = 138 if frame[k].method == "baseline" else h
+                start = 47 if frame[k].paper == "매일신보" else t - 14
+                z = ImageOps.autocontrast(
+                    a.crop((cx - dx, start, cx + dx, u + 7)), cutoff=0.25
+                )
+                dr.text((x + 287, y + 24), "TARGET", 0, font_size=15)
+                b.paste(z.resize((159, 510)), (x + 280, y + 44))
+                dr.rectangle((l - 1, y + 43, l + w, y + 555), outline=0, width=1)
+    return b
+
+
 def generate(frame, orders, cache, dest):
     near = neighbours(frame)
     needed = {
         i
         for code, keys in orders.items()
         for key in keys
-        for i in (near[key] if code in ("c", "d") else [key])
+        for i in ([key] if code in ("a", "b") else near[key])
         if i
     }
     dest.mkdir(parents=True, exist_ok=True)
@@ -188,7 +240,9 @@ def generate(frame, orders, cache, dest):
             board = (
                 first_sheet(cells, images, off, code == "b")
                 if n == 24
-                else context_sheet(cells, frame, images, near, off)
+                else (enlarged_sheet if code in ("e", "f") else context_sheet)(
+                    cells, frame, images, near, off
+                )
             )
             board.save(dest / f"q{code}{off // n:02}.png")
 
@@ -200,12 +254,12 @@ if __name__ == "__main__":
     parser.add_argument(
         "--context", type=Path, help="CSV of initial readings, with id,a,b columns"
     )
-    parser.add_argument("--round", type=int, choices=[1, 2, 3, 4], default=1)
+    parser.add_argument("--round", type=int, choices=[1, 2, 3, 4, 5, 6], default=1)
     args = parser.parse_args()
-    if args.round == 4:
+    if args.round in (4, 5):
         from pipeline.volume_confirmation import prepare
 
-        frame, keys = prepare()
+        frame, keys = prepare(remaining=args.round == 5)
     elif args.round in (2, 3):
         from pipeline.volume_loop import prepare
 
@@ -216,7 +270,12 @@ if __name__ == "__main__":
     else:
         frame = population()
         keys = draw(frame)[:SIZE]
-    if args.context:
+    if args.round == 6:
+        from pipeline.volume_disputes import selection
+
+        e, f = selection(list(ledger(OUT / "volume-verified.csv")))
+        orders = {"e": e, "f": f}
+    elif args.context:
         rows = list(ledger(args.context))
         if [r["id"] for r in rows] != keys:
             raise ValueError("Sample IDs")

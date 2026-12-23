@@ -68,6 +68,14 @@ def audit(rows, more):
         out.append(r)
     stats = counts(out, len(out))
     stats.update(detail)
+    # This is a sensitivity analysis on the same sample, not a new trial.
+    stats["posthoc_random"] = counts(
+        [r for r in out if r["segment"] == "random"], len(out)
+    )
+    stats["resolved_but_transcription_missing"] = sum(
+        not r["comparison"] and not r["prior_reference"] and bool(r["reference"])
+        for r in out
+    )
     stats["papers"] = {}
     for name in sorted({r["paper"] for r in out}):
         sub = [r for r in out if r["paper"] == name]
