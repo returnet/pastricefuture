@@ -3,9 +3,15 @@ import { readFileSync } from "node:fs";
 import type { Quote, ContractDate } from "../src/data";
 
 const site = "http://127.0.0.1:4173/";
-const manifest = JSON.parse(readFileSync("public/data/manifest.json", "utf8"));
+const manifest = JSON.parse(readFileSync("chart-data/manifest.json", "utf8"));
 const data = (key: string) =>
-  JSON.parse(readFileSync("public/data/" + manifest.files[key].path, "utf8"));
+  JSON.parse(
+    readFileSync(
+      (key === "contracts" ? "public/data/" : "chart-data/") +
+        manifest.files[key].path,
+      "utf8",
+    ),
+  );
 const quotes: Quote[] = data("quotes");
 const first: Quote[] = data("first");
 const contracts: ContractDate[] = data("contracts");
@@ -695,4 +701,21 @@ test("거래량 재검증 후 보류한 원지면은 열람하되 통합에는 �
     proofs.filter({ hasText: "거래량 판독 보류" }).locator("strong"),
   ).toHaveText("—");
   await expect(proofs.filter({ hasText: "44,500" })).toHaveCount(1);
+});
+
+test("신규 거래량과 원문 열을 통합 차트에서 함께 표시", async ({ page }) => {
+  await page.goto(site + "#1924-06-21-merged-bars");
+  await expect(page.locator(".volLabel")).toContainText("117,000 석");
+  await page.locator(".volume-proof summary").click();
+  await expect(page.locator(".volume-proof strong")).toHaveText("117,000 석");
+  await expect
+    .poll(() =>
+      page
+        .locator(".volume-proof canvas")
+        .evaluate(
+          (canvas: HTMLCanvasElement) =>
+            canvas.getContext("2d")!.getImageData(24, 50, 1, 1).data[3],
+        ),
+    )
+    .toBe(255);
 });

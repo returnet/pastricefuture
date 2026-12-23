@@ -23,7 +23,7 @@ export function siteFiles() {
 }
 
 export function plates() {
-  const original = readFileSync("public/data/manifest.json");
+  const original = readFileSync("chart-data/manifest.json");
   if (!original.equals(read("data/manifest.json")))
     throw Error("Data manifest differs from original");
   const manifest = JSON.parse(original);

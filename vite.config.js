@@ -1,8 +1,9 @@
+import { chartData } from "./scripts/chart-data.mjs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig({
   base: "./",
-  plugins: [react()],
+  plugins: [react(), chartData()],
   build: {
     assetsInlineLimit: 0,
     rolldownOptions: {

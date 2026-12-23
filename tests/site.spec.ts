@@ -268,11 +268,9 @@ test("전체 일봉 CSV에서 장입가격·절별 가격·거래량을 분리",
   expect(column("1절(원)")).toEqual(["48.28", "", "", ""]);
   expect(column("장입가격(원)")).toEqual(["", "", "47.20", "47.95"]);
   expect(column("거래량(석)")).toEqual(["192500", "", "", ""]);
-  const manifest = JSON.parse(
-    readFileSync("public/data/manifest.json", "utf8"),
-  );
+  const manifest = JSON.parse(readFileSync("chart-data/manifest.json", "utf8"));
   const raw: import("../src/data").Quote[] = JSON.parse(
-    readFileSync("public/data/" + manifest.files.quotes.path, "utf8"),
+    readFileSync("chart-data/" + manifest.files.quotes.path, "utf8"),
   );
   const volumes = raw.flatMap((q) =>
     q.volume === null ? [] : [String(q.volume)],

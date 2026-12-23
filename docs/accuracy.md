@@ -25,7 +25,7 @@ python3 -m pipeline.accuracy
 python3 -m pipeline.accuracy_audit
 ```
 
-저장소 루트에서 실행한다. 결과는 `artifacts/accuracy/`에 생긴다. `observations.csv`에서 원문 링크, 지면 해시, 좌표, 종전 값, 재판독 결과를 비교한다. 가격의 단위는 1/1,000원, 수량은 석이다. 전 단위로 적은 정정표의 가격에는 10을 곱한다. 이 비교판은 실험용이며 웹 차트와 개발기록의 고정판은 바꾸지 않는다.
+저장소 루트에서 실행한다. 결과는 `artifacts/accuracy/`에 생긴다. `observations.csv`에서 원문 링크, 지면 해시, 좌표, 종전 값, 재판독 결과를 비교한다. 가격의 단위는 1/1,000원, 수량은 석이다. 전 단위로 적은 정정표의 가격에는 10을 곱한다. 가격 추가 판독은 실험용이다. 웹 차트에는 [후속 검증을 거친 거래량](volume-protocol.md)만 반영했다.
 
 ## 첫 재판독
 

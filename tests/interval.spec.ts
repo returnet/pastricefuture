@@ -24,7 +24,7 @@ test("일·주·월·연 관측값, 거래량과 날짜 복귀", async ({ page }
   await click(page, "M · 월봉");
   await expect(page.locator(".step")).toContainText("1919.12");
   await expect(legend).toContainText("시 50.61고 51.59저 46.23종 48.10");
-  await expect(page.locator(".volLabel")).toContainText("5,536,700");
+  await expect(page.locator(".volLabel")).toContainText("5,537,700");
   await expect(page.locator(".halt-shade")).toBeVisible();
   await click(page, "라인 차트");
   await expect(legend).toContainText("마지막 관측가 48.10");
@@ -120,7 +120,7 @@ test("통합 및 두 신문 계열의 모든 주·월·연봉 CSV를 원자료�
   page,
 }) => {
   const files = JSON.parse(
-    readFileSync("public/data/manifest.json", "utf8"),
+    readFileSync("chart-data/manifest.json", "utf8"),
   ).files;
   await page.goto(site + "#1919-12-26-bars");
   for (const source of ["quotes", "first", "merged"]) {
@@ -128,7 +128,7 @@ test("통합 및 두 신문 계열의 모든 주·월·연봉 CSV를 원자료�
     if (source === "merged") await click(page, "통합");
     if (source === "first") await click(page, "경성일보 · 전장");
     const raw: import("../src/data").Quote[] = JSON.parse(
-      readFileSync("public/data/" + files[source].path, "utf8"),
+      readFileSync("chart-data/" + files[source].path, "utf8"),
     );
     for (const unit of ["W · 주봉", "M · 월봉", "Y · 연봉"]) {
       await click(page, unit);
@@ -242,10 +242,10 @@ test("연도 기준이 바뀌는 선과 캔들은 같은 관측가로 끝난다"
   await click(page, "매일신보 · 조선신문");
   await expect(page.locator(".change-key")).toHaveText("기준 변경");
   await expect(page.locator(".legend")).toContainText("마지막 관측가 28.29원");
-  const file = JSON.parse(readFileSync("public/data/manifest.json", "utf8"))
+  const file = JSON.parse(readFileSync("chart-data/manifest.json", "utf8"))
     .files.quotes.path;
   const data: import("../src/data").Quote[] = JSON.parse(
-    readFileSync("public/data/" + file, "utf8"),
+    readFileSync("chart-data/" + file, "utf8"),
   );
   const years = new Map<string, string>();
   for (const row of data) {

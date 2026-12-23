@@ -106,7 +106,7 @@ def combine(k, c, day, reread=None):
     return row
 
 
-def build(quotes, first, news):
+def build(quotes, first, news, *, reviews=None):
     articles = {a[0]: a for a in news}
     issues = {articles[k["id"]][1]: k for k in first}
     if len(issues) != len(first):
@@ -124,8 +124,9 @@ def build(quotes, first, news):
     destinations = Counter(
         day for key, day in dates.items() if day and articles[key][1] not in issues
     )
-    with Path("records/merge-volume.csv").open() as f:
-        reviews = list(csv.DictReader(f))
+    if reviews is None:
+        with Path("records/merge-volume.csv").open() as f:
+            reviews = list(csv.DictReader(f))
     review = {r["chosen"]: r for r in reviews}
     if len(review) != len(reviews):
         raise ValueError("duplicate review")

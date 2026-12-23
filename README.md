@@ -80,7 +80,8 @@
 | --- | --- |
 | [pipeline/](pipeline/) | 신문 수집, 시세표 판독, 신문별 기록 대조와 통합 |
 | [records/](records/) | 전사표와 판독값을 고친 기록 |
-| [public/data/](public/data/manifest.json) · [public/evidence/](public/evidence/) | 차트가 읽는 자료 목록과 가격의 근거가 된 지면 발췌 |
+| [chart-data/](chart-data/) | 웹과 오프라인 차트에 적용한 거래량 정정판 |
+| [public/data/](public/data/manifest.json) · [public/evidence/](public/evidence/) | 개발기록 고정판과 가격의 근거가 된 지면 발췌 |
 | [src/](src/) | 시세 차트, 기사 검색, 원문 대조 화면 |
 | [paper/](paper/README.md) | 개발기록, 분석 코드, 검산용 표와 그림 |
 
@@ -152,7 +153,7 @@ GitHub Actions에서 Verify를 수동으로 실행하면 검증된 재현 ZIP과
 
 [개발기록 PDF](output/pdf/incheon-midu.pdf)는 시세표를 읽고 대조한 과정을 개인적으로 정리한 글이다. 학술지의 동료 심사를 거치지 않았다. 글에 나오는 Astra6.3은 판독과 집계, 문헌 검색, 초안 작성에 사용한 생성형 AI다. [이전 검토 기록](paper/reviews/README.md)에는 AI 모의 심사와 자체 검산 결과가 들어 있다.
 
-[자료 목록](public/data/manifest.json)의 `releaseId`에서 현재 버전을 확인할 수 있다.
+[차트 자료판](chart-data/manifest.json) `59c3f3507fefb093`은 [개발기록 고정판](public/data/manifest.json)에서 거래량 344건을 정정하고 184건을 추가했다. [판독 검증과 신문 간 차이](docs/volume-protocol.md)에 두 자료판의 차이를 정리했다.
 
 저장소 루트에서 Python 3.12로 다음 명령을 실행한다. 표준 라이브러리만 사용한다.
 
