@@ -55,7 +55,6 @@ python3 -m pipeline.volume_census
 수집 환경에 원본 JPEG를 갖춘 경우에만 필요하다. 아래 명령은 발췌와 가림 대조표를 로컬에서 생성한다. 출력 경로를 차수별로 다르게 두어 이전 실행을 보존한다.
 
 ```sh
-python3 -m pipeline.volume_review
 python3 -m pipeline.volume_evidence --round 1 --dest .cache/replay-volume/1
 python3 -m pipeline.volume_evidence --round 1 --dest .cache/replay-volume/1 --context records/volume-random.csv
 for n in 2 3; do
@@ -69,3 +68,18 @@ done
 전수 대조 뒤 50건을 추가로 정정했다. 잔여 218/4,963은 정정에 사용한 판정표와의 비교다. 이 값과 구분하기 위해 최종 비교판의 지문 `f271c14b36cd0ceb35b5503067dfdc8e1b8d467402059c9bf25eff4825722f24`을 고정하고, 새 시드로 4,963칸 전체에서 1,920칸을 한 번만 단순 비복원 추출한다. 별도 판독자에게 앞선 값을 제공하지 않는다. 차수 1~3과 같은 두 번의 가림 판독과 후보·비교용 120칸의 추가 가림 판독, 같은 보류 규칙을 사용한다. 정정에 쓰인 수치, 이전 판독과 전수 판정은 이 실험의 판정 근거로 재사용하지 않는다.
 
 최종 단계의 대상은 사후 정정을 마친 새 자료판 하나다. 1,920칸을 모두 채점한 뒤 단측 95% 초기하분포 상한을 한 번 계산한다. 결과에 따라 추출 시드를 바꾸거나 같은 판에 대해 합격할 때까지 표본을 다시 뽑지 않는다. 지면은 이미 검토한 자료이며 새 판독은 별도의 실행이다. 사람의 검수나 아직 전사하지 않은 지면으로의 일반화는 이 실험에서 다루지 않는다.
+
+### 최종 확인 재현
+
+```sh
+python3 -m pipeline.volume_confirmation
+python3 -m pipeline.volume_evidence --round 4 --dest .cache/replay-volume/4
+python3 -m pipeline.volume_evidence --round 4 --dest .cache/replay-volume/4 --context records/volume-confirmation.csv
+python3 -m pipeline.volume_review
+```
+
+첫 명령만으로 [최종 가림 판독표](../records/volume-confirmation.csv)와 고정 전사에서 결과를 검산할 수 있다. 나머지는 원본 JPEG를 갖춘 환경에서 실행한다. 최종 표본의 시드는 `7f22b48c35c0db76cde294c174b9ce9ba1153c1f47ed47e9a2c9cafee84563dd`다. 최초 검증 때와 마찬가지로 기사 ID 오름차순에서 전체를 섞었다. 경성일보 1,085칸, 조선신문 727칸, 매일신보 108칸이 뽑혔다. 기준값은 각 기사에 해당하는 최종 비교판의 거래량이다. 표본 1,920칸에서 83칸이면 단측 95% 상한이 247/4,963, 84칸이면 250/4,963이다.
+
+### 최종 표본 밖 나머지 전수 확인
+
+새 무작위 표본에서 93/1,920(4.84%)이 불일치 또는 보류였다. 단측 95% 상한이 274/4,963(5.52%)이므로 목표에 미달했다. 이 수치와 검증 대상 전사는 잠그고, 표본을 교체하지 않고 같은 순열의 나머지 3,043칸을 전부 새로 읽는다. 같은 전사와 같은 판정 절차로 4,963칸을 모두 대조하면 고정된 모집단에 대해서는 표본 추출 오차가 없다. 전수 결과와 확률표본에서 얻은 신뢰상한은 구분해 보고한다. 이후의 정정은 별도 기록으로만 남기며 이 검증 결과를 소급해 바꾸지 않는다.
