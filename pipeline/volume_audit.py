@@ -91,8 +91,11 @@ def counts(rows, size):
     }
 
 
-def evaluate(frame, rows):
-    keys = draw(frame)[:SIZE]
+def evaluate(frame, rows, *, keys=None):
+    if keys is None:
+        keys = draw(frame)[:SIZE]
+    if not keys or not set(keys) <= frame.keys() or len(set(keys)) != len(keys):
+        raise ValueError("Invalid audit IDs")
     if [r["id"] for r in rows] != keys:
         raise ValueError("Unexpected sample order or missing article")
     by = {r["id"]: r for r in rows}
@@ -165,22 +168,24 @@ def evaluate(frame, rows):
     return report, output
 
 
-def export_audit():
-    report, results = evaluate(
-        population(), list(ledger(Path("records/volume-random.csv")))
-    )
+def save_report(name, report, results):
     OUT.mkdir(parents=True, exist_ok=True)
-    with (OUT / "volume-random.csv").open(
-        "w", encoding="utf-8-sig", newline=""
-    ) as stream:
+    with (OUT / f"{name}.csv").open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.DictWriter(
             stream, fieldnames=list(results[0]), lineterminator="\n"
         )
         writer.writeheader()
         writer.writerows(results)
-    (OUT / "volume-random.json").write_text(
+    (OUT / f"{name}.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n"
     )
+
+
+def export_audit():
+    report, results = evaluate(
+        population(), list(ledger(Path("records/volume-random.csv")))
+    )
+    save_report("volume-random", report, results)
     return report
 
 
