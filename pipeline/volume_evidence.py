@@ -45,7 +45,7 @@ def geometry(cell):
         top = 42 + h - (218 if cell.pub >= "1934-03" else 340)
         bottom = h + 45
         half = 36
-    elif cell.method == "baseline":
+    elif u - x >= 600:
         cx = 322 if u - x == 700 else 273
         top, bottom, half = 96, 580, 102
     elif cell.pub < "1921":
@@ -130,7 +130,7 @@ def context_sheet(cells, frame, images, near, offset):
             if cell.paper == "매일신보":
                 box = (
                     (cx - 162, 48, cx + 163, 615)
-                    if other.method == "baseline"
+                    if half == 102
                     else (cx - 77, 14, cx + 87, end + 20)
                 )
             elif cell.paper == "경성일보":
@@ -200,9 +200,15 @@ if __name__ == "__main__":
     parser.add_argument(
         "--context", type=Path, help="CSV of initial readings, with id,a,b columns"
     )
+    parser.add_argument("--round", type=int, choices=[1, 2], default=1)
     args = parser.parse_args()
-    frame = population()
-    keys = draw(frame)[:SIZE]
+    if args.round == 2:
+        from pipeline.volume_loop import prepare
+
+        frame, _, _, keys = prepare()
+    else:
+        frame = population()
+        keys = draw(frame)[:SIZE]
     if args.context:
         rows = list(ledger(args.context))
         if [r["id"] for r in rows] != keys:
