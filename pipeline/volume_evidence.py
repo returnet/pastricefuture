@@ -200,12 +200,15 @@ if __name__ == "__main__":
     parser.add_argument(
         "--context", type=Path, help="CSV of initial readings, with id,a,b columns"
     )
-    parser.add_argument("--round", type=int, choices=[1, 2], default=1)
+    parser.add_argument("--round", type=int, choices=[1, 2, 3], default=1)
     args = parser.parse_args()
-    if args.round == 2:
+    if args.round in (2, 3):
         from pipeline.volume_loop import prepare
 
-        frame, _, _, keys = prepare()
+        frame, _, rest, keys = prepare()
+        if args.round == 3:
+            drawn = set(keys)
+            keys = [k for k in rest if k not in drawn]
     else:
         frame = population()
         keys = draw(frame)[:SIZE]

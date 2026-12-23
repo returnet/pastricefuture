@@ -62,7 +62,7 @@ def context_keys(keys, frame, left, right):
 def number(value):
     if value == "?":
         return None
-    if not value.isascii() or not value.isdecimal() or not 0 < int(value) < 1_000_000:
+    if not value.isascii() or not value.isdecimal() or int(value) <= 0:
         raise ValueError(f"Invalid reading {value!r}")
     return int(value)
 

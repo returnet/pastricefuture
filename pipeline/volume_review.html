@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인천 미두 | 거래량 원지면 대조</title>
+<style>
+*{box-sizing:border-box}body{background:#faf8f0;color:#201e1a;margin:0;font:15px/1.55 system-ui;font-variant-numeric:tabular-nums}
+header,main{max-width:1300px;margin:auto;padding:14px 24px}header{border-bottom:2px solid}h1,h2{margin:0 0 8px;font:700 24px serif}h2{font-size:19px}p{margin:6px 0}nav{display:flex;flex-wrap:wrap;align-items:center;gap:9px}input,select,button{color:inherit;font:inherit;border:1px solid #938e7b;background:transparent;padding:6px}button,select{cursor:pointer}button:hover,tr:hover{background:#eee8d8}main{display:grid;grid-template-columns:minmax(530px,3fr) 2fr;gap:18px}aside{min-width:0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:right;padding:8px 5px;white-space:nowrap;border-bottom:1px solid #ded8ca}th:first-child,td:first-child{text-align:left}td button{border:none;padding:0;text-decoration:underline}thead th{background:#f5f0e4;position:sticky;top:0}tr[aria-current=true]{background:#e5dcc5}
+section{height:calc(100vh - 195px);overflow:auto}#image{width:100%;height:clamp(310px,47vh,600px);object-fit:contain;background:#eeeae0}a{color:#29584a}small,footer{color:#595448}
+@media(max-width:900px){main{display:flex;flex-direction:column-reverse}section{height:46vh}#image{height:330px}header,main{padding:12px}}
+</style>
+<header><h1>인천 미두 거래량 대조표</h1>
+<nav><select aria-label="신문" id="paper"><option value="">세 신문 전체</option><option>경성일보</option><option>조선신문</option><option>매일신보</option></select>
+<select id="status" aria-label="대조 결과"><option value="">전체 결과</option><option value="residual">최종 불일치·보류</option><option value="alert">검증 당시 불일치·보류</option><option value="edited">수량 정정</option><option value="same">일치</option></select>
+<input id="query" placeholder="발행일 또는 기사 ID" aria-label="발행일 또는 기사 ID"><strong id="count"></strong></nav>
+<p>단위는 석이다. 검증 열은 각 차수에서 고정한 전사다. 판독 열은 가림 재판독 결과이며 최종 열은 이후의 정정을 포함한다. —는 결측 또는 보류다.</p></header>
+<main><section>
+<table><thead><tr><th>발행일</th><th>신문</th><th>차수</th><th>검증</th><th>판독</th><th>최종</th><th>검증 당시</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+<aside id="detail"><h2 id="title"></h2><a id="full" target="_blank" rel="noopener" title="지면 발췌 확대"><img id="image" alt="신문 시세표의 거래량 열"></a>
+<p id="note"></p><p id="votes"></p><a target="_blank" rel="noopener" id="link"></a>
+<footer>이미지 출처 국립중앙도서관 · 원자료 이용은 원출처의 정책에 따른다.</footer></aside></main>
+<script>
+const all=/*ROWS*/[];
+const el=id=>document.getElementById(id);
+const value=n=>n && n!=='?' ? Number(n).toLocaleString('ko-KR') : '—';
+let active;
+function select(row,tr){
+ if(active)active.removeAttribute('aria-current');
+ active=tr; tr.setAttribute('aria-current','true');
+ el('title').textContent=row.pub+'  '+row.paper;
+ el('image').src='volume-scans/'+row.id+'.png';
+ el('full').href=el('image').src;
+ el('link').href='https://www.nl.go.kr/newspaper/detail.do?content_id='+row.id;
+ el('link').textContent='원문 열기 · '+row.id;
+ el('note').textContent='공개판 '+value(row.public)+' / 최초 비교판 '+value(row.before)+' / 최종 비교판 '+value(row.final)+'  '+row.note;
+ el('votes').textContent='가림 판독 '+[row.a,row.b,row.c,row.d].filter(Boolean).map(value).join(' · ');
+}
+function filter(){
+ const query=el('query').value.trim().toUpperCase(),paper=el('paper').value,mode=el('status').value;
+ const rows=all.filter(r=>(!query||r.id.includes(query)||r.pub.includes(query))&&(!paper||paper===r.paper)&&(!mode||(mode==='residual'?r.round && (!r.reference || !r.final || r.reference!==r.final):mode==='alert'?['unresolved','different'].includes(r.outcome):mode==='edited'?r.before!==r.final:r.outcome===mode)));
+ const target=el('rows');target.replaceChildren();target.closest('section').scrollTop=0;
+ el('count').textContent=rows.length.toLocaleString('ko-KR')+'칸';el('detail').hidden=!rows.length;
+ for(const r of rows){
+  const tr=target.insertRow(), btn=document.createElement('button');
+  tr.insertCell().append(btn);btn.textContent=r.pub;
+  for(const text of [r.paper,r.round||'—',value(r.locked),value(r.reference),value(r.final),({same:'일치',different:'다름',unresolved:'보류'})[r.outcome]||'미추출'])tr.insertCell().textContent=text;
+  tr.onclick=()=>select(r,tr);
+  if(r===rows[0]) select(r,tr);
+ }
+}
+for(const id of ['paper','status','query'])el(id).addEventListener('input',filter);
+filter();
+</script>
+</html>

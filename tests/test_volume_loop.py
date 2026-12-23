@@ -52,3 +52,22 @@ def test_second_sample_and_conservative_sensitivity():
     assert combined["upper95"] == pytest.approx(288 / 4963)
     assert not combined["pass_adjusted"]
     assert combined["upper95"] < combine(4963, 1440, 147, 1680, 98)["upper95"]
+
+
+def test_every_article_has_one_reference_and_holds_survive():
+    from pipeline.volume_census import apply_review, census_counts, waves
+
+    fixed, groups = waves()
+    all_rows = [r for group in groups for r in group]
+    assert [len(g) for g in groups] == [1440, 1680, 1843]
+    assert len({r["sha256"] for r in all_rows}) == 4963
+    edits = list(ledger(Path("records/turnover-followup.csv")))
+    final = apply_review(fixed, groups, edits)
+    after = census_counts(final, all_rows)
+    assert after["rate"] == after["upper95"] == after["upper975"]
+    assert after["unresolved"] == sum(r["outcome"] == "unresolved" for r in all_rows)
+    assert census_counts(fixed, all_rows)["different"] == after["different"] + len(
+        edits
+    )
+    with pytest.raises(ValueError):
+        apply_review(fixed, groups, edits + [edits[0]])
